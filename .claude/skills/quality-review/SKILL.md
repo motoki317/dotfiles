@@ -30,4 +30,4 @@ Settle the review's findings first. Then, if the change has runnable behavior an
 - neighbors of the change, after a reload or restart
 - behavior against the spec, not the code
 
-Drive a web UI with `agent-browser`. Run scenarios one at a time on shared state, or in parallel on disjoint surfaces or data. Give each parallel surface its own agent (not `reviewer`) and its own `agent-browser --session`. Fix nothing mid-run. Report each scenario as `executed` with evidence, or `not run` with the reason. A unit test that covers the scenario counts as `not run`.
+Drive a web UI with `agent-browser`. Run scenarios one at a time on shared state, or in parallel on disjoint surfaces or data. Give each parallel surface its own agent (not `reviewer`) and its own `agent-browser --session`. Fix nothing mid-run. Report each scenario as `executed` with evidence, or `not run` with the reason. A unit test that covers the scenario counts as `not run`. Report each scenario that found a bug, or that covers a requirement that no test checks, as a finding. If CI can run a test for the scenario, the fix includes that test.
