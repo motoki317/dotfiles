@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -886,6 +887,54 @@ func TestUsageSourceCurrent(t *testing.T) {
 						t.Errorf("refresh attempted = %v, want %v (lock error: %v)", refreshed, c.refresh, err)
 					}
 				})
+			}
+		})
+	}
+}
+
+func TestFetchUsage(t *testing.T) {
+	windows := []Window{{Minutes: 10080, Used: 54, ResetsAt: pi(1784786400)}, {Minutes: 300, Used: 15.5}}
+	type outcome struct {
+		fetch  func() ([]Window, error)
+		json   string
+		cached []Window
+	}
+	succeed := outcome{
+		func() ([]Window, error) { return windows, nil },
+		`{"windows":[{"window_minutes":10080,"used_percent":54,"resets_at":"2026-07-23T06:00:00Z"},{"window_minutes":300,"used_percent":15.5}]}`,
+		windows,
+	}
+	fail := outcome{func() ([]Window, error) { return nil, errors.New("HTTP 429") }, `{"error":"HTTP 429"}`, nil}
+	empty := outcome{func() ([]Window, error) { return nil, nil }, `{"error":"response has no usage windows"}`, nil}
+	cases := []struct {
+		name          string
+		claude, codex outcome
+		ok            bool
+	}{
+		{"both succeed", succeed, succeed, true},
+		{"one fails", fail, succeed, true},
+		{"both fail", empty, fail, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("XDG_CACHE_HOME", t.TempDir())
+			claude, codex := claudeSource, codexSource
+			claude.fetch, codex.fetch = c.claude.fetch, c.codex.fetch
+			report, ok := fetchUsage(claude, codex)
+			got, err := json.Marshal(report)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := `{"claude":` + c.claude.json + `,"codex":` + c.codex.json + `}`
+			if string(got) != want || ok != c.ok {
+				t.Errorf("fetchUsage = %s, %v; want %s, %v", got, ok, want, c.ok)
+			}
+			if cached := claude.read().Windows; !reflect.DeepEqual(cached, c.claude.cached) {
+				t.Errorf("Claude cache = %+v, want %+v", cached, c.claude.cached)
+			}
+			if cached := codex.read().Windows; !reflect.DeepEqual(cached, c.codex.cached) {
+				t.Errorf("Codex cache = %+v, want %+v", cached, c.codex.cached)
 			}
 		})
 	}

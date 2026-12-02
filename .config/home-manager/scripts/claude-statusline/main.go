@@ -28,6 +28,13 @@ func main() {
 		case "--refresh-codex":
 			codexSource.refresh()
 			return
+		case "--usage":
+			report, ok := fetchUsage(claudeSource, codexSource)
+			_ = json.NewEncoder(os.Stdout).Encode(report)
+			if !ok {
+				os.Exit(1)
+			}
+			return
 		case "--refresh-cost":
 			if len(os.Args) == 3 {
 				refreshCost(os.Args[2])

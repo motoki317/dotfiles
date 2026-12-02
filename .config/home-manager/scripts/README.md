@@ -3,12 +3,12 @@
 Small Go helpers, one module per directory, built and installed on PATH by
 home-manager — see the `goBin` helper in [`../common/packages.nix`](../common/packages.nix).
 
-| Directory             | Binary               | Used by                                              |
-| --------------------- | -------------------- | ---------------------------------------------------- |
-| `claude-statusline/`  | `claude-statusline`  | Claude Code status line (`~/.claude/settings.json`)  |
-| `codex-run/`          | `codex-run`          | the `codex-advisor` and `execute` skills             |
-| `session-transcript/` | `session-transcript` | `codex-run … --context` (invokes it by PATH name)    |
-| `sync-claude-skills/` | `sync-claude-skills` | shared Claude/Codex skill registry                   |
+| Directory             | Binary               | Used by                                                                                          |
+| --------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| `claude-statusline/`  | `claude-statusline`  | Claude Code status line (`~/.claude/settings.json`); `--usage` gives scripts fresh usage as JSON |
+| `codex-run/`          | `codex-run`          | the `codex-advisor` and `execute` skills                                                         |
+| `session-transcript/` | `session-transcript` | `codex-run … --context` (invokes it by PATH name)                                                |
+| `sync-claude-skills/` | `sync-claude-skills` | shared Claude/Codex skill registry                                                               |
 
 ## Editing these
 

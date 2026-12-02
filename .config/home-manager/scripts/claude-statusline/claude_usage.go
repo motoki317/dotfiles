@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -25,32 +27,35 @@ var claudeSource = usageSource{
 // Reading usage does not consume the plan's allowance, but the endpoint answers
 // frequent polling with HTTP 429.
 // Claude Code owns token refresh, so this function only reads the stored token.
-func fetchClaudeUsage() []Window {
+func fetchClaudeUsage() ([]Window, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), claudeUsageFetchTimeout)
 	defer cancel()
 	token := claudeAccessToken(ctx)
 	if token == "" {
-		return nil
+		return nil, errors.New("no Claude Code OAuth token")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.anthropic.com/api/oauth/usage", nil)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("User-Agent", "claude-statusline")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil
+		return nil, fmt.Errorf("usage API: HTTP %s", resp.Status)
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, claudeUsageResponseLimit+1))
-	if err != nil || len(data) > claudeUsageResponseLimit {
-		return nil
+	if err != nil {
+		return nil, err
 	}
-	return parseClaudeUsage(data)
+	if len(data) > claudeUsageResponseLimit {
+		return nil, errors.New("usage API: response too large")
+	}
+	return parseClaudeUsage(data), nil
 }
 
 func claudeAccessToken(ctx context.Context) string {

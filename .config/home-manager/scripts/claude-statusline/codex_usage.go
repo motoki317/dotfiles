@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"os/exec"
 	"time"
 )
@@ -13,24 +14,24 @@ var codexSource = usageSource{
 }
 
 // Using the app-server delegates authentication and token refresh to Codex.
-func fetchCodexRateLimits() []Window {
+func fetchCodexRateLimits() ([]Window, error) {
 	bin, err := exec.LookPath("codex")
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), codexFetchTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "app-server")
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	if cmd.Start() != nil {
-		return nil
+	if err := cmd.Start(); err != nil {
+		return nil, err
 	}
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
 
@@ -41,15 +42,15 @@ func fetchCodexRateLimits() []Window {
 	_ = enc.Encode(rpcMsg{JSONRPC: "2.0", ID: pint(0), Method: "initialize",
 		Params: map[string]any{"clientInfo": map[string]any{"name": "claude-statusline", "version": "0"}}})
 	if awaitRPCResult(sc, 0) == nil {
-		return nil
+		return nil, errors.New("codex app-server: no reply to initialize")
 	}
 	_ = enc.Encode(rpcMsg{JSONRPC: "2.0", Method: "initialized"})
 	_ = enc.Encode(rpcMsg{JSONRPC: "2.0", ID: pint(1), Method: "account/rateLimits/read", Params: map[string]any{}})
 	result := awaitRPCResult(sc, 1)
 	if result == nil {
-		return nil
+		return nil, errors.New("codex app-server: no reply to account/rateLimits/read")
 	}
-	return parseAppServerRateLimits(result)
+	return parseAppServerRateLimits(result), nil
 }
 
 const codexFetchTimeout = 15 * time.Second

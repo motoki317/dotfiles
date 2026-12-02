@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -23,7 +24,7 @@ type usageSource struct {
 	// Keep interval below statusLine.refreshInterval (60 s in settings.json), so that
 	// each idle rerun finds the cache stale and refreshes it.
 	interval int64
-	fetch    func() []Window
+	fetch    func() ([]Window, error)
 }
 
 func (s usageSource) current(now int64) []Window {
@@ -131,8 +132,15 @@ func spawnDetached(args ...string) (*exec.Cmd, error) {
 	return cmd, nil
 }
 
-func (s usageSource) refresh() {
-	if windows := s.fetch(); len(windows) > 0 {
-		_ = s.write(&cacheFile{FetchedAt: time.Now().Unix(), Windows: windows})
+// An empty response keeps the cached windows, which are still the best estimate.
+func (s usageSource) refresh() ([]Window, error) {
+	windows, err := s.fetch()
+	if err != nil {
+		return nil, err
 	}
+	if len(windows) == 0 {
+		return nil, errors.New("response has no usage windows")
+	}
+	_ = s.write(&cacheFile{FetchedAt: time.Now().Unix(), Windows: windows})
+	return windows, nil
 }
