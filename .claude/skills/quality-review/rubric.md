@@ -24,6 +24,19 @@ Do not propose to cut:
 - behavior that a requirement needs, or the only test of a requirement
 - a tenant/authz/PII check, or error handling that prevents data loss
 
+## Comments
+
+Judge each comment and each lint or type suppression that the change adds or edits, in code and in config, by the comment rule in `$HOME/.claude/rules/code.md`. Flag each one that the keep list below does not clearly protect, at `low` unless it is false or hides a bug. Look for:
+- narration of the next lines, history, a copy of another comment, or commented-out code: delete it
+- a comment that a rename, an extracted function, or a type would make unnecessary: name that change, then delete the comment
+- a constraint, such as "do not remove" or "keep in sync with X": read the code that it guards. If the claim is false or a check already enforces it, delete the comment. Otherwise name the cheapest check that fails when the constraint breaks (a type, a test, or a CI step), and delete the comment with the new check. Keep the comment only if no check fits the change
+- a suppression of a rule that catches bugs: fix the code that the rule flags, unless a one-line reason shows that the hit is a false positive
+
+Keep a license header and a doc comment on a public API. Keep each of these in one or two lines:
+- a reason that the code cannot state, such as a risk that the owner accepted
+- a comment on behavior that a dependency, platform, or protocol forces on us, or a link to the issue that records it
+- a suppression of a style-only rule
+
 # Risk
 
 Cover each bullet whose trigger (before the colon) the change matches.
