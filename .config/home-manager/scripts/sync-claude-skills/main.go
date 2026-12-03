@@ -10,13 +10,12 @@ import (
 
 const managedTargetPrefix = "../../.claude/skills/"
 
-// Claude-only skills, never exposed to Codex: codex-work and codex-advise
-// delegate TO Codex (recursive when Codex is the caller), and skill-creator
-// collides with Codex's built-in .system/skill-creator.
-var codexExcluded = map[string]bool{
-	"codex-advise":  true,
-	"codex-work":    true,
-	"skill-creator": true,
+// Exclude FreeHand's delegation skills to prevent recursive calls.
+// skill-creator collides with Codex's built-in .system/skill-creator.
+var claudeOnly = map[string]bool{
+	"freehand-advise": true,
+	"freehand-work":   true,
+	"skill-creator":   true,
 }
 
 type linkChange struct {
@@ -93,7 +92,7 @@ func buildPlan(root string) (syncPlan, error) {
 
 	desired := make(map[string]linkChange)
 	for _, entry := range entries {
-		if !entry.IsDir() || codexExcluded[entry.Name()] {
+		if !entry.IsDir() || claudeOnly[entry.Name()] {
 			continue
 		}
 		skillInfo, err := os.Stat(filepath.Join(claudeSkills, entry.Name(), "SKILL.md"))

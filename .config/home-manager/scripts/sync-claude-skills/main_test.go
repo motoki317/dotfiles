@@ -108,17 +108,20 @@ func TestCommandPrunesLinksToIneligibleClaudeSources(t *testing.T) {
 	}
 }
 
-func TestCommandExcludesClaudeOnlySkillsFromCodexExposure(t *testing.T) {
+func TestCommandExcludesClaudeOnlySkills(t *testing.T) {
 	root := t.TempDir()
 	claudeSkills := filepath.Join(root, ".claude", "skills")
 	agentSkills := filepath.Join(root, ".agents", "skills")
-	for _, name := range []string{"codex-work", "alpha"} {
+	excluded := []string{"freehand-work", "freehand-advise", "skill-creator"}
+	for _, name := range append(excluded, "alpha") {
 		mustMkdirAll(t, filepath.Join(claudeSkills, name))
 		mustWriteFile(t, filepath.Join(claudeSkills, name, "SKILL.md"), "")
 	}
 	mustMkdirAll(t, agentSkills)
-	if err := os.Symlink("../../.claude/skills/codex-work", filepath.Join(agentSkills, "codex-work")); err != nil {
-		t.Fatalf("create excluded skill link: %v", err)
+	for _, name := range excluded {
+		if err := os.Symlink("../../.claude/skills/"+name, filepath.Join(agentSkills, name)); err != nil {
+			t.Fatalf("create excluded skill link: %v", err)
+		}
 	}
 
 	command := exec.Command("go", "run", ".", "--root", root)
@@ -126,8 +129,10 @@ func TestCommandExcludesClaudeOnlySkillsFromCodexExposure(t *testing.T) {
 		t.Fatalf("sync command failed: %v\n%s", err, output)
 	}
 
-	if _, err := os.Lstat(filepath.Join(agentSkills, "codex-work")); !os.IsNotExist(err) {
-		t.Errorf("excluded skill link still exists: %v", err)
+	for _, name := range excluded {
+		if _, err := os.Lstat(filepath.Join(agentSkills, name)); !os.IsNotExist(err) {
+			t.Errorf("excluded skill %s still exists: %v", name, err)
+		}
 	}
 	if _, err := os.Readlink(filepath.Join(agentSkills, "alpha")); err != nil {
 		t.Errorf("non-excluded skill link missing: %v", err)
