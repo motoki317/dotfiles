@@ -8,20 +8,20 @@ let
     src = ../scripts/${name};
     vendorHash = null;
   };
-  # terminal UI for viewing coding-agent (Claude Code / Codex) logs and costs
+  # terminal UI for viewing coding-agent (Claude Code / Codex / agy / FreeHand) logs and costs
   # (https://github.com/motoki317/agtlog). Prebuilt release tarball, not upstream's flake, for
   # the same x86_64-darwin-drop reason as hunk. Bump: ./fetch-prebuilt-hashes.sh agtlog <ver>.
   agtlog =
     let
-      version = "0.4.4";
+      version = "0.5.0";
       bin = {
         x86_64-linux = {
           suffix = "linux-amd64";
-          hash = "sha256-NGi+9IHMyqz/krVQRaimtCGOx0E5Hqss/4LaVEn2fLA=";
+          hash = "sha256-ti4F35RR3eFatyYT8Bj08ODrimPuwrEAGF7aUbklYJI=";
         };
         aarch64-darwin = {
           suffix = "darwin-arm64";
-          hash = "sha256-QtmpfXZ4tDcTL02glIEstYr1e6SbHrT8JtFqxlBnCIc=";
+          hash = "sha256-ODZDbJ5uJ+n/D0hVDWP99wWJ2nFCK5cNXkIW89+oAEg=";
         };
       }.${pkgs.system};
     in
