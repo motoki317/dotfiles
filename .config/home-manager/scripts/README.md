@@ -6,10 +6,9 @@ home-manager — see the `goBin` helper in [`../common/packages.nix`](../common/
 | Directory             | Binary               | Used by                                                                                          |
 | --------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
 | `claude-statusline/`  | `claude-statusline`  | Claude Code status line (`~/.claude/settings.json`); `--usage` gives scripts fresh usage as JSON |
-| `codex-run/`          | `codex-run`          | the `codex-advisor` and `execute` skills                                                         |
-| `codex-run/`          | `freehand-run`       | trials of Microsoft FreeHand in Codex's place; a symlink, by whose name the binary runs FreeHand |
-| `session-transcript/` | `session-transcript` | `codex-run … --context` (invokes it by PATH name)                                                |
-| `sync-claude-skills/` | `sync-claude-skills` | shared Claude/Codex skill registry                                                               |
+| `freehand-run/`       | `freehand-run`       | the `freehand-work` and `freehand-advise` skills                                                 |
+| `session-transcript/` | `session-transcript` | `freehand-run … --context` (invokes it by PATH name)                                             |
+| `sync-claude-skills/` | `sync-claude-skills` | shared Claude/FreeHand skill registry                                                            |
 
 ## Editing these
 

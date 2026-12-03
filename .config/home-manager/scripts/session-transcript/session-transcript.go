@@ -1,16 +1,5 @@
-// session-transcript — dump the current Claude Code session as a redacted, compacted
-// transcript for codex-run's --context mode (which runs this; standalone: `… | less`).
-// It reads the session's on-disk JSONL — found via $CLAUDE_CODE_SESSION_ID — and prints the
-// visible conversation (task, messages, tool calls + results). Thinking is NOT recoverable:
-// Claude Code persists it as an opaque signature, not plaintext.
-//
-// Redaction is load-bearing because --context egresses to OpenAI: it strips <system-reminder>
-// blocks (your private CLAUDE.md, memory, MCP/org data), drops images, skips sub-agent
-// sidechains, truncates long blocks, and caps size (keeping first + most recent turns) — a
-// lossy approximation, not the byte-exact context the server-side advisor sees.
-//
-// Built and installed on PATH by home-manager, like codex-run. Malformed/partial JSON
-// lines (the last may be mid-write) are skipped; stdlib only.
+// --context sends this transcript to FreeHand, so private system-reminder blocks and images stay out.
+// A live Claude Code session can leave a partial JSONL line, which is skipped.
 package main
 
 import (
@@ -28,7 +17,7 @@ import (
 	"time"
 )
 
-// Budgets. Chosen to give Codex enough context to advise without egressing or paying for
+// Budgets. Chosen to give FreeHand enough context to advise without egressing or paying for
 // the whole session: blockMax tames a single giant tool output (head+tail kept), total
 // caps the transcript at a few tens of thousands of tokens. Both overridable via flags.
 const (
@@ -430,7 +419,7 @@ func assemble(turns []string, budget int) string {
 func usage(w io.Writer) {
 	fmt.Fprint(w, `session-transcript — dump the current Claude Code session as a redacted transcript.
 
-  session-transcript | less        # inspect; codex-run advise --context runs this for you
+  session-transcript | less        # inspect; freehand-run advise --context runs this for you
 
   -f, --file <path>    transcript JSONL (default: auto-locate via $CLAUDE_CODE_SESSION_ID)
   -b, --budget <n>     max output chars; keeps first + most recent turns (default: 120000)
