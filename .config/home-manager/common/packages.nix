@@ -123,6 +123,7 @@ with pkgs; [
   docker-compose
   dyff
   fortune
+  (callPackage ./freehand.nix { })
   fzf
   gh
   git
