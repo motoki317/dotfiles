@@ -11,7 +11,7 @@ Judge against the intent, not the code's apparent purpose. Look for:
 
 # Simplicity
 
-Judge each addition by the ladder and the single-source-of-truth rule in `$HOME/.claude/rules/code.md`. Look for:
+Judge each addition by the ladder and the single-source-of-truth rule in the Code section of `/.claude/CLAUDE.md`. Look for:
 - an abstraction with one implementation or one caller
 - configurable code used one way, and a parameter with the same value at every call site
 - logic that an existing helper covers (name the helper), and a forwarding wrapper
@@ -26,7 +26,7 @@ Do not propose to cut:
 
 ## Comments
 
-Judge each comment and each lint or type suppression that the change adds or edits, in code and in config, by the comment rule in `$HOME/.claude/rules/code.md`. Flag each one that the keep list below does not clearly protect, at `low` unless it is false or hides a bug. Look for:
+Judge each comment and each lint or type suppression that the change adds or edits, in code and in config, by the comment rule in the Code section of `/.claude/CLAUDE.md`. Flag each one that the keep list below does not clearly protect, at `low` unless it is false or hides a bug. Look for:
 - narration of the next lines, history, a copy of another comment, or commented-out code: delete it
 - a comment that a rename, an extracted function, or a type would make unnecessary: name that change, then delete the comment
 - a constraint, such as "do not remove" or "keep in sync with X": read the code that it guards. If the claim is false or a check already enforces it, delete the comment. Otherwise name the cheapest check that fails when the constraint breaks (a type, a test, or a CI step), and delete the comment with the new check. Keep the comment only if no check fits the change

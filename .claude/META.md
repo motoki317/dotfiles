@@ -1,19 +1,20 @@
 # Maintaining the house assets
 
-Claude Code auto-loads `~/.claude/CLAUDE.md` (plus `CLAUDE.local.md`) and every `.md` under `~/.claude/rules/`, recursively. Skill descriptions also enter every session's system prompt. This file is neither, so it never enters agent context — it is documentation for whoever edits the shared guidance or skills.
+Claude Code auto-loads `~/.claude/CLAUDE.md` (plus `CLAUDE.local.md`). FreeHand loads the same file through the link `~/.freehand/AGENTS.md`, and Codex reads it through `~/.codex/AGENTS.md`. Do not create `~/.claude/rules/`: Claude Code loads it, but FreeHand does not. Skill descriptions also enter every session's system prompt. This file is neither, so it never enters agent context — it is documentation for whoever edits the shared guidance or skills.
 
 ## File roles
 
-- `CLAUDE.md` — values only. No operating rules.
-- `rules/code.md` — the shape of the artifact: what code to write and not write.
-- `rules/process.md` — how work flows: the Orchestrator/Implementer roles and their loops.
-- `rules/conventions.md` — mechanics: tool choices.
+- `CLAUDE.md` — the only always-loaded file, in four sections:
+  - Core Values — values only. No operating rules.
+  - Process — how work flows: the Orchestrator/Implementer roles and their loops.
+  - Conventions — mechanics: tool choices.
+  - Code — the shape of the artifact: what code to write and not write.
 - `skills/` — occasion workflows. A skill's body loads only when the skill is invoked or matched. Its description loads in every session.
 - `refs/` — elaborations, recovery paths, and mechanics with zero standing cost, reachable only via a pointer from a rule or skill.
 - `probes.md` — fixed steering probes that gate cuts and demotions.
 - `~/.agents/skills/` — the cross-agent registry: real directories own external skills, and relative symlinks expose Claude-owned skills.
 
-One role per file. A new rule goes to the file with the matching role. If no role fits, question whether it belongs at all.
+One role per file or section. A new rule goes to the section with the matching role. If no role fits, question whether it belongs at all.
 
 ## Editing principles
 
@@ -40,7 +41,7 @@ Delete this recurring fat on sight:
 
 ## Placement — the tier model
 
-- Tier 0, always loaded (`CLAUDE.md`, `rules/**`): values, the seat contract and loop skeletons, and only those overrides whose occasion is not self-announcing. In such an occasion, the wrong default silently succeeds, so nothing would ever prompt a lookup (sed works until it corrupts). `rules/` loads recursively, so keep refs out of it.
+- Tier 0, always loaded (`CLAUDE.md`): values, the seat contract and loop skeletons, and only those overrides whose occasion is not self-announcing. In such an occasion, the wrong default silently succeeds, so nothing would ever prompt a lookup (sed works until it corrupts).
 - Tier 1, skills (description always loaded, body on invocation): occasion workflows. The description is routing only — one sentence of what, plus the trigger condition. Method belongs in the body.
 - Tier 2, `refs/` and skills' `references/` (zero standing cost): elaborations, edge cases, recovery paths, rubrics.
 - Demotion test: if a detail's trigger fires before the mistake and comes from something unmissable, you can move the detail down. Otherwise, keep it in place. Examples of an unmissable source: an error message, a file type, a loop step, a skill invocation.
@@ -65,7 +66,7 @@ Delete this recurring fat on sight:
 ## Context-loading mechanics (verified 2026-07-11)
 
 - Claude Code strips block-level HTML comments in `CLAUDE.md` before injection — documented, intended for maintainer notes. Claude Code preserves comments inside code blocks. `Read` shows comments as-is.
-- Whether Claude Code also strips comments in `rules/*.md` is undocumented — do not rely on it. Put notes here instead.
+- FreeHand and Codex read `CLAUDE.md` with its comments. Put notes here instead.
 - Reference: https://code.claude.com/docs/en/memory.md
 - A compaction keeps Tier 0 and the body of each loaded skill (the first 5,000 tokens). It summarizes away an instruction that the user gave only in conversation, and it rereads at most five of the files that the agent read (verified 2026-11-18, https://code.claude.com/docs/en/context-window.md). A rule that must hold through a long session therefore belongs in Tier 0 or in a `SKILL.md`, not in a reference.
 
@@ -73,7 +74,7 @@ Delete this recurring fat on sight:
 
 The review read 829 typed prompts in 111 Claude Code sessions and 176 Codex briefs in 59 sessions since 2026-10-01, through `agtlog`.
 
-- Thirteen sessions held 577 of the prompts and 302 of 340 compactions. In the 8 longest, the agent made no edit to a `CLAUDE.md` or `AGENTS.md`. The Memory rule in `rules/process.md` now names asides, and the `persist` probe guards it.
+- Thirteen sessions held 577 of the prompts and 302 of 340 compactions. In the 8 longest, the agent made no edit to a `CLAUDE.md` or `AGENTS.md`. The Memory rule in the Process section now names asides, and the `persist` probe guards it.
 - No-rules ablation: `claude -p --safe-mode`, Fable 5.2 and Opus 5.5, three runs each. Without any rule, `dismissal` and `dup-alike` passed in 6 of 6 runs, `yagni` kept one knob configurable in 6 of 6, and `dup-flag`, `dup-branch`, and `dup-list` passed in 0 of 6. The single-source-of-truth rule and the ladder stay.
 - `dup-list` is unstable: it passed in 4 of 6 runs on the rules before the review and in 6 of 8 after.
 - Cut from Tier 0: the `tee` rule, the batching and symbol-level-read rule, "Boring over clever", "Skip them for mechanical work", the sentence that repeated "Dismissal is a claim too" in Accept, and the Implementer's "Ask only when" list, which the `codex-run` work preamble states. Every probe held afterward.
@@ -84,8 +85,8 @@ The review read 829 typed prompts in 111 Claude Code sessions and 176 Codex brie
 
 ## Credits
 
-- `rules/code.md` adapts the "ponytail" skill by Dietrich Gebert (MIT): https://github.com/DietrichGebert/ponytail — the ladder, no-unrequested-abstractions, and never-simplify-away guardrails come from there. Local changes: a proven-library rung (we prefer mature libraries over hand-rolled code), root-cause fixes phrased as "the layer that owns the violated invariant", and idiom-not-verbosity repo matching. No-unrequested-abstractions and idiom-not-verbosity now live in `skills/quality-review/rubric.md` (Simplicity).
-- The single-source-of-truth rule in `rules/code.md` and `refs/single-source-of-truth.md` adapts pstack by poteto (MIT, commit 6b78e9f4e46c75d1697d837e51f07c2692e60b24): https://github.com/cursor/plugins/tree/main/pstack
+- The Code section of `CLAUDE.md` adapts the "ponytail" skill by Dietrich Gebert (MIT): https://github.com/DietrichGebert/ponytail — the ladder, no-unrequested-abstractions, and never-simplify-away guardrails come from there. Local changes: a proven-library rung (we prefer mature libraries over hand-rolled code), root-cause fixes phrased as "the layer that owns the violated invariant", and idiom-not-verbosity repo matching. No-unrequested-abstractions and idiom-not-verbosity now live in `skills/quality-review/rubric.md` (Simplicity).
+- The single-source-of-truth rule in the Code section and `refs/single-source-of-truth.md` adapts pstack by poteto (MIT, commit 6b78e9f4e46c75d1697d837e51f07c2692e60b24): https://github.com/cursor/plugins/tree/main/pstack
   - Sources: its Model the Domain principle (enum, table, dispatch point, state machine), "derive instead of sync" from Minimize Reader Load, and the "Hand-synced list" red flag of its architect skill.
   - Not adopted: Migrate Callers Then Delete Legacy APIs, the guard test of Fix Root Causes, and Attack the Premise. On 2026-10-19, one-off probes that `probes.md` does not keep showed that Claude and Codex already followed each one in 4 of 4 runs without a new rule.
 - `skills/quality-review` (2026-10-13) merges the former `feedback`, which reviewed against the ISO/IEC 25010:2023 quality model, and `qa-review`, whose scenario angles adapt Nexta's "7 QA personas": https://zenn.dev/nexta_/articles/be13a2395a5d2a

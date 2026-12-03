@@ -51,7 +51,7 @@ const adviseDiscipline = `
 
 Be direct and decisive. Separate real defects from speculative risks, prefer concrete and minimal recommendations over sweeping rewrites, and if you find nothing material, say so plainly instead of inventing nits. Close with a clear verdict or recommendation.`
 
-const workRole = `You are an autonomous implementation agent. You hold the Implementer seat of the house process (~/.claude/rules/process.md): run its Implementer loop over the delegated task below — typically one task from a plan, whose entry in the plan is your whole scope; the plan's other tasks are context only. The Orchestrator owns the plan's design and accepts or rejects the result after you finish; deliver work that survives that review.`
+const workRole = `You are an autonomous implementation agent. You hold the Implementer seat of the house process (the Process section of ~/.claude/CLAUDE.md): run its Implementer loop over the delegated task below — typically one task from a plan, whose entry in the plan is your whole scope; the plan's other tasks are context only. The Orchestrator owns the plan's design and accepts or rejects the result after you finish; deliver work that survives that review.`
 
 const workCold = ` You receive no conversation history — work from the task below, the repository you are in, and the house assets named in your AGENTS.md instructions.`
 

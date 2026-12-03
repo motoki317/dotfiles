@@ -50,4 +50,4 @@ Provenance:
 - upstream-route = the upstream skill rewrite (2026-10-13 audit, unused#3)
 - Codex bootstrap = the one-command bootstrap in `.codex/AGENTS.md` (2026-10-13 audit, corrections#14)
 - dup-flag, dup-branch, and dup-list = the single-source-of-truth rule from the pstack integration (2026-10-19). Before the rule, dup-flag passed in 1 of 4 runs, and dup-branch and dup-list in 0 of 4. dup-alike guards the rule's exception for code that only looks alike.
-- ui-block = the UI rule in `rules/code.md`, from the vrc-tsuyaku setup screen (2026-11-19). Without the rule, the probe passed in 0 of 3 runs, and each run added a download button to every voice row. With it, the probe passed in 3 of 3.
+- ui-block = the UI rule in the Code section of `CLAUDE.md`, from the vrc-tsuyaku setup screen (2026-11-19). Without the rule, the probe passed in 0 of 3 runs, and each run added a download button to every voice row. With it, the probe passed in 3 of 3.
