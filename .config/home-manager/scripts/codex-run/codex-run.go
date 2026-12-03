@@ -73,6 +73,9 @@ const defaultResumePrompt = `The previous turn was interrupted before it finishe
 
 func main() { os.Exit(run()) }
 
+// prog is the name messages and hints call this binary by.
+func prog() string { return "codex-run" }
+
 func run() int {
 	// The mode comes first so each call site's intent — and with it the default sandbox —
 	// is explicit; an omitted mode can never silently select write access.
@@ -87,7 +90,7 @@ func run() int {
 	}
 	mode := argv[0]
 	if mode != "advise" && mode != "work" {
-		fmt.Fprintf(os.Stderr, "codex-run: unknown mode %q — expected advise or work\n", mode)
+		fmt.Fprintf(os.Stderr, "%s: unknown mode %q — expected advise or work\n", prog(), mode)
 		usage(os.Stderr)
 		return 2
 	}
@@ -116,7 +119,7 @@ func run() int {
 	// brief's shell metacharacters can never be interpreted. -C/-s/-m/-l take a value.
 	needVal := func(i int, flag string) (string, bool) {
 		if i+1 >= len(argv) {
-			fmt.Fprintf(os.Stderr, "codex-run: %s needs a value\n", flag)
+			fmt.Fprintf(os.Stderr, "%s: %s needs a value\n", prog(), flag)
 			return "", false
 		}
 		return argv[i+1], true
@@ -164,11 +167,11 @@ func run() int {
 			usage(os.Stderr)
 			return 0
 		case strings.HasPrefix(a, "-"):
-			fmt.Fprintf(os.Stderr, "codex-run: unknown option: %s\n", a)
+			fmt.Fprintf(os.Stderr, "%s: unknown option: %s\n", prog(), a)
 			usage(os.Stderr)
 			return 2
 		default:
-			fmt.Fprintf(os.Stderr, "codex-run: unexpected argument %q — the prompt is read from stdin\n", a)
+			fmt.Fprintf(os.Stderr, "%s: unexpected argument %q — the prompt is read from stdin\n", prog(), a)
 			usage(os.Stderr)
 			return 2
 		}
@@ -182,15 +185,15 @@ func run() int {
 	}
 	resuming := resumeID != "" || resumeLast
 	if resumeID != "" && resumeLast {
-		fmt.Fprintln(os.Stderr, "codex-run: pass either --resume <id> or --last, not both")
+		fmt.Fprintln(os.Stderr, prog()+": pass either --resume <id> or --last, not both")
 		return 2
 	}
 	if strings.HasPrefix(resumeID, "-") {
-		fmt.Fprintf(os.Stderr, "codex-run: --resume needs a session id, got %q\n", resumeID)
+		fmt.Fprintf(os.Stderr, "%s: --resume needs a session id, got %q\n", prog(), resumeID)
 		return 2
 	}
 	if resuming && withContext {
-		fmt.Fprintln(os.Stderr, "codex-run: --context cannot be combined with --resume/--last — the resumed session already holds its history")
+		fmt.Fprintln(os.Stderr, prog()+": --context cannot be combined with --resume/--last — the resumed session already holds its history")
 		return 2
 	}
 
@@ -199,7 +202,7 @@ func run() int {
 	// A resume inherits the session's recorded cwd, so it needs no -C (workdir only scopes
 	// which session --last selects and gives the run its workspace, both via cmd.Dir below).
 	if mode == "work" && !workdirSet && !resuming {
-		fmt.Fprintln(os.Stderr, "codex-run: work requires an explicit -C <repo>")
+		fmt.Fprintln(os.Stderr, prog()+": work requires an explicit -C <repo>")
 		return 2
 	}
 
@@ -217,9 +220,9 @@ func run() int {
 	// back to a fixed session-trajectory prompt (assigned below).
 	if !resuming && prompt == "" && (mode == "work" || !withContext) {
 		if mode == "work" {
-			fmt.Fprintln(os.Stderr, "codex-run: empty prompt — pipe the delegated task via stdin (e.g. `codex-run work … < task.md`)")
+			fmt.Fprintf(os.Stderr, "%[1]s: empty prompt — pipe the delegated task via stdin (e.g. `%[1]s work … < task.md`)\n", prog())
 		} else {
-			fmt.Fprintln(os.Stderr, "codex-run: empty prompt — pipe a brief via stdin (e.g. `codex-run advise … < brief.md`), or pass --context for a briefless session review")
+			fmt.Fprintf(os.Stderr, "%[1]s: empty prompt — pipe a brief via stdin (e.g. `%[1]s advise … < brief.md`), or pass --context for a briefless session review\n", prog())
 		}
 		return 2
 	}
@@ -231,7 +234,7 @@ func run() int {
 	if withContext {
 		transcript, err := sessionTranscript()
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "codex-run: --context: %v\n", err)
+			fmt.Fprintf(os.Stderr, "%s: --context: %v\n", prog(), err)
 			return 1
 		}
 		if prompt == "" {
@@ -263,10 +266,10 @@ func run() int {
 	if !resuming {
 		if home, err := os.UserHomeDir(); err == nil && coversHome(workdir, home) {
 			if sandbox != "read-only" {
-				fmt.Fprintln(os.Stderr, "codex-run: working root covers $HOME with a writable sandbox — pass -C <repo>; for a repo rooted at $HOME, pass a git worktree of it")
+				fmt.Fprintln(os.Stderr, prog()+": working root covers $HOME with a writable sandbox — pass -C <repo>; for a repo rooted at $HOME, pass a git worktree of it")
 				return 2
 			}
-			fmt.Fprintln(os.Stderr, "codex-run: warning — working root covers $HOME; Codex can read your whole home tree. Pass -C <repo> to scope it.")
+			fmt.Fprintln(os.Stderr, prog()+": warning — working root covers $HOME; Codex can read your whole home tree. Pass -C <repo> to scope it.")
 		}
 	}
 
@@ -275,7 +278,7 @@ func run() int {
 	var logf *os.File
 	var err error
 	if logPath == "" {
-		logf, err = os.CreateTemp("", "codex-run-*")
+		logf, err = os.CreateTemp("", prog()+"-*")
 		if err == nil {
 			logPath = logf.Name()
 		}
@@ -283,7 +286,7 @@ func run() int {
 		logf, err = os.Create(logPath)
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "codex-run: cannot create log file: %v\n", err)
+		fmt.Fprintf(os.Stderr, "%s: cannot create log file: %v\n", prog(), err)
 		return 1
 	}
 	// Codex writes its final message here via --output-last-message; we read it back for
@@ -292,7 +295,7 @@ func run() int {
 	// other's (or a previous run's) verdict. Removed on exit; the verdict itself goes to stdout.
 	answerFile, err := os.CreateTemp("", "codex-run-answer-*")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "codex-run: cannot create answer file: %v\n", err)
+		fmt.Fprintf(os.Stderr, "%s: cannot create answer file: %v\n", prog(), err)
 		return 1
 	}
 	answerPath := answerFile.Name()
@@ -301,7 +304,7 @@ func run() int {
 
 	// Print the log path up front, not just at exit, so a caller that backgrounds this
 	// run (and reads stderr incrementally) learns where to watch immediately.
-	fmt.Fprintf(os.Stderr, "codex-run: streaming events → %s\n", logPath)
+	fmt.Fprintf(os.Stderr, "%s: streaming events → %s\n", prog(), logPath)
 
 	// Close with the token-usage line on the way out — normal or error. The session id and
 	// resume hints are printed earlier instead (sessionAnnouncer, below), the instant Codex
@@ -391,7 +394,7 @@ func run() int {
 		if errors.As(err, &ee) {
 			rc = ee.ExitCode()
 		} else {
-			fmt.Fprintf(os.Stderr, "codex-run: failed to run codex: %v\n", err)
+			fmt.Fprintf(os.Stderr, "%s: failed to run codex: %v\n", prog(), err)
 			rc = 127
 		}
 	}
@@ -400,7 +403,7 @@ func run() int {
 	// Codex's exit code is trusted but verified: a run whose log holds no turn.completed
 	// failed even if the process exited 0 (e.g. a stream dropped mid-turn).
 	if rc == 0 && !turnCompleted(logPath) {
-		fmt.Fprintln(os.Stderr, "codex-run: codex exited 0 but the log has no turn.completed — treating the run as failed")
+		fmt.Fprintln(os.Stderr, prog()+": codex exited 0 but the log has no turn.completed — treating the run as failed")
 		rc = 1
 	}
 
@@ -411,7 +414,7 @@ func run() int {
 			fmt.Println()
 		}
 	} else {
-		fmt.Fprintf(os.Stderr, "codex-run: no final message captured (exit %d) — showing log tail\n", rc)
+		fmt.Fprintf(os.Stderr, "%s: no final message captured (exit %d) — showing log tail\n", prog(), rc)
 		printTail(logPath, 30)
 		if rc == 0 {
 			// Codex exited 0 but wrote no verdict — never report success with no answer.
@@ -423,7 +426,7 @@ func run() int {
 	// it had already edited. The caller must see that before trusting the tree or retrying.
 	// Checked after every rc adjustment above, so no failed writable run skips the warning.
 	if rc != 0 && sandbox != "read-only" {
-		fmt.Fprintf(os.Stderr, "codex-run: turn failed (exit %d) — partial edits may remain; inspect git status/diff\n", rc)
+		fmt.Fprintf(os.Stderr, "%s: turn failed (exit %d) — partial edits may remain; inspect git status/diff\n", prog(), rc)
 	}
 
 	// Transport success is not semantic completion: the work preamble demands a STATUS
@@ -432,7 +435,7 @@ func run() int {
 	// done. Exit 3 keeps it distinct from a failed turn.
 	if mode == "work" && rc == 0 {
 		if st := answerStatus(answer); !strings.HasPrefix(st, "COMPLETE") {
-			fmt.Fprintf(os.Stderr, "codex-run: work run's STATUS marker is %q, not COMPLETE — implementation incomplete; read the report, the commits made so far, and git status (exit 3)\n", st)
+			fmt.Fprintf(os.Stderr, "%s: work run's STATUS marker is %q, not COMPLETE — implementation incomplete; read the report, the commits made so far, and git status (exit 3)\n", prog(), st)
 			rc = 3
 		}
 	}
@@ -477,7 +480,7 @@ func readStdin() (string, bool) {
 	}
 	b, err := io.ReadAll(os.Stdin)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "codex-run: error reading stdin: %v\n", err)
+		fmt.Fprintf(os.Stderr, "%s: error reading stdin: %v\n", prog(), err)
 		return "", false
 	}
 	return string(b), true
@@ -599,16 +602,23 @@ func lastUsage(logPath string) string {
 			continue
 		}
 		var ev struct {
-			Usage *struct {
-				InputTokens  int `json:"input_tokens"`
-				OutputTokens int `json:"output_tokens"`
-			} `json:"usage"`
+			Usage *tokenUsage `json:"usage"`
 		}
 		if json.Unmarshal([]byte(lines[i]), &ev) == nil && ev.Usage != nil {
-			return fmt.Sprintf("%d in / %d out", ev.Usage.InputTokens, ev.Usage.OutputTokens)
+			return ev.Usage.String()
 		}
 	}
 	return "n/a"
+}
+
+// tokenUsage is the usage object of Codex's turn.completed event.
+type tokenUsage struct {
+	InputTokens  int `json:"input_tokens"`
+	OutputTokens int `json:"output_tokens"`
+}
+
+func (u tokenUsage) String() string {
+	return fmt.Sprintf("%d in / %d out", u.InputTokens, u.OutputTokens)
 }
 
 func printTail(path string, n int) {
