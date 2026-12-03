@@ -112,8 +112,9 @@ func TestCommandExcludesClaudeOnlySkills(t *testing.T) {
 	root := t.TempDir()
 	claudeSkills := filepath.Join(root, ".claude", "skills")
 	agentSkills := filepath.Join(root, ".agents", "skills")
-	excluded := []string{"freehand-work", "freehand-advise", "skill-creator"}
-	for _, name := range append(excluded, "alpha") {
+	excluded := []string{"freehand-work", "freehand-advise"}
+	included := []string{"alpha", "skill-creator"}
+	for _, name := range append(excluded, included...) {
 		mustMkdirAll(t, filepath.Join(claudeSkills, name))
 		mustWriteFile(t, filepath.Join(claudeSkills, name, "SKILL.md"), "")
 	}
@@ -134,8 +135,11 @@ func TestCommandExcludesClaudeOnlySkills(t *testing.T) {
 			t.Errorf("excluded skill %s still exists: %v", name, err)
 		}
 	}
-	if _, err := os.Readlink(filepath.Join(agentSkills, "alpha")); err != nil {
-		t.Errorf("non-excluded skill link missing: %v", err)
+	for _, name := range included {
+		target, err := os.Readlink(filepath.Join(agentSkills, name))
+		if want := "../../.claude/skills/" + name; err != nil || target != want {
+			t.Errorf("shared skill %s link = %q, %v; want %q", name, target, err, want)
+		}
 	}
 }
 

@@ -11,11 +11,9 @@ import (
 const managedTargetPrefix = "../../.claude/skills/"
 
 // Exclude FreeHand's delegation skills to prevent recursive calls.
-// skill-creator collides with Codex's built-in .system/skill-creator.
 var claudeOnly = map[string]bool{
 	"freehand-advise": true,
 	"freehand-work":   true,
-	"skill-creator":   true,
 }
 
 type linkChange struct {
