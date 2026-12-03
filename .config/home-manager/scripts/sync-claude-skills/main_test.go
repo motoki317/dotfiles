@@ -112,7 +112,7 @@ func TestCommandExcludesClaudeOnlySkills(t *testing.T) {
 	root := t.TempDir()
 	claudeSkills := filepath.Join(root, ".claude", "skills")
 	agentSkills := filepath.Join(root, ".agents", "skills")
-	excluded := []string{"freehand-work", "freehand-advise"}
+	excluded := []string{"freehand"}
 	included := []string{"alpha", "skill-creator"}
 	for _, name := range append(excluded, included...) {
 		mustMkdirAll(t, filepath.Join(claudeSkills, name))

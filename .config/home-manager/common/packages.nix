@@ -110,8 +110,6 @@ with pkgs; [
   buf
   cachix
   (goBin "claude-statusline")
-  (goBin "freehand-run")
-  (goBin "session-transcript")
   (goBin "sync-claude-skills")
   curl
   dive
@@ -121,7 +119,7 @@ with pkgs; [
   dyff
   fortune
   # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
-  # install: freehand-run runs FreeHand's own folder-trust code with it.
+  # install: the freehand skill runs FreeHand's own folder-trust code with it.
   (let env = python3.withPackages (_: [ (callPackage ./freehand.nix { }) ]);
    in runCommand "freehand" { } "mkdir -p $out/bin && ln -s ${env}/bin/freehand $out/bin/")
   fzf

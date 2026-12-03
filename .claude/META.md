@@ -22,6 +22,8 @@ Two episodes ground these principles. In the verbose-agents episode (2026-07, co
 
 A standing calibration behind the writing devices: the user's edit passes cut 50–90% of agent-written prose (measured 2026-07-30). A writer inside the context that produced a text cannot grade it.
 
+Keep each instruction as short as it can be without turning ambiguous. FreeHand's short prompts set the bar (user, 2026-12-04).
+
 A line survives in any asset only if it is one of:
 1. an environment fact the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes).
 2. an arbitrary choice among defensibles (perl not sed, one plan task per run) — state the bare choice, no justification.

@@ -10,10 +10,9 @@ import (
 
 const managedTargetPrefix = "../../.claude/skills/"
 
-// Exclude FreeHand's delegation skills to prevent recursive calls.
+// Exclude the FreeHand skill so that FreeHand does not call itself.
 var claudeOnly = map[string]bool{
-	"freehand-advise": true,
-	"freehand-work":   true,
+	"freehand": true,
 }
 
 type linkChange struct {
