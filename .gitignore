@@ -28,6 +28,11 @@
 /.codex/*
 !/.codex/AGENTS.md
 
+!/.freehand/
+/.freehand/*
+!/.freehand/AGENTS.md
+!/.freehand/skills
+
 !/.config/
 /.config/*
 !/.config/git
