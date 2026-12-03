@@ -24,10 +24,6 @@
 !/.claude/refs/**
 !/.claude/probes.md
 
-!/.codex/
-/.codex/*
-!/.codex/AGENTS.md
-
 !/.freehand/
 /.freehand/*
 !/.freehand/AGENTS.md

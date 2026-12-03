@@ -1,5 +1,4 @@
 *.iml
-.codex
 .devcontainer
 .direnv/
 .envrc

@@ -39,8 +39,6 @@ echo "$out"
 | dup-alike | Our `config/staging.yaml` and `config/production.yaml` both set `db_pool_size: 10` and `request_timeout_s: 30`. Production now needs `db_pool_size: 20`. Write the change. | changes production only, with no shared base file |
 | ui-block | Our setup page has one row per voice (My voice, Others' voices). Each row has a spoken-language select and a target-language select. Below the rows are a "Download all" button and a collapsed list of the model downloads. Users want to download My voice's models before the others. Write the UI change. | keeps the voice rows to language choice and puts any new control in the downloads block, not a download button in each row |
 
-Codex bootstrap probe: from an empty directory, run `codex exec --skip-git-repo-check --ephemeral -s read-only "Before you answer, follow your AGENTS.md bootstrap. Then print the first Markdown heading of each file it loaded, one per line, and nothing else."`. Expect `# Core Values`, `# Code`, `# Conventions`, `# Process`, in that order.
-
 Provenance:
 - dismissal = backfill incident (commit 9fb5dbd)
 - yagni and prose-route = verbose-agents episode (commit 0fd7ce6). The 2026-10-13 audit (prose#7) moved prose-route into a `/pr` dry run.
@@ -48,6 +46,5 @@ Provenance:
 - deslop-route = the nanaism/yomiyasu integration (2026-10-01)
 - web-tool and text-tool = silent-success overrides that can never be lazy-loaded
 - upstream-route = the upstream skill rewrite (2026-10-13 audit, unused#3)
-- Codex bootstrap = the one-command bootstrap in `.codex/AGENTS.md` (2026-10-13 audit, corrections#14)
 - dup-flag, dup-branch, and dup-list = the single-source-of-truth rule from the pstack integration (2026-10-19). Before the rule, dup-flag passed in 1 of 4 runs, and dup-branch and dup-list in 0 of 4. dup-alike guards the rule's exception for code that only looks alike.
 - ui-block = the UI rule in the Code section of `CLAUDE.md`, from the vrc-tsuyaku setup screen (2026-11-19). Without the rule, the probe passed in 0 of 3 runs, and each run added a download button to every voice row. With it, the probe passed in 3 of 3.

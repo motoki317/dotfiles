@@ -1,6 +1,6 @@
 # Maintaining the house assets
 
-Claude Code auto-loads `~/.claude/CLAUDE.md` (plus `CLAUDE.local.md`). FreeHand loads the same file through the link `~/.freehand/AGENTS.md`, and Codex reads it through `~/.codex/AGENTS.md`. Do not create `~/.claude/rules/`: Claude Code loads it, but FreeHand does not. Skill descriptions also enter every session's system prompt. This file is neither, so it never enters agent context — it is documentation for whoever edits the shared guidance or skills.
+Claude Code auto-loads `~/.claude/CLAUDE.md` (plus `CLAUDE.local.md`). FreeHand loads the same file through the link `~/.freehand/AGENTS.md`. Do not create `~/.claude/rules/`: Claude Code loads it, but FreeHand does not. Skill descriptions also enter every session's system prompt. This file is neither, so it never enters agent context — it is documentation for whoever edits the shared guidance or skills.
 
 ## File roles
 
@@ -23,7 +23,7 @@ Two episodes ground these principles. In the verbose-agents episode (2026-07, co
 A standing calibration behind the writing devices: the user's edit passes cut 50–90% of agent-written prose (measured 2026-07-30). A writer inside the context that produced a text cannot grade it.
 
 A line survives in any asset only if it is one of:
-1. an environment fact the model cannot derive (`ax` exists, Codex has no `reviewer` agent type, who pushes).
+1. an environment fact the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes).
 2. an arbitrary choice among defensibles (perl not sed, one plan task per run) — state the bare choice, no justification.
 3. a checkable override of a wrong model default (the ladder, dismissal-is-a-claim, cold-read). Phrase it as one of these operational devices:
    - a stop condition
@@ -66,7 +66,7 @@ Delete this recurring fat on sight:
 ## Context-loading mechanics (verified 2026-07-11)
 
 - Claude Code strips block-level HTML comments in `CLAUDE.md` before injection — documented, intended for maintainer notes. Claude Code preserves comments inside code blocks. `Read` shows comments as-is.
-- FreeHand and Codex read `CLAUDE.md` with its comments. Put notes here instead.
+- FreeHand reads `CLAUDE.md` with its comments. Put notes here instead.
 - Reference: https://code.claude.com/docs/en/memory.md
 - A compaction keeps Tier 0 and the body of each loaded skill (the first 5,000 tokens). It summarizes away an instruction that the user gave only in conversation, and it rereads at most five of the files that the agent read (verified 2026-11-18, https://code.claude.com/docs/en/context-window.md). A rule that must hold through a long session therefore belongs in Tier 0 or in a `SKILL.md`, not in a reference.
 
@@ -81,7 +81,6 @@ The review read 829 typed prompts in 111 Claude Code sessions and 176 Codex brie
 - Reading budget in `skills/tech-writing` principle 1: two tasks rebuilt from a session where the user called the output too long (a PR body and a design document), three `claude -p --safe-mode` writers per arm, each with about 16,000 characters of session transcript, and one blind judge per task. Mean rank: 3.0 with the budget sentence, 4.0 without. PR bodies were 17% shorter (median) and design documents 2%. Meaning slips did not differ.
 - Not adopted, untested: both judges ranked by order, not length. The top outputs put the reader's decisions and blockers, or a summary, first.
 - `references/runbook.md` collects the demands that the user repeated for runbooks in four repositories.
-- Codex reads a dollar sign followed by a skill name as a call to that skill. On 2026-11-11 a work brief that held such a shell variable loaded `pr`, and the Implementer pushed and opened a PR. `codex-run` now disables `pr`, `address`, and `upstream` with a `skills.config` override. A brief must still avoid that token for every other skill.
 
 ## Credits
 
