@@ -110,7 +110,10 @@ with pkgs; [
   buf
   cachix
   (goBin "claude-statusline")
-  (goBin "codex-run")
+  # freehand-run is the same binary: called by that name, it drives FreeHand instead of Codex.
+  ((goBin "codex-run").overrideAttrs (old: {
+    postInstall = (old.postInstall or "") + "ln -s codex-run $out/bin/freehand-run\n";
+  }))
   (goBin "session-transcript")
   (goBin "sync-claude-skills")
   curl

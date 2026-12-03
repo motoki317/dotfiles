@@ -12,8 +12,11 @@
 // before reporting. The house rules and skills are not injected here: codex auto-loads them from
 // ~/.codex/AGENTS.md (git-tracked), which every run — including interactive ones — sees.
 //
+// Called as `freehand-run` (a symlink to this binary), the same modes, preambles, and gates drive
+// Microsoft FreeHand (`freehand -p - --json`) instead, so trials of the two share one front end.
+//
 // Built by home-manager (buildGoModule) from ~/.config/home-manager/scripts and installed on
-// PATH as `codex-run`; edits take effect on the next `home-manager switch`. Stdlib only.
+// PATH as `codex-run` and `freehand-run`; edits take effect on the next `home-manager switch`. Stdlib only.
 package main
 
 import (
@@ -40,6 +43,9 @@ const adviseRole = `You are an independent, cross-model reviewer and advisor, fr
 const adviseCold = ` You receive no conversation history — reason only from the task below and any repository you can read.`
 
 const adviseContext = ` The task below includes a redacted transcript of the consulting agent's current session, provided as context; reason from it, from the task, and from any repository you can read. It reflects one agent's framing — hold your independent outside view rather than simply ratifying it.`
+
+// FreeHand has no sandbox, so under freehand-run an advise run stays read-only only by being asked to.
+const adviseUnsandboxed = ` Your shell is not sandboxed, so keep to reading: change no files outside temporary scratch space, and no git state.`
 
 const adviseDiscipline = `
 
@@ -73,10 +79,19 @@ const defaultResumePrompt = `The previous turn was interrupted before it finishe
 
 func main() { os.Exit(run()) }
 
+// agent is the CLI this binary drives: codex, or freehand when called as freehand-run.
+func agent() string {
+	if filepath.Base(os.Args[0]) == "freehand-run" {
+		return "freehand"
+	}
+	return "codex"
+}
+
 // prog is the name messages and hints call this binary by.
-func prog() string { return "codex-run" }
+func prog() string { return agent() + "-run" }
 
 func run() int {
+	fh := agent() == "freehand"
 	// The mode comes first so each call site's intent — and with it the default sandbox —
 	// is explicit; an omitted mode can never silently select write access.
 	argv := os.Args[1:]
@@ -102,6 +117,10 @@ func run() int {
 	sandbox := "read-only"
 	if mode == "work" {
 		sandbox = "danger-full-access"
+	}
+	// FreeHand has no sandbox: every command it runs, advise included, can do what this user can.
+	if fh {
+		sandbox = "none"
 	}
 	workdir := "."
 	workdirSet := false
@@ -134,6 +153,10 @@ func run() int {
 			}
 			workdir, workdirSet, i = v, true, i+1
 		case a == "-s" || a == "--sandbox":
+			if fh {
+				fmt.Fprintln(os.Stderr, "freehand-run: FreeHand has no sandbox, so -s/--sandbox cannot be honored")
+				return 2
+			}
 			v, ok := needVal(i, "-s/--sandbox")
 			if !ok {
 				return 2
@@ -194,6 +217,11 @@ func run() int {
 	}
 	if resuming && withContext {
 		fmt.Fprintln(os.Stderr, prog()+": --context cannot be combined with --resume/--last — the resumed session already holds its history")
+		return 2
+	}
+	// FreeHand's -c, with no session in the folder to continue, starts a new one without the preamble.
+	if fh && resumeLast {
+		fmt.Fprintln(os.Stderr, "freehand-run: --last is not supported (FreeHand's -c would start an unframed session when the folder has none) — pass --resume <id>")
 		return 2
 	}
 
@@ -266,10 +294,38 @@ func run() int {
 	if !resuming {
 		if home, err := os.UserHomeDir(); err == nil && coversHome(workdir, home) {
 			if sandbox != "read-only" {
-				fmt.Fprintln(os.Stderr, prog()+": working root covers $HOME with a writable sandbox — pass -C <repo>; for a repo rooted at $HOME, pass a git worktree of it")
+				exposure := "a writable sandbox"
+				if fh {
+					exposure = "no sandbox"
+				}
+				fmt.Fprintf(os.Stderr, "%s: working root covers $HOME with %s — pass -C <repo>; for a repo rooted at $HOME, pass a git worktree of it\n", prog(), exposure)
 				return 2
 			}
 			fmt.Fprintln(os.Stderr, prog()+": warning — working root covers $HOME; Codex can read your whole home tree. Pass -C <repo> to scope it.")
+		}
+	}
+
+	// A headless FreeHand run never asks whether to trust a folder, and loads the repo's
+	// AGENTS.md only from one recorded as trusted — which Codex always loads. FreeHand records
+	// trust for the git root, so a root covering $HOME stays unasked: trusting it would reach
+	// every folder you own. A resumed session keeps its first message, so it needs none of this.
+	if fh && !resuming {
+		if st, err := os.Stat(workdir); err != nil || !st.IsDir() {
+			fmt.Fprintf(os.Stderr, "freehand-run: -C %s is not a directory\n", workdir)
+			return 2
+		}
+		state, key, err := freehandTrust(workdir, false)
+		if home, herr := os.UserHomeDir(); err == nil && state == "unset" && herr == nil && !coversHome(key, home) {
+			state, key, err = freehandTrust(workdir, true)
+		}
+		switch {
+		case err != nil:
+			fmt.Fprintf(os.Stderr, "freehand-run: cannot read or record whether FreeHand trusts %s: %v\n", workdir, err)
+			return 1
+		case state == "unset":
+			fmt.Fprintf(os.Stderr, "freehand-run: warning — the folder's git root %s covers $HOME, so it stays untrusted and its AGENTS.md is left out\n", key)
+		case state == "untrusted":
+			fmt.Fprintf(os.Stderr, "freehand-run: warning — your FreeHand config marks %s untrusted, so its AGENTS.md and project skills are left out\n", key)
 		}
 	}
 
@@ -293,14 +349,18 @@ func run() int {
 	// stdout. Use a unique temp file, never <log>.answer: runs that share a --log path — reused
 	// sequentially or run concurrently — would otherwise share one answer file and print each
 	// other's (or a previous run's) verdict. Removed on exit; the verdict itself goes to stdout.
-	answerFile, err := os.CreateTemp("", "codex-run-answer-*")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "%s: cannot create answer file: %v\n", prog(), err)
-		return 1
+	// FreeHand puts its final message in the closing result event instead.
+	answerPath := ""
+	if !fh {
+		answerFile, err := os.CreateTemp("", "codex-run-answer-*")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%s: cannot create answer file: %v\n", prog(), err)
+			return 1
+		}
+		answerPath = answerFile.Name()
+		answerFile.Close()
+		defer os.Remove(answerPath)
 	}
-	answerPath := answerFile.Name()
-	answerFile.Close()
-	defer os.Remove(answerPath)
 
 	// Print the log path up front, not just at exit, so a caller that backgrounds this
 	// run (and reads stderr incrementally) learns where to watch immediately.
@@ -320,7 +380,13 @@ func run() int {
 	// the `exec resume` subcommand, which takes no -C/--sandbox: it works in the cwd the
 	// session recorded, whatever this process's cwd is.
 	var cmdArgs []string
-	if resuming {
+	switch {
+	case fh:
+		// FreeHand's --resume continues a session in the cwd it recorded, as Codex's does.
+		if resuming {
+			cmdArgs = []string{"--resume", resumeID}
+		}
+	case resuming:
 		cmdArgs = []string{"exec", "resume"}
 		if resumeLast {
 			cmdArgs = append(cmdArgs, "--last")
@@ -340,7 +406,7 @@ func run() int {
 			"--skip-git-repo-check",
 			"--output-last-message", answerPath,
 		)
-	} else {
+	default:
 		cmdArgs = []string{
 			"exec",
 			"--config", "model_context_window=272000",
@@ -356,10 +422,18 @@ func run() int {
 	if model != "" {
 		cmdArgs = append(cmdArgs, "--model", model)
 	}
-	cmdArgs = append(cmdArgs, "--config", `skills.config=[{name="pr",enabled=false},{name="address",enabled=false},{name="upstream",enabled=false}]`)
-	cmdArgs = append(cmdArgs, "-") // read the prompt from stdin
+	if fh {
+		// -p - reads the task from stdin; --json streams one event per line, the result last.
+		cmdArgs = append(cmdArgs, "-p", "-", "--json")
+	} else {
+		cmdArgs = append(cmdArgs, "--config", `skills.config=[{name="pr",enabled=false},{name="address",enabled=false},{name="upstream",enabled=false}]`)
+		cmdArgs = append(cmdArgs, "-") // read the prompt from stdin
+	}
 
-	cmd := exec.Command("codex", cmdArgs...)
+	cmd := exec.Command(agent(), cmdArgs...)
+	if fh {
+		cmd.Dir = workdir // FreeHand has no -C: it works in its cwd
+	}
 	if resuming {
 		// The session already holds the preamble in its history; re-injecting the role would
 		// duplicate it. Send only the follow-up prompt. cmd.Dir gives resume its workspace and
@@ -370,6 +444,8 @@ func run() int {
 		role, cold, context, discipline := adviseRole, adviseCold, adviseContext, adviseDiscipline
 		if mode == "work" {
 			role, cold, context, discipline = workRole, workCold, workContext, workDiscipline
+		} else if fh {
+			discipline = adviseUnsandboxed + discipline
 		}
 		preamble := role + cold + discipline
 		if withContext {
@@ -394,21 +470,43 @@ func run() int {
 		if errors.As(err, &ee) {
 			rc = ee.ExitCode()
 		} else {
-			fmt.Fprintf(os.Stderr, "%s: failed to run codex: %v\n", prog(), err)
+			fmt.Fprintf(os.Stderr, "%s: failed to run %s: %v\n", prog(), agent(), err)
 			rc = 127
 		}
 	}
 	logf.Close()
 
-	// Codex's exit code is trusted but verified: a run whose log holds no turn.completed
-	// failed even if the process exited 0 (e.g. a stream dropped mid-turn).
-	if rc == 0 && !turnCompleted(logPath) {
-		fmt.Fprintln(os.Stderr, prog()+": codex exited 0 but the log has no turn.completed — treating the run as failed")
-		rc = 1
+	var answer []byte
+	if fh {
+		// FreeHand exits 0 also for a run stopped at max_turns or max_cost, so only the status
+		// that ends a fresh run (done) or a resumed one (replied) counts as finished; an error's
+		// summary stays off stdout and shows in the log tail below.
+		finished := "done"
+		if resuming {
+			finished = "replied"
+		}
+		data, _ := os.ReadFile(logPath)
+		res, _ := lastFreehandEvent(string(data), "result")
+		if rc == 0 && res.Status != finished {
+			fmt.Fprintf(os.Stderr, "freehand-run: freehand exited 0 but its result status is %q — treating the run as failed\n", res.Status)
+			rc = 1
+		}
+		if rc == 0 {
+			answer = []byte(res.Summary)
+		}
+	} else {
+		// Codex's exit code is trusted but verified: a run whose log holds no turn.completed
+		// failed even if the process exited 0 (e.g. a stream dropped mid-turn).
+		if rc == 0 && !turnCompleted(logPath) {
+			fmt.Fprintln(os.Stderr, prog()+": codex exited 0 but the log has no turn.completed — treating the run as failed")
+			rc = 1
+		}
+		if b, err := os.ReadFile(answerPath); err == nil {
+			answer = b
+		}
 	}
 
-	answer, aerr := os.ReadFile(answerPath)
-	if aerr == nil && len(bytes.TrimSpace(answer)) > 0 {
+	if len(bytes.TrimSpace(answer)) > 0 {
 		os.Stdout.Write(answer)
 		if !bytes.HasSuffix(answer, []byte("\n")) {
 			fmt.Println()
@@ -510,7 +608,7 @@ func sessionTranscript() (string, error) {
 // here only as a backstop: the rare run whose live stream-watch missed the id but whose completed
 // log still holds it. The log path is not repeated — it was printed at start.
 func announce(logPath, mode, sandbox string, printed *bool) {
-	fmt.Fprintf(os.Stderr, "── codex %s (%s) · tokens: %s ──\n", mode, sandbox, lastUsage(logPath))
+	fmt.Fprintf(os.Stderr, "── %s %s (%s) · tokens: %s ──\n", agent(), mode, sandbox, lastUsage(logPath))
 	if !*printed {
 		if tid := threadID(logPath); tid != "" {
 			printSession(os.Stderr, mode, tid)
@@ -523,8 +621,12 @@ func announce(logPath, mode, sandbox string, printed *bool) {
 // the same session in the Codex TUI — both only after this run exits, never against a session
 // another run is still writing. Takes a writer so the stream watcher (stderr) and tests share it.
 func printSession(w io.Writer, mode, tid string) {
+	tui := "codex resume"
+	if agent() == "freehand" {
+		tui = "freehand --resume"
+	}
 	fmt.Fprintf(w, "   session: %s\n", tid)
-	fmt.Fprintf(w, "   resume:  codex-run %s --resume %s  (headless retry)  ·  codex resume %s  (TUI, after this run exits)\n", mode, tid, tid)
+	fmt.Fprintf(w, "   resume:  %s %s --resume %s  (headless retry)  ·  %s %s  (TUI, after this run exits)\n", prog(), mode, tid, tui, tid)
 }
 
 // sessionAnnouncer wraps the log sink and prints the session id and resume hints (to out) the
@@ -548,7 +650,7 @@ func (s *sessionAnnouncer) Write(p []byte) (int, error) {
 	n, err := s.sink.Write(p)
 	if !s.giveUp && !*s.printed {
 		s.buf = append(s.buf, p[:n]...)
-		if tid := scanThreadID(string(s.buf)); tid != "" {
+		if tid := scanSessionID(string(s.buf)); tid != "" {
 			printSession(s.out, s.mode, tid)
 			*s.printed, s.giveUp, s.buf = true, true, nil
 		} else if len(s.buf) > 64<<10 {
@@ -566,7 +668,17 @@ func threadID(logPath string) string {
 	if err != nil {
 		return ""
 	}
-	return scanThreadID(string(data))
+	return scanSessionID(string(data))
+}
+
+// scanSessionID returns the session id from the agent's opening event — Codex's thread.started,
+// FreeHand's session — or "" while data does not hold it yet.
+func scanSessionID(data string) string {
+	if agent() == "freehand" {
+		ev, _ := lastFreehandEvent(data, "session")
+		return ev.ID
+	}
+	return scanThreadID(data)
 }
 
 // scanThreadID pulls the thread_id from the first complete thread.started line in data — the
@@ -596,6 +708,12 @@ func lastUsage(logPath string) string {
 	if err != nil {
 		return "n/a"
 	}
+	if agent() == "freehand" {
+		if res, ok := lastFreehandEvent(string(data), "result"); ok && res.Usage != nil {
+			return res.Usage.String()
+		}
+		return "n/a"
+	}
 	lines := strings.Split(string(data), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		if !strings.Contains(lines[i], `"turn.completed"`) {
@@ -611,7 +729,7 @@ func lastUsage(logPath string) string {
 	return "n/a"
 }
 
-// tokenUsage is the usage object of Codex's turn.completed event.
+// tokenUsage is the usage object of Codex's turn.completed and of FreeHand's result event.
 type tokenUsage struct {
 	InputTokens  int `json:"input_tokens"`
 	OutputTokens int `json:"output_tokens"`
@@ -619,6 +737,61 @@ type tokenUsage struct {
 
 func (u tokenUsage) String() string {
 	return fmt.Sprintf("%d in / %d out", u.InputTokens, u.OutputTokens)
+}
+
+// freehandEvent holds what freehand-run reads from FreeHand's --json events: the id in the
+// opening session event, and the outcome in the closing result event.
+type freehandEvent struct {
+	Type    string      `json:"type"`
+	ID      string      `json:"id"`
+	Status  string      `json:"status"`
+	Summary string      `json:"summary"`
+	Usage   *tokenUsage `json:"usage"`
+}
+
+// lastFreehandEvent returns the last event of type typ in data. FreeHand's stderr shares the
+// log, and its lines, like a line still mid-write, fail to unmarshal and are skipped.
+func lastFreehandEvent(data, typ string) (freehandEvent, bool) {
+	lines := strings.Split(data, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		var ev freehandEvent
+		if strings.Contains(lines[i], typ) && json.Unmarshal([]byte(lines[i]), &ev) == nil && ev.Type == typ {
+			return ev, true
+		}
+	}
+	return freehandEvent{}, false
+}
+
+// trustScript prints a folder's trust in FreeHand (trusted, untrusted, or unset) and the key it
+// is recorded under; with "set", it first records an unset folder as trusted. FreeHand's own code
+// keeps the key (the git root) and the config lock FreeHand's. A folder marked untrusted stays so.
+const trustScript = `import sys
+from pathlib import Path
+from freehand import session
+d = Path(sys.argv[1])
+if sys.argv[2:] == ["set"] and session.trust(d) is None:
+    session.set_trust(d, True)
+print({True: "trusted", False: "untrusted", None: "unset"}[session.trust(d)], session.project_key(d))`
+
+// freehandTrust runs trustScript with the Python of FreeHand's tool environment, beside its
+// freehand script, isolated (-I) so no file in dir can shadow a module.
+func freehandTrust(dir string, set bool) (state, key string, err error) {
+	bin, err := exec.LookPath("freehand")
+	if err == nil {
+		bin, err = filepath.EvalSymlinks(bin)
+	}
+	if err != nil {
+		return "", "", err
+	}
+	args := []string{"-I", "-c", trustScript, dir}
+	if set {
+		args = append(args, "set")
+	}
+	cmd := exec.Command(filepath.Join(filepath.Dir(bin), "python"), args...)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
+	state, key, _ = strings.Cut(strings.TrimSpace(string(out)), " ")
+	return state, key, err
 }
 
 func printTail(path string, n int) {
@@ -659,6 +832,10 @@ func resolvePath(p string) string {
 }
 
 func usage(w io.Writer) {
+	if agent() == "freehand" {
+		fmt.Fprint(w, freehandUsage)
+		return
+	}
 	fmt.Fprint(w, `codex-run — run OpenAI Codex for one non-interactive turn; print only its final answer.
 
   codex-run advise --context                                    # briefless: review the current session ("advise me")
@@ -713,3 +890,26 @@ never written to disk — so the correction reads as a follow-up, not a re-brief
 interrupted turn's unfinished work.
 `)
 }
+
+// freehandUsage lists only what differs from codex-run, so the shared options keep one description.
+const freehandUsage = `freehand-run — codex-run over Microsoft FreeHand instead of Codex: run one headless FreeHand
+turn (freehand -p - --json); print only its final answer.
+
+  freehand-run advise [-C <dir>] [options] < brief.md
+  freehand-run work -C <repo> [options] < task.md
+  freehand-run <mode> --resume <id> [< followup.md]
+
+Modes, preambles, options, output, and exit codes are codex-run's (see codex-run --help), except:
+  - FreeHand has no sandbox: every command runs as you. advise stays read-only only because its
+    preamble asks it to, -s is rejected, and a working root covering $HOME is refused in both modes.
+  - A fresh run records the -C folder's git root as trusted in FreeHand's config.json, so the repo's
+    AGENTS.md loads as it does for Codex. A folder you marked untrusted stays untrusted, and a git
+    root covering $HOME is never trusted.
+  - -m defaults to the model in FreeHand's config.json; -l logs FreeHand's JSON events and stderr.
+  - --last is rejected: FreeHand's -c starts a new session, without the preamble, when the folder
+    has none to continue. Pass --resume <id>.
+  - Open a session interactively with "freehand --resume <id>", after the run exits.
+  - To steer a run, interrupt it, wait for it to exit, then --resume with the correction:
+      pkill -INT -f 'freehand (--model [^ ]+ )?-p - --json'   # fresh runs (every one in flight)
+      pkill -INT -f 'freehand --resume <id> '                # a resumed run
+`
