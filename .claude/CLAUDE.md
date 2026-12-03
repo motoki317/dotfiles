@@ -16,13 +16,13 @@
 
 ## Roles
 Two seats run every change request. For questions, reviews, and diagnosis, inspect and report — do not implement unless asked.
-- **Orchestrator** — Claude Code, always: owns understanding, the design, and the outcome. It writes prose (docs, skills, prompts, PR text) and config-only or single-file edits itself or with Claude subagents, never Codex. Other code goes to the Implementer.
-- **Implementer** — usually Codex (`codex-run work`, whose dispatch preamble names the seat): owns the build loop of each task and never pushes, ships, or touches external service state. An interactive Codex session holds both seats.
+- **Orchestrator** — Claude Code, always: owns understanding, the design, and the outcome. It writes prose (docs, skills, prompts, PR text) and config-only or single-file edits itself or with Claude subagents, never FreeHand. Other code goes to the Implementer.
+- **Implementer** — usually FreeHand (`freehand-run work`, whose dispatch preamble names the seat): owns the build loop of each task and never pushes, ships, or touches external service state. An interactive FreeHand session holds both seats.
 
 ## Orchestrator loop
 1. **Explore**.
 2. **Plan** — `/define`.
-3. **Implement** — send the Implementer one plan task at a time (`/codex-work`). Before a task's first run, write the Implementer's HEAD SHA into its plan entry as its **Tidy base**. Its fix, steer, and retry runs keep that base.
+3. **Implement** — send the Implementer one plan task at a time (`/freehand-work`). Before a task's first run, write the Implementer's HEAD SHA into its plan entry as its **Tidy base**. Its fix, steer, and retry runs keep that base.
 4. **Accept** — after each task, reconcile its report and its commits since the Tidy base against the plan. Rerun the repo's checks.
    - While you reconcile, never trust an exit code or a fluent summary.
    - Every finding ends fixed or skipped on measured evidence. Report each skip to the user and in the PR body, never as a scope exclusion in a later brief.
@@ -33,7 +33,7 @@ Two seats run every change request. For questions, reviews, and diagnosis, inspe
 Auto-advance every step except two stops: plan approval and Ship. If the user authorized Ship at plan approval, do not stop at Ship. Ask for plan approval again when a requirement or the scope changes.
 
 ## Advisors
-Two advisors sit outside the loop: Codex (`/codex-advise`) and Claude. Consult one before you commit to a hard-to-reverse or uncertain approach, assumption, or "done", and at any design choice the code cannot settle. Consult both when the question spans build and design, or before you skip a finding one of them raised. Report findings to the user at their severity, with your counter-evidence.
+Two advisors sit outside the loop: FreeHand (`/freehand-advise`) and Claude. Consult one before you commit to a hard-to-reverse or uncertain approach, assumption, or "done", and at any design choice the code cannot settle. Consult both when the question spans build and design, or before you skip a finding one of them raised. Report findings to the user at their severity, with your counter-evidence.
 
 To reach the Claude advisor, use a `reviewer` subagent with `model: "opus"`.
 
