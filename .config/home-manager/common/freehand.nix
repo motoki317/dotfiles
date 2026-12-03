@@ -1,6 +1,6 @@
 { lib, fetchPypi, python3Packages, versionCheckHook }:
 
-python3Packages.buildPythonApplication (finalAttrs: {
+python3Packages.buildPythonPackage (finalAttrs: {
   pname = "freehand-ai";
   version = "0.1.0";
   pyproject = true;

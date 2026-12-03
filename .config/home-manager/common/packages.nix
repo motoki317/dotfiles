@@ -123,7 +123,10 @@ with pkgs; [
   docker-compose
   dyff
   fortune
-  (callPackage ./freehand.nix { })
+  # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
+  # install: freehand-run runs FreeHand's own folder-trust code with it.
+  (let env = python3.withPackages (_: [ (callPackage ./freehand.nix { }) ]);
+   in runCommand "freehand" { } "mkdir -p $out/bin && ln -s ${env}/bin/freehand $out/bin/")
   fzf
   gh
   git
