@@ -1,13 +1,9 @@
 package main
 
-import (
-	"sync"
-	"time"
-)
+import "time"
 
 type usageReport struct {
 	Claude sourceUsage `json:"claude"`
-	Codex  sourceUsage `json:"codex"`
 }
 
 // Each source is an object in both outcomes, so a caller reads .windows or .error
@@ -23,14 +19,9 @@ type usageWindow struct {
 	ResetsAt      string  `json:"resets_at,omitempty"`
 }
 
-// The sources run in parallel, so the wait is the slower fetch timeout, not the sum.
-func fetchUsage(claude, codex usageSource) (report usageReport, ok bool) {
-	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() { defer wg.Done(); report.Claude = freshUsage(claude) }()
-	go func() { defer wg.Done(); report.Codex = freshUsage(codex) }()
-	wg.Wait()
-	return report, report.Claude.Error == "" || report.Codex.Error == ""
+func fetchUsage(claude usageSource) (report usageReport, ok bool) {
+	report.Claude = freshUsage(claude)
+	return report, report.Claude.Error == ""
 }
 
 func freshUsage(s usageSource) sourceUsage {
