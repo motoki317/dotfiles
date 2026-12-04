@@ -40,19 +40,20 @@ let
         runHook postInstall
       '';
     };
-  # HTTP client for AI agents (https://github.com/yusukebe/ax), preferred over curl. Not
-  # packaged; upstream ships only prebuilt binaries. Bump: ./fetch-prebuilt-hashes.sh ax <ver>.
+  # HTTP client for AI agents (https://github.com/yusukebe/ax), preferred over curl. Not in
+  # nixpkgs, and upstream's flake pulls bun2nix (README: the x86_64-darwin gotcha), so this
+  # installs the prebuilt binary. Bump: ./fetch-prebuilt-hashes.sh ax <ver>.
   ax =
     let
-      version = "0.1.10";
+      version = "0.1.25";
       bin = {
         x86_64-linux = {
           suffix = "linux-x64";
-          hash = "sha256-dJWaZpyB58SmXv6SRMxyM8d1LSNSnM7wBHkFbjM04NA=";
+          hash = "sha256-bnIpcYIHQDiiAtlOHMqdYeiQjYpP1SBrPCWrkZV8ri8=";
         };
         aarch64-darwin = {
           suffix = "darwin-arm64";
-          hash = "sha256-FCCrnigkNiCtCHsuzpskyZaxfJGGUdltOMu2A+WKvOk=";
+          hash = "sha256-lGM/nWHHQ8/89R5TOCidl0whQo77cL0plebG7BPgYsE=";
         };
       }.${pkgs.system};
     in
