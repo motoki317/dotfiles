@@ -23,6 +23,15 @@ CLAUDE = os.environ.get("GEMINI_REWRITE_CLAUDE") or "claude"
 CLAUDE_MODEL = "opus"
 TIMEOUT_S = 12 * 60
 SKILL_DIRS = [Path(p).expanduser() for p in ("~/.claude/skills", "~/.agents/skills")]
+# Reads stay open for context, but not where tokens live: a planted instruction could read one and leak it in a URL.
+SECRETS = (
+    "~/.secrets", "~/.ssh", "~/.gnupg", "~/.aws", "~/.kube", "~/.docker", "~/.netrc", "~/.config/gh",
+    "~/.config/gogcli", "~/.local/share/gogcli", "~/.config/noctiluca", "~/.config/noctiluca-dev", "~/.gemini",
+    "~/.config/antigravity", "~/.codex", "~/.freehand", "~/.claude/.credentials.json", "~/.claude.json",
+    "~/.claude/projects", "~/.local/share/keyrings", "~/.local/share/pki", "~/.config/gcloud", "~/.config/sops",
+    "~/.config/op", "~/.config/ngrok", "~/.config/cachix", "~/.config/mozilla", "~/.agent-browser",
+    "~/.bash_history", "~/.mysql_history", "~/.python_history", "~/.node_repl_history",
+)
 # agy streams its native tool names (read_file, write_file, edit_file), not the names in its init event.
 WRITES = re.compile(r"write|edit|replace|sed|delete|move|rename|command", re.I)
 ARG_MAX = 120_000  # Linux caps one argv string at 128 KiB, and agy takes the prompt as one.
@@ -173,7 +182,8 @@ def parse_claude(jsonl):
             continue
         if not isinstance(o, dict):
             continue
-        content = (o.get("message") or {}).get("content")
+        message = o.get("message")  # a string in permission_denied events
+        content = message.get("content") if isinstance(message, dict) else None
         content = content if isinstance(content, list) else []
         if o.get("type") == "system" and o.get("subtype") == "init":
             model = o.get("model")
@@ -211,6 +221,11 @@ def gemini_quota_gone():
     return None
 
 
+def secret_paths():
+    # In the trial, an agy deny on a real path did not stop a read through a symlink to it, so deny both spellings.
+    return list(dict.fromkeys(q for p in SECRETS for q in (os.path.expanduser(p), os.path.realpath(os.path.expanduser(p)))))
+
+
 def run_gemini(prompt, args, tmp, work, edit_files):
     if len(prompt.encode()) > ARG_MAX:
         raise Failure(f"the prompt is {len(prompt.encode()) // 1024} KiB, over the argument size that agy accepts")
@@ -219,7 +234,8 @@ def run_gemini(prompt, args, tmp, work, edit_files):
         raise Failure(gone)
     allow = ["read_file(*)", "read_url(*)"] + [f"write_file({f})" for f in edit_files]
     # A deny rule beats every allow rule, so edit mode must not deny write_file(*).
-    deny = ["command(*)", "execute_url(*)", "download_url(*)"] + ([] if edit_files else ["write_file(*)"])
+    deny = (["command(*)", "execute_url(*)", "download_url(*)"] + ([] if edit_files else ["write_file(*)"])
+            + [f"read_file({p})" for p in secret_paths()])
     # agentMode "auto": toolPermission "strict" ended the headless turn right after the first read.
     settings = {"agentMode": "auto", "permissions": {"allow": allow, "deny": deny}}
     cmd = [AGY, "--model", args.model, "--settings", json.dumps(settings), "--disable-slash-commands",
@@ -263,7 +279,9 @@ def run_claude(prompt, args, tmp, work, edit_files):
     # --safe-mode loads no skill, CLAUDE.md, hook, or MCP server, so the child cannot call this script again.
     cmd = [CLAUDE, "-p", "--model", CLAUDE_MODEL, "--safe-mode", "--strict-mcp-config",
            "--no-session-persistence", "--permission-mode", "dontAsk", "--tools", ",".join(tools),
-           "--allowedTools", *allowed, "--output-format", "stream-json", "--verbose"]
+           "--allowedTools", *allowed,
+           "--disallowedTools", *[f"Read(/{gitignore_escape(p)}{g})" for p in secret_paths() for g in ("", "/**")],
+           "--output-format", "stream-json", "--verbose"]
     try:
         p = subprocess.run(cmd, cwd=work, input=prompt, capture_output=True, text=True, timeout=TIMEOUT_S,
                            env=child_env())
