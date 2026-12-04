@@ -49,6 +49,7 @@ Run the rewrite on every human-facing text: a report, a doc, a Slite note, a PR 
    python3 -I $HOME/.claude/skills/tech-writing/scripts/gemini-rewrite [--kind slack|pr|doc|comment] [--voice "<persona and tone>"] [--context <file|folder|url>]... <draft>...
    ```
 
+   - Repeat `--context` for each source (`--context a.md --context b.md`). A second file after one `--context` becomes a text to rewrite.
    - `--voice` takes free text, such as the first person and the sentence endings.
    - For code comments, pass the source files with `--edit`. The rewriter changes the comments that `git diff HEAD` adds or changes, or every comment of a file without a diff. Use `--base <rev>` for a committed change. The script writes the result back and prints the diff. If any other file changed during the run, it writes nothing back and exits with status 3.
    - `--print-prompt` prints the prompt and runs nothing.
