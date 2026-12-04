@@ -18,7 +18,7 @@ func render(p Payload, claude, codex []Window, cost *costInfo, now int64, width 
 	if s := rateLimitSegment(claude, "", now); s != "" {
 		segments = append(segments, s)
 	}
-	if s := rateLimitSegment(codex, "Codex ", now); s != "" {
+	if s := rateLimitSegment(codex, "ChatGPT ", now); s != "" {
 		segments = append(segments, s)
 	}
 	return layout(segments, width)

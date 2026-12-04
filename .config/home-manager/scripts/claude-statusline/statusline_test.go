@@ -169,7 +169,7 @@ func TestLayoutWrapsGlyphHeavyLine(t *testing.T) {
 		glyphToken + " 222K/1M",
 		glyphCost + " $9.9 ↑6.9M/429K/78 ↓86K",
 		glyphTimer + " ~5h, 52% 5d1h/7d",
-		glyphTimer + " Codex 18% 3h7m/5h",
+		glyphTimer + " ChatGPT 18% 3h7m/5h",
 	}
 	const pane = 97
 	if w := visWidth(strings.Join(segments, " | ")); w <= pane {
@@ -435,7 +435,7 @@ func TestRenderFull(t *testing.T) {
 	}
 
 	got := render(p, nil, codex, nil, now, 0)
-	for _, want := range []string{glyphModel + " Opus 4.8", " | " + glyphToken + " ", "178K", "/1M", glyphTimer + " Codex", "94%", "16%"} {
+	for _, want := range []string{glyphModel + " Opus 4.8", " | " + glyphToken + " ", "178K", "/1M", glyphTimer + " ChatGPT", "94%", "16%"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("render missing %q in:\n%s", want, got)
 		}
@@ -446,8 +446,8 @@ func TestRenderCodexAbsent(t *testing.T) {
 	var p Payload
 	p.Model.DisplayName = "Opus 4.8"
 	got := render(p, nil, nil, nil, 1_000_000, 0)
-	if strings.Contains(got, "Codex") {
-		t.Errorf("no Codex data should render no Codex group, got %q", got)
+	if strings.Contains(got, "ChatGPT") {
+		t.Errorf("no Codex data should render no ChatGPT group, got %q", got)
 	}
 }
 
@@ -1023,7 +1023,7 @@ func TestRenderSevenDayOnly(t *testing.T) {
 	api := parseClaudeUsage([]byte(`{"five_hour":null,"seven_day":{"utilization":70,"resets_at":"2026-07-23T06:00:00Z"}}`))
 	codex := parseAppServerRateLimits([]byte(`{"rateLimits":{"primary":{"usedPercent":21,"windowDurationMins":10080,"resetsAt":1784786400},"secondary":null}}`))
 	claudeSegment := glyphTimer + " " + cYellow + "70%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
-	codexSegment := glyphTimer + " Codex " + cGreen + "21%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
+	codexSegment := glyphTimer + " ChatGPT " + cGreen + "21%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
 	cases := []struct {
 		name          string
 		claude, codex []Window
