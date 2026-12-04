@@ -55,7 +55,7 @@ Run the rewrite on every human-facing text: a report, a doc, a Slite note, a PR 
 4. Read the output. For each text, it holds the rewrite, the changes (変えた点), and the questions (確認したいこと). The script saves each rewrite alone to a file and prints the path.
 5. Check each change against the sources. Revert a change that adds a cause, a number, an actor, or a guarantee that the sources do not state. Also revert a change that turns a hedge into an assertion.
 6. Settle each question from the sources. If the sources do not settle it, ask the writer, or keep the wording of the draft.
-7. Keep the length of the rewrite. A rewrite that reads well is usually longer than the draft.
+7. Keep the length of the rewrite. A rewrite that reads well is usually longer than the draft. A code comment is the exception: keep the comment rules of CLAUDE.md (only WHY and WHY-NOT, in one or two lines).
 
 The script uses Gemini through `agy` first. If Gemini has no quota left or `agy` fails, the script runs the same prompt with Claude Opus through `claude -p`. It prints which model wrote the result, and why it fell back. If both fail, apply the three principles yourself and continue. Say in your report that the rewrite did not run.
 
