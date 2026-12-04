@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -17,7 +18,7 @@ import (
 func pi(i int64) *int64 { return &i }
 
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == "--refresh-cost" {
+	if len(os.Args) > 1 && (strings.HasPrefix(os.Args[1], "--refresh-") || os.Args[1] == "--usage") {
 		main()
 		os.Exit(0)
 	}
@@ -472,7 +473,7 @@ func TestParseCost(t *testing.T) {
 	}
 }
 
-// sleepPath resolves sleep before fakeAgtlog narrows PATH. The Nix build sandbox has no
+// sleepPath resolves sleep before fakeCommand narrows PATH. The Nix build sandbox has no
 // /bin/sleep, and a fake that cannot sleep exits at once.
 func sleepPath(t *testing.T) string {
 	t.Helper()
@@ -483,13 +484,13 @@ func sleepPath(t *testing.T) string {
 	return p
 }
 
-func fakeAgtlog(t *testing.T, script string) string {
+func fakeCommand(t *testing.T, name, script string) string {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
-	bin := filepath.Join(dir, "agtlog")
+	bin := filepath.Join(dir, name)
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -502,7 +503,7 @@ printf 'call\n' >> "$AGTLOG_TEST_ARGS"
 printf '%s\n' "$@" >> "$AGTLOG_TEST_ARGS"
 printf '%s\n' '{"session":{"tokens":{},"cost":{"usd":1.25,"complete":true}}}'
 `
-	bin := fakeAgtlog(t, fake)
+	bin := fakeCommand(t, "agtlog", fake)
 	argsPath := filepath.Join(filepath.Dir(bin), "args")
 	t.Setenv("AGTLOG_TEST_ARGS", argsPath)
 	const sid = "00000000-0000-4000-8000-000000000001"
@@ -537,7 +538,7 @@ printf 'call\n' >> "$AGTLOG_TEST_ARGS"
 ` + sleepPath(t) + ` 3
 printf '%s\n' '{"session":{"cost":{"usd":2.5,"complete":true}}}'
 `
-	bin := fakeAgtlog(t, fake)
+	bin := fakeCommand(t, "agtlog", fake)
 	argsPath := filepath.Join(filepath.Dir(bin), "args")
 	t.Setenv("AGTLOG_TEST_ARGS", argsPath)
 	p := costCacheBase("slow") + ".json"
@@ -571,7 +572,7 @@ printf '%s\n' '{"session":{"cost":{"usd":2.5,"complete":true}}}'
 func TestSessionCostLocked(t *testing.T) {
 	for _, stored := range []string{"", "{", "{}", `{"session":{"cost":{"usd":0.5}}}`} {
 		t.Run(stored, func(t *testing.T) {
-			bin := fakeAgtlog(t, "#!/bin/sh\nprintf call > \"$AGTLOG_TEST_ARGS\"\nprintf '%s' '{\"session\":{\"cost\":{\"usd\":1.25}}}'\n")
+			bin := fakeCommand(t, "agtlog", "#!/bin/sh\nprintf call > \"$AGTLOG_TEST_ARGS\"\nprintf '%s' '{\"session\":{\"cost\":{\"usd\":1.25}}}'\n")
 			argsPath := filepath.Join(filepath.Dir(bin), "args")
 			t.Setenv("AGTLOG_TEST_ARGS", argsPath)
 			base := costCacheBase("locked")
@@ -622,7 +623,7 @@ func TestSessionCostRefreshFailures(t *testing.T) {
 		`printf '%s' '{}'`,
 	} {
 		t.Run(output, func(t *testing.T) {
-			fakeAgtlog(t, "#!/bin/sh\n"+output+"\n")
+			fakeCommand(t, "agtlog", "#!/bin/sh\n"+output+"\n")
 			const stored = `{"session":{"cost":{"usd":0.5,"complete":true}}}`
 			p := costCacheBase("failed") + ".json"
 			if err := writeCache(p, []byte(stored)); err != nil {
@@ -641,7 +642,7 @@ func TestSessionCostRefreshFailures(t *testing.T) {
 func TestSessionCostUnsafeID(t *testing.T) {
 	for _, sid := range []string{"", "../x", "a/b", ".", "a_b", "a.b", "a b", "é", "a\n", `a\b`} {
 		t.Run(sid, func(t *testing.T) {
-			bin := fakeAgtlog(t, "#!/bin/sh\nprintf call > \"$AGTLOG_TEST_ARGS\"\n")
+			bin := fakeCommand(t, "agtlog", "#!/bin/sh\nprintf call > \"$AGTLOG_TEST_ARGS\"\n")
 			argsPath := filepath.Join(filepath.Dir(bin), "args")
 			t.Setenv("AGTLOG_TEST_ARGS", argsPath)
 			if ci := sessionCost(sid); ci != nil {
@@ -666,7 +667,7 @@ func TestSessionCostUnsafeID(t *testing.T) {
 }
 
 func TestAgtlogCostTimeout(t *testing.T) {
-	bin := fakeAgtlog(t, "#!/bin/sh\nexec "+sleepPath(t)+" 10\n")
+	bin := fakeCommand(t, "agtlog", "#!/bin/sh\nexec "+sleepPath(t)+" 10\n")
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	if data := agtlogCost(ctx, bin, "slow"); data != nil {
@@ -859,12 +860,7 @@ func TestUsageSourceCurrent(t *testing.T) {
 			}
 			for _, c := range cases {
 				t.Run(c.name, func(t *testing.T) {
-					t.Setenv("HOME", t.TempDir())
-					t.Setenv("XDG_CACHE_HOME", t.TempDir())
-					t.Setenv("PATH", t.TempDir())
-					if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), source.bin), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-						t.Fatal(err)
-					}
+					fakeCommand(t, source.bin, "#!/bin/sh\nexit 0\n")
 					if c.age != nil {
 						if err := source.write(&cacheFile{FetchedAt: now - *c.age, Windows: snapshot}); err != nil {
 							t.Fatal(err)
@@ -905,34 +901,39 @@ func TestFetchUsage(t *testing.T) {
 	fail := outcome{func() ([]Window, error) { return nil, errors.New("HTTP 429") }, `{"error":"HTTP 429"}`, nil}
 	empty := outcome{func() ([]Window, error) { return nil, nil }, `{"error":"response has no usage windows"}`, nil}
 	cases := []struct {
-		name          string
-		claude, codex outcome
-		ok            bool
+		name                  string
+		claude, codex, gemini outcome
+		ok                    bool
 	}{
-		{"both succeed", succeed, succeed, true},
-		{"one fails", fail, succeed, true},
-		{"both fail", empty, fail, false},
+		{"all succeed", succeed, succeed, succeed, true},
+		{"Claude only", succeed, fail, empty, true},
+		{"Codex only", fail, succeed, empty, true},
+		{"Gemini only", fail, empty, succeed, true},
+		{"Gemini fails", succeed, succeed, fail, true},
+		{"all fail", empty, fail, fail, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			claude, codex := claudeSource, codexSource
-			claude.fetch, codex.fetch = c.claude.fetch, c.codex.fetch
-			report, ok := fetchUsage([]usageSource{claude, codex})
+			sources := append([]usageSource(nil), usageSources...)
+			outcomes := []outcome{c.claude, c.codex, c.gemini}
+			for i := range sources {
+				sources[i].fetch = outcomes[i].fetch
+			}
+			report, ok := fetchUsage(sources)
 			got, err := json.Marshal(report)
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := `{"claude":` + c.claude.json + `,"codex":` + c.codex.json + `}`
+			want := `{"claude":` + c.claude.json + `,"codex":` + c.codex.json + `,"gemini":` + c.gemini.json + `}`
 			if string(got) != want || ok != c.ok {
 				t.Errorf("fetchUsage = %s, %v; want %s, %v", got, ok, want, c.ok)
 			}
-			if cached := claude.read().Windows; !reflect.DeepEqual(cached, c.claude.cached) {
-				t.Errorf("Claude cache = %+v, want %+v", cached, c.claude.cached)
-			}
-			if cached := codex.read().Windows; !reflect.DeepEqual(cached, c.codex.cached) {
-				t.Errorf("Codex cache = %+v, want %+v", cached, c.codex.cached)
+			for i, source := range sources {
+				if cached := source.read().Windows; !reflect.DeepEqual(cached, outcomes[i].cached) {
+					t.Errorf("%s cache = %+v, want %+v", source.name, cached, outcomes[i].cached)
+				}
 			}
 		})
 	}
@@ -1038,6 +1039,232 @@ func TestRenderSevenDayOnly(t *testing.T) {
 			want := render(Payload{}, nil, nil, now, 0) + " | " + c.groups
 			if got != want {
 				t.Errorf("render = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+const geminiUsageReply = `{"status":"SUCCESS","response":"Gemini Models\tWeekly Limit Remaining\t0%\t2026-12-10T07:21:41Z\n","command":{"name":"usage","data":{"description":"...","groups":[{"name":"Gemini Models","description":"Models within this group: Gemini 4 Hydrogen","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","description":"You have hit your weekly limit, ...","window":"weekly","remaining_fraction":0,"reset_time":"2026-12-10T07:21:41Z"}]}]}}}`
+
+func TestParseGeminiUsage(t *testing.T) {
+	reset := time.Date(2026, 12, 10, 7, 21, 41, 0, time.UTC).Unix()
+	cases := []struct {
+		name, data string
+		want       []Window
+	}{
+		{"real weekly quota", geminiUsageReply, []Window{{Minutes: 10080, Used: 100, ResetsAt: pi(reset)}}},
+		{"fraction rounding", strings.Replace(geminiUsageReply, `"remaining_fraction":0`, `"remaining_fraction":0.55`, 1), []Window{{Minutes: 10080, Used: 45, ResetsAt: pi(reset)}}},
+		{"unused quota", strings.Replace(geminiUsageReply, `"remaining_fraction":0`, `"remaining_fraction":1`, 1), []Window{{Minutes: 10080, Used: 0, ResetsAt: pi(reset)}}},
+		{"other model group", `{"command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":0.55}]},{"name":"Other Models","buckets":[{"window":"weekly","remaining_fraction":0}]}]}}}`, []Window{{Minutes: 10080, Used: 45}}},
+		{"unknown window", strings.Replace(geminiUsageReply, `"weekly"`, `"daily"`, 1), nil},
+		{"missing fraction", strings.Replace(geminiUsageReply, `"remaining_fraction":0,`, ``, 1), nil},
+		{"null fraction", strings.Replace(geminiUsageReply, `"remaining_fraction":0`, `"remaining_fraction":null`, 1), nil},
+		{"absent reset", strings.Replace(geminiUsageReply, `,"reset_time":"2026-12-10T07:21:41Z"`, ``, 1), []Window{{Minutes: 10080, Used: 100}}},
+		{"unparsable reset", strings.Replace(geminiUsageReply, `"reset_time":"2026-12-10T07:21:41Z"`, `"reset_time":"invalid"`, 1), []Window{{Minutes: 10080, Used: 100}}},
+		{"malformed", `{`, nil},
+		{"empty object", `{}`, nil},
+		{"unsuccessful without data", `{"status":"ERROR","response":"Please sign in"}`, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := parseGeminiUsage([]byte(c.data)); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("Gemini windows = %+v, want %+v", got, c.want)
+			}
+		})
+	}
+}
+
+func TestGeminiRefresh(t *testing.T) {
+	cases := []struct {
+		name, script, err string
+	}{
+		{"success", "printf '%s\\n' '" + geminiUsageReply + "'\n", ""},
+		{"signed out", "printf '  Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.  \\n' >&2\nexit 1\n", "Please sign in"},
+		{"empty response", "printf '{}'\n", "response has no usage windows"},
+		{"malformed response", "printf '{'\n", "response has no usage windows"},
+		{"failure without stderr", "exit 2\n", "exit status 2"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			bin := fakeCommand(t, "agy", "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$GEMINI_TEST_ARGS\"\n"+c.script)
+			argsPath := filepath.Join(filepath.Dir(bin), "args")
+			t.Setenv("GEMINI_TEST_ARGS", argsPath)
+			started := time.Now()
+			windows, err := geminiSource.refresh()
+			if c.err != "" {
+				if err == nil || !strings.Contains(err.Error(), c.err) {
+					t.Fatalf("refresh error = %v, want %q", err, c.err)
+				}
+				if windows != nil {
+					t.Errorf("failed refresh windows = %+v, want nil", windows)
+				}
+				if _, err := os.Stat(geminiSource.cachePath()); !os.IsNotExist(err) {
+					t.Errorf("failed refresh created a cache: %v", err)
+				}
+			} else {
+				want := []Window{{Minutes: 10080, Used: 100, ResetsAt: pi(time.Date(2026, 12, 10, 7, 21, 41, 0, time.UTC).Unix())}}
+				if err != nil || !reflect.DeepEqual(windows, want) {
+					t.Fatalf("refresh = %+v, %v; want %+v", windows, err, want)
+				}
+				cached := geminiSource.read()
+				if !reflect.DeepEqual(cached.Windows, want) || cached.FetchedAt < started.Unix() {
+					t.Errorf("cache = %+v, want fresh windows %+v", cached, want)
+				}
+			}
+			wantArgs := "--log-file\n" + os.DevNull + "\nusage\n--json\n"
+			if args, err := os.ReadFile(argsPath); err != nil || string(args) != wantArgs {
+				t.Errorf("agy arguments = %q, %v; want %q", args, err, wantArgs)
+			}
+		})
+	}
+}
+
+func TestGeminiUsageTimeout(t *testing.T) {
+	fakeCommand(t, "agy", "#!/bin/sh\nexec "+sleepPath(t)+" 10\n")
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if windows, err := geminiUsage(ctx); windows != nil || err == nil {
+		t.Errorf("timeout returned %+v, %v; want nil windows and an error", windows, err)
+	}
+	if err := ctx.Err(); err != context.DeadlineExceeded {
+		t.Errorf("context error = %v, want deadline exceeded", err)
+	}
+}
+
+func TestGeminiMissing(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	if got := geminiSource.current(time.Now().Unix()); got != nil {
+		t.Errorf("missing agy current = %+v, want nil", got)
+	}
+	const now int64 = 1784484000
+	window := []Window{{Minutes: 10080, Used: 70}}
+	windows := map[string][]Window{"claude": window, "codex": window}
+	want := render(Payload{}, windows, nil, now, 0)
+	windows["gemini"] = geminiSource.current(now)
+	if got := render(Payload{}, windows, nil, now, 0); got != want {
+		t.Errorf("render without agy = %q, want %q", got, want)
+	}
+	if _, err := os.Stat(geminiSource.lockPath()); !os.IsNotExist(err) {
+		t.Errorf("missing agy created a lock: %v", err)
+	}
+	if _, err := geminiSource.refresh(); err == nil {
+		t.Error("missing agy refresh succeeded")
+	}
+	if _, err := os.Stat(geminiSource.cachePath()); !os.IsNotExist(err) {
+		t.Errorf("missing agy created a cache: %v", err)
+	}
+}
+
+func TestGeminiDetachedRefresh(t *testing.T) {
+	fakeCommand(t, "agy", "#!/bin/sh\nprintf '%s\\n' '"+geminiUsageReply+"'\n")
+	cmd, err := spawnDetached("--refresh-gemini")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	cached := geminiSource.read()
+	if len(cached.Windows) != 1 || cached.Windows[0].Used != 100 || cached.Windows[0].Minutes != 10080 {
+		t.Fatalf("detached refresh cache = %+v", cached)
+	}
+}
+
+func TestRenderGemini(t *testing.T) {
+	const now int64 = 1784484000
+	window := []Window{{Minutes: 10080, Used: 100, ResetsAt: pi(now + 302400)}}
+	geminiSegment := glyphTimer + " Gemini " + cRed + "100%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
+	claudeSegment := glyphTimer + " " + cRed + "100%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
+	codexSegment := glyphTimer + " ChatGPT " + cRed + "100%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
+	cases := []struct {
+		name    string
+		windows map[string][]Window
+		groups  string
+	}{
+		{"Gemini only", map[string][]Window{"gemini": window}, geminiSegment},
+		{"all sources", map[string][]Window{"gemini": window, "codex": window, "claude": window}, claudeSegment + " | " + codexSegment + " | " + geminiSegment},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			want := render(Payload{}, nil, nil, now, 0) + " | " + c.groups
+			if got := render(Payload{}, c.windows, nil, now, 0); got != want {
+				t.Errorf("render = %q, want %q", got, want)
+			}
+		})
+	}
+	fraction := parseGeminiUsage([]byte(strings.Replace(geminiUsageReply, `"remaining_fraction":0`, `"remaining_fraction":0.55`, 1)))
+	if got := render(Payload{}, map[string][]Window{"gemini": fraction}, nil, now, 0); !strings.Contains(got, "45%") {
+		t.Errorf("fraction render = %q, want 45%%", got)
+	}
+}
+
+func TestGeminiFailurePreservesRender(t *testing.T) {
+	for _, script := range []string{"exit 1", "printf '{}'"} {
+		for _, cached := range []bool{false, true} {
+			t.Run(script+"/cached="+strconv.FormatBool(cached), func(t *testing.T) {
+				fakeCommand(t, "agy", "#!/bin/sh\n"+script+"\n")
+				const now int64 = 1784484000
+				window := []Window{{Minutes: 10080, Used: 70}}
+				windows := map[string][]Window{"claude": window, "codex": window}
+				if cached {
+					if err := geminiSource.write(&cacheFile{FetchedAt: now, Windows: window}); err != nil {
+						t.Fatal(err)
+					}
+					windows["gemini"] = window
+				}
+				want := render(Payload{}, windows, nil, now, 0)
+				if _, err := geminiSource.refresh(); err == nil {
+					t.Fatal("failed refresh succeeded")
+				}
+				windows["gemini"] = geminiSource.current(now)
+				if got := render(Payload{}, windows, nil, now, 0); got != want {
+					t.Errorf("render after failure = %q, want %q", got, want)
+				}
+			})
+		}
+	}
+}
+
+func TestGeminiUsageCommand(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, script, error string
+		code                int
+	}{
+		{"Gemini only succeeds", "printf '%s\\n' '" + strings.Replace(geminiUsageReply, `"remaining_fraction":0`, `"remaining_fraction":0.55`, 1) + "'", "", 0},
+		{"signed out", "printf 'Please sign in\\n' >&2\nexit 1", "Please sign in", 1},
+		{"empty response", "printf '{}'", "response has no usage windows", 1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			fakeCommand(t, "agy", "#!/bin/sh\n"+c.script+"\n")
+			cmd := exec.Command(self, "--usage")
+			data, err := cmd.Output()
+			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != c.code {
+				t.Fatalf("--usage exit = %v, %v; want %d", cmd.ProcessState, err, c.code)
+			}
+			var report map[string]sourceUsage
+			if err := json.Unmarshal(data, &report); err != nil {
+				t.Fatal(err)
+			}
+			if len(report) != 3 || report["claude"].Error != "no Claude Code OAuth token" || !strings.Contains(report["codex"].Error, "executable file not found") {
+				t.Errorf("other source results = %s", data)
+			}
+			gemini := report["gemini"]
+			if c.error != "" {
+				if !strings.Contains(gemini.Error, c.error) || len(gemini.Windows) != 0 {
+					t.Errorf("Gemini error = %+v, want %q", gemini, c.error)
+				}
+			} else {
+				want := sourceUsage{Windows: []usageWindow{{WindowMinutes: 10080, UsedPercent: 45, ResetsAt: "2026-12-10T07:21:41Z"}}}
+				if !reflect.DeepEqual(gemini, want) || !strings.Contains(string(data), `"used_percent":45`) {
+					t.Errorf("Gemini usage = %+v, want %+v", gemini, want)
+				}
 			}
 		})
 	}

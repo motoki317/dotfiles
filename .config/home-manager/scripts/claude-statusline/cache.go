@@ -17,15 +17,15 @@ type cacheFile struct {
 	Windows   []Window `json:"windows"`
 }
 
-var usageSources = []usageSource{claudeSource, codexSource}
+var usageSources = []usageSource{claudeSource, codexSource, geminiSource}
 
 type usageSource struct {
 	name  string
 	label string
 	file  string
 	bin   string
-	// Keep interval below statusLine.refreshInterval (60 s in settings.json), so that
-	// each idle rerun finds the cache stale and refreshes it.
+	// An interval below statusLine.refreshInterval (60 s in settings.json) makes each idle
+	// rerun refresh the cache; a costly fetch may take a longer one and show older usage.
 	interval int64
 	fetch    func() ([]Window, error)
 }
