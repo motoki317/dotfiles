@@ -17,14 +17,21 @@ type cacheFile struct {
 	Windows   []Window `json:"windows"`
 }
 
+var usageSources = []usageSource{claudeSource, codexSource}
+
 type usageSource struct {
-	file string
-	bin  string
-	arg  string
+	name  string
+	label string
+	file  string
+	bin   string
 	// Keep interval below statusLine.refreshInterval (60 s in settings.json), so that
 	// each idle rerun finds the cache stale and refreshes it.
 	interval int64
 	fetch    func() ([]Window, error)
+}
+
+func (s usageSource) refreshArg() string {
+	return "--refresh-" + s.name
 }
 
 func (s usageSource) current(now int64) []Window {
@@ -112,7 +119,7 @@ func (s usageSource) spawn(now int64) {
 	if os.WriteFile(lock, []byte(strconv.FormatInt(now, 10)), 0o644) != nil {
 		return
 	}
-	if cmd, err := spawnDetached(s.arg); err == nil {
+	if cmd, err := spawnDetached(s.refreshArg()); err == nil {
 		_ = cmd.Process.Release()
 	}
 }

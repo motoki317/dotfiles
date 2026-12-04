@@ -21,7 +21,8 @@ const (
 )
 
 var claudeSource = usageSource{
-	file: "claude-usage.json", bin: "claude", arg: "--refresh-claude", interval: 45, fetch: fetchClaudeUsage,
+	name: "claude", label: "",
+	file: "claude-usage.json", bin: "claude", interval: 45, fetch: fetchClaudeUsage,
 }
 
 // Reading usage does not consume the plan's allowance, but the endpoint answers

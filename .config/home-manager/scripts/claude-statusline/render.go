@@ -7,7 +7,7 @@ type ContextWindow struct {
 	ContextWindowSize int64 `json:"context_window_size"`
 }
 
-func render(p Payload, claude, codex []Window, cost *costInfo, now int64, width int) string {
+func render(p Payload, windows map[string][]Window, cost *costInfo, now int64, width int) string {
 	segments := []string{glyphModel + " " + modelName(p.Model.DisplayName)}
 	if s := renderContext(p.ContextWindow); s != "" {
 		segments = append(segments, glyphToken+" "+s)
@@ -15,11 +15,10 @@ func render(p Payload, claude, codex []Window, cost *costInfo, now int64, width 
 	if s := renderCost(cost); s != "" {
 		segments = append(segments, s)
 	}
-	if s := rateLimitSegment(claude, "", now); s != "" {
-		segments = append(segments, s)
-	}
-	if s := rateLimitSegment(codex, "ChatGPT ", now); s != "" {
-		segments = append(segments, s)
+	for _, source := range usageSources {
+		if s := rateLimitSegment(windows[source.name], source.label, now); s != "" {
+			segments = append(segments, s)
+		}
 	}
 	return layout(segments, width)
 }

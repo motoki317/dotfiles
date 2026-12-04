@@ -10,7 +10,8 @@ import (
 )
 
 var codexSource = usageSource{
-	file: "codex-rate-limits.json", bin: "codex", arg: "--refresh-codex", interval: 45, fetch: fetchCodexRateLimits,
+	name: "codex", label: "ChatGPT ",
+	file: "codex-rate-limits.json", bin: "codex", interval: 45, fetch: fetchCodexRateLimits,
 }
 
 // Using the app-server delegates authentication and token refresh to Codex.

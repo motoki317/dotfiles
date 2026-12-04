@@ -21,15 +21,15 @@ type Payload struct {
 
 func main() {
 	if len(os.Args) > 1 {
+		for _, source := range usageSources {
+			if os.Args[1] == source.refreshArg() {
+				source.refresh()
+				return
+			}
+		}
 		switch os.Args[1] {
-		case "--refresh-claude":
-			claudeSource.refresh()
-			return
-		case "--refresh-codex":
-			codexSource.refresh()
-			return
 		case "--usage":
-			report, ok := fetchUsage(claudeSource, codexSource)
+			report, ok := fetchUsage(usageSources)
 			_ = json.NewEncoder(os.Stdout).Encode(report)
 			if !ok {
 				os.Exit(1)
@@ -48,11 +48,13 @@ func main() {
 	// field drops only its own segment.
 	_ = json.NewDecoder(os.Stdin).Decode(&p)
 	now := time.Now().Unix()
-	claude := claudeSource.current(now)
-	if len(claude) == 0 {
-		claude = p.claudeWindows()
+	windows := make(map[string][]Window, len(usageSources))
+	for _, source := range usageSources {
+		windows[source.name] = source.current(now)
 	}
-	codex := codexSource.current(now)
+	if len(windows[claudeSource.name]) == 0 {
+		windows[claudeSource.name] = p.claudeWindows()
+	}
 	cost := sessionCost(p.SessionID)
-	fmt.Println(render(p, claude, codex, cost, now, termWidth()))
+	fmt.Println(render(p, windows, cost, now, termWidth()))
 }

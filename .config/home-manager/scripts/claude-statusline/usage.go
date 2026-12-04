@@ -5,11 +5,6 @@ import (
 	"time"
 )
 
-type usageReport struct {
-	Claude sourceUsage `json:"claude"`
-	Codex  sourceUsage `json:"codex"`
-}
-
 // Each source is an object in both outcomes, so a caller reads .windows or .error
 // without checking the JSON type.
 type sourceUsage struct {
@@ -23,14 +18,28 @@ type usageWindow struct {
 	ResetsAt      string  `json:"resets_at,omitempty"`
 }
 
-// The sources run in parallel, so the wait is the slower fetch timeout, not the sum.
-func fetchUsage(claude, codex usageSource) (report usageReport, ok bool) {
+// The sources run in parallel, so the wait is the longest fetch timeout, not their sum.
+func fetchUsage(sources []usageSource) (map[string]sourceUsage, bool) {
+	report := make(map[string]sourceUsage, len(sources))
+	var mu sync.Mutex
 	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() { defer wg.Done(); report.Claude = freshUsage(claude) }()
-	go func() { defer wg.Done(); report.Codex = freshUsage(codex) }()
+	wg.Add(len(sources))
+	for _, source := range sources {
+		go func() {
+			defer wg.Done()
+			usage := freshUsage(source)
+			mu.Lock()
+			report[source.name] = usage
+			mu.Unlock()
+		}()
+	}
 	wg.Wait()
-	return report, report.Claude.Error == "" || report.Codex.Error == ""
+	for _, usage := range report {
+		if usage.Error == "" {
+			return report, true
+		}
+	}
+	return report, false
 }
 
 func freshUsage(s usageSource) sourceUsage {

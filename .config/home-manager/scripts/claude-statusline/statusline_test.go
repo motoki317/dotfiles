@@ -392,7 +392,7 @@ func TestRenderContextPayload(t *testing.T) {
 			if c.context != "" {
 				want += " | " + glyphToken + " " + c.context
 			}
-			if got := render(p, nil, nil, nil, 1_000_000, 0); got != want {
+			if got := render(p, nil, nil, 1_000_000, 0); got != want {
 				t.Errorf("render = %q, want %q", got, want)
 			}
 		})
@@ -434,7 +434,7 @@ func TestRenderFull(t *testing.T) {
 		{Minutes: 10080, Used: 16, ResetsAt: pi(now + 500000)},
 	}
 
-	got := render(p, nil, codex, nil, now, 0)
+	got := render(p, map[string][]Window{"codex": codex}, nil, now, 0)
 	for _, want := range []string{glyphModel + " Opus 4.8", " | " + glyphToken + " ", "178K", "/1M", glyphTimer + " ChatGPT", "94%", "16%"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("render missing %q in:\n%s", want, got)
@@ -445,7 +445,7 @@ func TestRenderFull(t *testing.T) {
 func TestRenderCodexAbsent(t *testing.T) {
 	var p Payload
 	p.Model.DisplayName = "Opus 4.8"
-	got := render(p, nil, nil, nil, 1_000_000, 0)
+	got := render(p, nil, nil, 1_000_000, 0)
 	if strings.Contains(got, "ChatGPT") {
 		t.Errorf("no Codex data should render no ChatGPT group, got %q", got)
 	}
@@ -726,7 +726,7 @@ func TestRenderCostPartial(t *testing.T) {
 func TestRenderWithCost(t *testing.T) {
 	var p Payload
 	p.Model.DisplayName = "Opus 4.8"
-	got := render(p, nil, nil, &costInfo{USD: 1.17, Complete: true, Input: 1000, CacheCreation: 2000, CacheRead: 3000, Output: 500}, 1_000_000, 0)
+	got := render(p, nil, &costInfo{USD: 1.17, Complete: true, Input: 1000, CacheCreation: 2000, CacheRead: 3000, Output: 500}, 1_000_000, 0)
 	if !strings.Contains(got, "$1.17") {
 		t.Errorf("render should include the cost segment, got %q", got)
 	}
@@ -750,7 +750,7 @@ func TestRenderWraps(t *testing.T) {
 	}
 	cost := &costInfo{USD: 1.17, Complete: true, Input: 1000, Output: 500}
 
-	narrow := render(p, claude, codex, cost, now, 40)
+	narrow := render(p, map[string][]Window{"claude": claude, "codex": codex}, cost, now, 40)
 	if !strings.Contains(narrow, "\n") {
 		t.Fatalf("width 40 should wrap, got %q", narrow)
 	}
@@ -760,8 +760,8 @@ func TestRenderWraps(t *testing.T) {
 		}
 	}
 
-	unwrapped := render(p, claude, codex, cost, now, 0)
-	wide := render(p, claude, codex, cost, now, 200)
+	unwrapped := render(p, map[string][]Window{"claude": claude, "codex": codex}, cost, now, 0)
+	wide := render(p, map[string][]Window{"claude": claude, "codex": codex}, cost, now, 200)
 	if strings.Contains(unwrapped, "\n") || strings.Contains(wide, "\n") {
 		t.Errorf("non-wrapping widths produced a newline: width 0=%q, width 200=%q", unwrapped, wide)
 	}
@@ -836,7 +836,7 @@ func TestSpawnDetached(t *testing.T) {
 func TestUsageSourceCurrent(t *testing.T) {
 	const now int64 = 1_000_000
 	snapshot := []Window{{Minutes: 300, Used: 42, ResetsAt: pi(now + 9000)}}
-	for _, source := range []usageSource{claudeSource, codexSource} {
+	for _, source := range usageSources {
 		t.Run(source.file, func(t *testing.T) {
 			cases := []struct {
 				name    string
@@ -862,8 +862,6 @@ func TestUsageSourceCurrent(t *testing.T) {
 					t.Setenv("HOME", t.TempDir())
 					t.Setenv("XDG_CACHE_HOME", t.TempDir())
 					t.Setenv("PATH", t.TempDir())
-					source := source
-					source.arg = "-test.run=^$"
 					if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), source.bin), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 						t.Fatal(err)
 					}
@@ -921,7 +919,7 @@ func TestFetchUsage(t *testing.T) {
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
 			claude, codex := claudeSource, codexSource
 			claude.fetch, codex.fetch = c.claude.fetch, c.codex.fetch
-			report, ok := fetchUsage(claude, codex)
+			report, ok := fetchUsage([]usageSource{claude, codex})
 			got, err := json.Marshal(report)
 			if err != nil {
 				t.Fatal(err)
@@ -1036,8 +1034,8 @@ func TestRenderSevenDayOnly(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := render(Payload{}, c.claude, c.codex, nil, now, 0)
-			want := render(Payload{}, nil, nil, nil, now, 0) + " | " + c.groups
+			got := render(Payload{}, map[string][]Window{"claude": c.claude, "codex": c.codex}, nil, now, 0)
+			want := render(Payload{}, nil, nil, now, 0) + " | " + c.groups
 			if got != want {
 				t.Errorf("render = %q, want %q", got, want)
 			}
