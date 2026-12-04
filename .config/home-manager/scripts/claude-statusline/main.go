@@ -25,8 +25,11 @@ func main() {
 		case "--refresh-claude":
 			claudeSource.refresh()
 			return
+		case "--refresh-codex":
+			codexSource.refresh()
+			return
 		case "--usage":
-			report, ok := fetchUsage(claudeSource)
+			report, ok := fetchUsage(claudeSource, codexSource)
 			_ = json.NewEncoder(os.Stdout).Encode(report)
 			if !ok {
 				os.Exit(1)
@@ -49,6 +52,7 @@ func main() {
 	if len(claude) == 0 {
 		claude = p.claudeWindows()
 	}
+	codex := codexSource.current(now)
 	cost := sessionCost(p.SessionID)
-	fmt.Println(render(p, claude, cost, now, termWidth()))
+	fmt.Println(render(p, claude, codex, cost, now, termWidth()))
 }

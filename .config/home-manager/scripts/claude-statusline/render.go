@@ -7,7 +7,7 @@ type ContextWindow struct {
 	ContextWindowSize int64 `json:"context_window_size"`
 }
 
-func render(p Payload, claude []Window, cost *costInfo, now int64, width int) string {
+func render(p Payload, claude, codex []Window, cost *costInfo, now int64, width int) string {
 	segments := []string{glyphModel + " " + modelName(p.Model.DisplayName)}
 	if s := renderContext(p.ContextWindow); s != "" {
 		segments = append(segments, glyphToken+" "+s)
@@ -15,7 +15,10 @@ func render(p Payload, claude []Window, cost *costInfo, now int64, width int) st
 	if s := renderCost(cost); s != "" {
 		segments = append(segments, s)
 	}
-	if s := rateLimitSegment(claude, now); s != "" {
+	if s := rateLimitSegment(claude, "", now); s != "" {
+		segments = append(segments, s)
+	}
+	if s := rateLimitSegment(codex, "Codex ", now); s != "" {
 		segments = append(segments, s)
 	}
 	return layout(segments, width)

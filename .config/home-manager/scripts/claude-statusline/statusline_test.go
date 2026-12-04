@@ -169,8 +169,9 @@ func TestLayoutWrapsGlyphHeavyLine(t *testing.T) {
 		glyphToken + " 222K/1M",
 		glyphCost + " $9.9 ↑6.9M/429K/78 ↓86K",
 		glyphTimer + " ~5h, 52% 5d1h/7d",
+		glyphTimer + " Codex 18% 3h7m/5h",
 	}
-	const pane = 70
+	const pane = 97
 	if w := visWidth(strings.Join(segments, " | ")); w <= pane {
 		t.Fatalf("joined width = %d, want > %d so the line must wrap", w, pane)
 	}
@@ -391,7 +392,7 @@ func TestRenderContextPayload(t *testing.T) {
 			if c.context != "" {
 				want += " | " + glyphToken + " " + c.context
 			}
-			if got := render(p, nil, nil, 1_000_000, 0); got != want {
+			if got := render(p, nil, nil, nil, 1_000_000, 0); got != want {
 				t.Errorf("render = %q, want %q", got, want)
 			}
 		})
@@ -428,11 +429,25 @@ func TestRenderFull(t *testing.T) {
 		ContextWindowSize: 1_000_000,
 	}
 
-	got := render(p, nil, nil, now, 0)
-	for _, want := range []string{glyphModel + " Opus 4.8", " | " + glyphToken + " ", "178K", "/1M"} {
+	codex := []Window{
+		{Minutes: 300, Used: 94, ResetsAt: pi(now + 3000)},
+		{Minutes: 10080, Used: 16, ResetsAt: pi(now + 500000)},
+	}
+
+	got := render(p, nil, codex, nil, now, 0)
+	for _, want := range []string{glyphModel + " Opus 4.8", " | " + glyphToken + " ", "178K", "/1M", glyphTimer + " Codex", "94%", "16%"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("render missing %q in:\n%s", want, got)
 		}
+	}
+}
+
+func TestRenderCodexAbsent(t *testing.T) {
+	var p Payload
+	p.Model.DisplayName = "Opus 4.8"
+	got := render(p, nil, nil, nil, 1_000_000, 0)
+	if strings.Contains(got, "Codex") {
+		t.Errorf("no Codex data should render no Codex group, got %q", got)
 	}
 }
 
@@ -711,7 +726,7 @@ func TestRenderCostPartial(t *testing.T) {
 func TestRenderWithCost(t *testing.T) {
 	var p Payload
 	p.Model.DisplayName = "Opus 4.8"
-	got := render(p, nil, &costInfo{USD: 1.17, Complete: true, Input: 1000, CacheCreation: 2000, CacheRead: 3000, Output: 500}, 1_000_000, 0)
+	got := render(p, nil, nil, &costInfo{USD: 1.17, Complete: true, Input: 1000, CacheCreation: 2000, CacheRead: 3000, Output: 500}, 1_000_000, 0)
 	if !strings.Contains(got, "$1.17") {
 		t.Errorf("render should include the cost segment, got %q", got)
 	}
@@ -729,9 +744,13 @@ func TestRenderWraps(t *testing.T) {
 		{Minutes: 300, Used: 28, ResetsAt: pi(now + 5000)},
 		{Minutes: 10080, Used: 15, ResetsAt: pi(now + 500000)},
 	}
+	codex := []Window{
+		{Minutes: 300, Used: 94, ResetsAt: pi(now + 3000)},
+		{Minutes: 10080, Used: 16, ResetsAt: pi(now + 500000)},
+	}
 	cost := &costInfo{USD: 1.17, Complete: true, Input: 1000, Output: 500}
 
-	narrow := render(p, claude, cost, now, 40)
+	narrow := render(p, claude, codex, cost, now, 40)
 	if !strings.Contains(narrow, "\n") {
 		t.Fatalf("width 40 should wrap, got %q", narrow)
 	}
@@ -741,8 +760,8 @@ func TestRenderWraps(t *testing.T) {
 		}
 	}
 
-	unwrapped := render(p, claude, cost, now, 0)
-	wide := render(p, claude, cost, now, 200)
+	unwrapped := render(p, claude, codex, cost, now, 0)
+	wide := render(p, claude, codex, cost, now, 200)
 	if strings.Contains(unwrapped, "\n") || strings.Contains(wide, "\n") {
 		t.Errorf("non-wrapping widths produced a newline: width 0=%q, width 200=%q", unwrapped, wide)
 	}
@@ -817,52 +836,57 @@ func TestSpawnDetached(t *testing.T) {
 func TestUsageSourceCurrent(t *testing.T) {
 	const now int64 = 1_000_000
 	snapshot := []Window{{Minutes: 300, Used: 42, ResetsAt: pi(now + 9000)}}
-	source := claudeSource
-	cases := []struct {
-		name    string
-		age     *int64
-		data    string
-		want    []Window
-		refresh bool
-	}{
-		{"missing", nil, "", nil, true},
-		{"fresh", pi(0), "", snapshot, false},
-		{"at interval", pi(source.interval), "", snapshot, false},
-		{"stale", pi(source.interval + 1), "", snapshot, true},
-		{"fresh Claude rate_limits cache", nil, `{"fetched_at":1000000,"rate_limits":{"seven_day":{"used_percentage":70}}}`, nil, false},
-		{"stale Claude rate_limits cache", nil, `{"fetched_at":0,"rate_limits":{"seven_day":{"used_percentage":70}}}`, nil, true},
-		{"malformed", nil, `{`, nil, true},
-		{"invalid cached type", nil, `{"fetched_at":1000000,"windows":"invalid"}`, nil, true},
-		{"empty windows", nil, `{"fetched_at":1000000,"windows":[]}`, []Window{}, false},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Setenv("HOME", t.TempDir())
-			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			t.Setenv("PATH", t.TempDir())
-			source := source
-			source.arg = "-test.run=^$"
-			if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), source.bin), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-				t.Fatal(err)
+	for _, source := range []usageSource{claudeSource, codexSource} {
+		t.Run(source.file, func(t *testing.T) {
+			cases := []struct {
+				name    string
+				age     *int64
+				data    string
+				want    []Window
+				refresh bool
+			}{
+				{"missing", nil, "", nil, true},
+				{"fresh", pi(0), "", snapshot, false},
+				{"at interval", pi(source.interval), "", snapshot, false},
+				{"stale", pi(source.interval + 1), "", snapshot, true},
+				{"fresh Claude rate_limits cache", nil, `{"fetched_at":1000000,"rate_limits":{"seven_day":{"used_percentage":70}}}`, nil, false},
+				{"fresh Codex rate_limits cache", nil, `{"fetched_at":1000000,"rate_limits":{"primary":{"used_percent":21,"window_minutes":10080}}}`, nil, false},
+				{"stale Claude rate_limits cache", nil, `{"fetched_at":0,"rate_limits":{"seven_day":{"used_percentage":70}}}`, nil, true},
+				{"stale Codex rate_limits cache", nil, `{"fetched_at":0,"rate_limits":{"primary":{"used_percent":21,"window_minutes":10080}}}`, nil, true},
+				{"malformed", nil, `{`, nil, true},
+				{"invalid cached type", nil, `{"fetched_at":1000000,"windows":"invalid"}`, nil, true},
+				{"empty windows", nil, `{"fetched_at":1000000,"windows":[]}`, []Window{}, false},
 			}
-			if c.age != nil {
-				if err := source.write(&cacheFile{FetchedAt: now - *c.age, Windows: snapshot}); err != nil {
-					t.Fatal(err)
-				}
-			} else if c.data != "" {
-				if err := os.MkdirAll(filepath.Dir(source.cachePath()), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(source.cachePath(), []byte(c.data), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if got := source.current(now); !reflect.DeepEqual(got, c.want) {
-				t.Errorf("current = %+v, want %+v", got, c.want)
-			}
-			_, err := os.Stat(source.lockPath())
-			if refreshed := err == nil; refreshed != c.refresh {
-				t.Errorf("refresh attempted = %v, want %v (lock error: %v)", refreshed, c.refresh, err)
+			for _, c := range cases {
+				t.Run(c.name, func(t *testing.T) {
+					t.Setenv("HOME", t.TempDir())
+					t.Setenv("XDG_CACHE_HOME", t.TempDir())
+					t.Setenv("PATH", t.TempDir())
+					source := source
+					source.arg = "-test.run=^$"
+					if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), source.bin), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if c.age != nil {
+						if err := source.write(&cacheFile{FetchedAt: now - *c.age, Windows: snapshot}); err != nil {
+							t.Fatal(err)
+						}
+					} else if c.data != "" {
+						if err := os.MkdirAll(filepath.Dir(source.cachePath()), 0o755); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.WriteFile(source.cachePath(), []byte(c.data), 0o644); err != nil {
+							t.Fatal(err)
+						}
+					}
+					if got := source.current(now); !reflect.DeepEqual(got, c.want) {
+						t.Errorf("current = %+v, want %+v", got, c.want)
+					}
+					_, err := os.Stat(source.lockPath())
+					if refreshed := err == nil; refreshed != c.refresh {
+						t.Errorf("refresh attempted = %v, want %v (lock error: %v)", refreshed, c.refresh, err)
+					}
+				})
 			}
 		})
 	}
@@ -883,31 +907,34 @@ func TestFetchUsage(t *testing.T) {
 	fail := outcome{func() ([]Window, error) { return nil, errors.New("HTTP 429") }, `{"error":"HTTP 429"}`, nil}
 	empty := outcome{func() ([]Window, error) { return nil, nil }, `{"error":"response has no usage windows"}`, nil}
 	cases := []struct {
-		name   string
-		claude outcome
-		ok     bool
+		name          string
+		claude, codex outcome
+		ok            bool
 	}{
-		{"success", succeed, true},
-		{"fetch error", fail, false},
-		{"empty response", empty, false},
+		{"both succeed", succeed, succeed, true},
+		{"one fails", fail, succeed, true},
+		{"both fail", empty, fail, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			claude := claudeSource
-			claude.fetch = c.claude.fetch
-			report, ok := fetchUsage(claude)
+			claude, codex := claudeSource, codexSource
+			claude.fetch, codex.fetch = c.claude.fetch, c.codex.fetch
+			report, ok := fetchUsage(claude, codex)
 			got, err := json.Marshal(report)
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := `{"claude":` + c.claude.json + `}`
+			want := `{"claude":` + c.claude.json + `,"codex":` + c.codex.json + `}`
 			if string(got) != want || ok != c.ok {
 				t.Errorf("fetchUsage = %s, %v; want %s, %v", got, ok, want, c.ok)
 			}
 			if cached := claude.read().Windows; !reflect.DeepEqual(cached, c.claude.cached) {
 				t.Errorf("Claude cache = %+v, want %+v", cached, c.claude.cached)
+			}
+			if cached := codex.read().Windows; !reflect.DeepEqual(cached, c.codex.cached) {
+				t.Errorf("Codex cache = %+v, want %+v", cached, c.codex.cached)
 			}
 		})
 	}
@@ -963,6 +990,30 @@ func TestParseClaudeWindows(t *testing.T) {
 	}
 }
 
+func TestParseAppServerRateLimits(t *testing.T) {
+	cases := []struct {
+		name, data string
+		want       []Window
+	}{
+		{"both windows", `{"rateLimits":{"primary":{"usedPercent":42,"windowDurationMins":300,"resetsAt":9999999999},"secondary":{"usedPercent":8,"windowDurationMins":10080,"resetsAt":9999999999}}}`, []Window{{Minutes: 300, Used: 42, ResetsAt: pi(9999999999)}, {Minutes: 10080, Used: 8, ResetsAt: pi(9999999999)}}},
+		{"seven day primary", `{"rateLimits":{"primary":{"usedPercent":21,"windowDurationMins":10080,"resetsAt":1784786400},"secondary":null}}`, []Window{{Minutes: 10080, Used: 21, ResetsAt: pi(1784786400)}}},
+		{"length determines label", `{"rateLimits":{"primary":{"usedPercent":21,"windowDurationMins":90}}}`, []Window{{Minutes: 90, Used: 21}}},
+		{"missing length", `{"rateLimits":{"primary":{"usedPercent":42},"secondary":{"usedPercent":0,"windowDurationMins":10080}}}`, []Window{{Minutes: 10080, Used: 0}}},
+		{"missing percent", `{"rateLimits":{"primary":{"windowDurationMins":300}}}`, nil},
+		{"null length", `{"rateLimits":{"primary":{"usedPercent":42,"windowDurationMins":null}}}`, nil},
+		{"null windows", `{"rateLimits":{"primary":null,"secondary":null}}`, nil},
+		{"empty", `{}`, nil},
+		{"malformed", `not json`, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := parseAppServerRateLimits([]byte(c.data)); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("parseAppServerRateLimits = %+v, want %+v", got, c.want)
+			}
+		})
+	}
+}
+
 func TestRenderSevenDayOnly(t *testing.T) {
 	const now int64 = 1784484000
 	var harness Payload
@@ -970,19 +1021,23 @@ func TestRenderSevenDayOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	api := parseClaudeUsage([]byte(`{"five_hour":null,"seven_day":{"utilization":70,"resets_at":"2026-07-23T06:00:00Z"}}`))
+	codex := parseAppServerRateLimits([]byte(`{"rateLimits":{"primary":{"usedPercent":21,"windowDurationMins":10080,"resetsAt":1784786400},"secondary":null}}`))
 	claudeSegment := glyphTimer + " " + cYellow + "70%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
+	codexSegment := glyphTimer + " Codex " + cGreen + "21%" + cReset + " " + cYellow + "3d12h" + cReset + cGray + "/7d" + cReset
 	cases := []struct {
-		name   string
-		claude []Window
-		groups string
+		name          string
+		claude, codex []Window
+		groups        string
 	}{
-		{"Claude API", api, claudeSegment},
-		{"Claude harness", harness.claudeWindows(), claudeSegment},
+		{"Claude API", api, nil, claudeSegment},
+		{"Claude harness", harness.claudeWindows(), nil, claudeSegment},
+		{"Codex", nil, codex, codexSegment},
+		{"both sources", harness.claudeWindows(), codex, claudeSegment + " | " + codexSegment},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := render(Payload{}, c.claude, nil, now, 0)
-			want := render(Payload{}, nil, nil, now, 0) + " | " + c.groups
+			got := render(Payload{}, c.claude, c.codex, nil, now, 0)
+			want := render(Payload{}, nil, nil, nil, now, 0) + " | " + c.groups
 			if got != want {
 				t.Errorf("render = %q, want %q", got, want)
 			}

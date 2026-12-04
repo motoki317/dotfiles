@@ -30,7 +30,7 @@ func (p Payload) claudeWindows() []Window {
 	return windows
 }
 
-func rateLimitSegment(windows []Window, now int64) string {
+func rateLimitSegment(windows []Window, prefix string, now int64) string {
 	if len(windows) == 0 {
 		return ""
 	}
@@ -38,7 +38,7 @@ func rateLimitSegment(windows []Window, now int64) string {
 	for _, w := range windows {
 		parts = append(parts, rlSegment(w, now))
 	}
-	return glyphTimer + " " + strings.Join(parts, ", ")
+	return glyphTimer + " " + prefix + strings.Join(parts, ", ")
 }
 
 // Usage and elapsed time share the 50/80 color bands, so usage redder than time
