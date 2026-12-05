@@ -2,16 +2,20 @@
 
 python3Packages.buildPythonPackage (finalAttrs: {
   pname = "freehand-ai";
-  version = "0.1.0";
+  version = "0.1.2";
   pyproject = true;
 
   src = fetchPypi {
     pname = "freehand_ai";
     inherit (finalAttrs) version;
-    hash = "sha256-I4IfU9XXZJ+6eckiDvLI7RFeP4puVZoGUIYdagZae1o=";
+    hash = "sha256-XC/85AcqDIBDodPhVGvE4c5RNo+Pd2I82nMIZyZ6zig=";
   };
 
   build-system = [ python3Packages.setuptools ];
+
+  # 0.1.2 caps anthropic below 2 for the x-api-key auth of Anthropic-compatible endpoints, which we do
+  # not use; nixpkgs ships 2.x, which 0.1.0 already ran on.
+  pythonRelaxDeps = [ "anthropic" ];
 
   dependencies = with python3Packages; [
     anthropic
