@@ -99,6 +99,9 @@ let
         runHook postInstall
       '';
     };
+  # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
+  # install: the freehand skill runs FreeHand's own folder-trust code with it.
+  freehandEnv = pkgs.python3.withPackages (_: [ (pkgs.callPackage ./freehand.nix { }) ]);
 in
 with pkgs; [
   _1password-cli
@@ -119,10 +122,7 @@ with pkgs; [
   docker-compose
   dyff
   fortune
-  # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
-  # install: the freehand skill runs FreeHand's own folder-trust code with it.
-  (let env = python3.withPackages (_: [ (callPackage ./freehand.nix { }) ]);
-   in runCommand "freehand" { } "mkdir -p $out/bin && ln -s ${env}/bin/freehand $out/bin/")
+  (runCommand "freehand" { } "mkdir -p $out/bin && ln -s ${freehandEnv}/bin/freehand $out/bin/")
   fzf
   gh
   git
