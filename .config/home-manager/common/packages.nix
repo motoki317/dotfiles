@@ -102,6 +102,45 @@ let
   # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
   # install: the freehand skill runs FreeHand's own folder-trust code with it.
   freehandEnv = pkgs.python3.withPackages (_: [ (pkgs.callPackage ./freehand.nix { }) ]);
+  # FreeHand on the Qwen4 server that ~/projects/local-llm/bin/qwen4-server runs on the WSL host.
+  # QWEN4_HOST picks the server; the key is that server's ~/.config/qwen4-server/api-key, copied here.
+  freehandLocal = pkgs.writeShellApplication {
+    name = "freehand-local";
+    text = ''
+      host=''${QWEN4_HOST:-127.0.0.1}
+      base=''${QWEN4_API_BASE:-http://$host:''${QWEN4_PORT:-8080}/v1}
+      keyfile=''${XDG_CONFIG_HOME:-$HOME/.config}/qwen4-server/api-key
+      if [ -z "''${QWEN4_API_KEY:-}" ]; then
+        if [ ! -r "$keyfile" ]; then
+          echo "freehand-local: no API key: put the output of 'qwen4-server api-key' on the server in $keyfile" >&2
+          exit 1
+        fi
+        QWEN4_API_KEY=$(cat "$keyfile")
+      fi
+      export QWEN4_API_KEY
+
+      # FreeHand takes a model's context window from its model cache, which it fills by itself only for
+      # ChatGPT. Fill it from the server, which also names the build that runs. Basalt repeats its
+      # OpenAI-shaped list under "models" for Codex, which FreeHand reads as its own shape (no slug), and
+      # gives the window as meta.n_ctx.
+      model=$(${freehandEnv}/bin/python3 -I -c 'import os, sys
+      from freehand import session
+      get_json = session.auth.get_json
+      def openai_list(url, *args, **kwargs):
+          data = get_json(url, *args, **kwargs)
+          if isinstance(data, dict) and isinstance(data.get("data"), list):
+              data.pop("models", None)
+              for m in data["data"]:
+                  m.setdefault("context_length", (m.get("meta") or {}).get("n_ctx"))
+          return data
+      session.auth.get_json = openai_list
+      print(session.refresh_models(os.environ["QWEN4_API_KEY"], sys.argv[1], "openai-chat")[0]["slug"])' "$base") \
+        || { echo "freehand-local: no model server at $base, or it refused the key" >&2; exit 1; }
+
+      exec ${freehandEnv}/bin/freehand --provider openai-chat --api-base "$base" --model "$model" \
+        --api-key-env QWEN4_API_KEY "$@"
+    '';
+  };
 in
 with pkgs; [
   _1password-cli
@@ -123,6 +162,7 @@ with pkgs; [
   dyff
   fortune
   (runCommand "freehand" { } "mkdir -p $out/bin && ln -s ${freehandEnv}/bin/freehand $out/bin/")
+  freehandLocal
   fzf
   gh
   git
