@@ -43,7 +43,7 @@ Run the rewrite on every human-facing text: a report, a doc, a Slite note, a PR 
 
 1. Write each draft to its own file. If you have several short texts, pass them all in one run.
 2. Save the sources to files. The rewriter cannot reach Slack, Slite, or private GitHub, so export each thread, note, ticket, or diff that the text relies on. Pass a file in a local repository by its path, and a public page by its URL. Pass sources, not a summary of your session: the rewriter must read the text as a reader without your context.
-3. Run the script in the background, and wait for it to finish. A run takes 2 to 5 minutes.
+3. Run the script in the background, and wait for it to finish. A run takes 2 to 5 minutes. Wait for your tool's completion notice. Do not poll for the process by name (`pgrep -f`, `ps | grep`): the polling command's own line holds the name, so the loop never ends.
 
    ```bash
    python3 -I $HOME/.claude/skills/tech-writing/scripts/gemini-rewrite [--kind slack|pr|doc|comment] [--voice "<persona and tone>"] [--context <file|folder|url>]... <draft>...
