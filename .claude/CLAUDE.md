@@ -35,7 +35,7 @@ Auto-advance every step except two stops: plan approval and Ship. If the user au
 ## Advisors
 Two advisors sit outside the loop: FreeHand (`/freehand`) and Claude. Consult one before you commit to a hard-to-reverse or uncertain approach, assumption, or "done", and at any design choice the code cannot settle. Consult both when the question spans build and design, or before you skip a finding one of them raised. Report findings to the user at their severity, with your counter-evidence.
 
-To reach the Claude advisor, use a `reviewer` subagent with `model: "opus"`.
+To reach the Claude advisor, use a `reviewer` subagent with `model: "fable"`.
 
 ## Implementer loop
 1. **Implement**.
