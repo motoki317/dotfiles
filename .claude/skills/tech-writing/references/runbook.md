@@ -1,9 +1,9 @@
 # Runbook
 
-- Write each step as one checkbox line that names what the operator acts on (the workflow template, the job) and where they act: the UI path they use, or the command. Link each PR, page, and dashboard that a step names.
-- If a step changes a file in a repository, link the PR that makes the change. Do not describe the change in prose.
-- Before you write a read-only command down, run it. Check a command that changes state with its dry-run flag or on the local stack, never on the real target.
-- Keep a step only if this operator must do it. Leave out a step that another person or a script can do, and hand it to that person or script. Keep a sentence only if the operator needs it to do the step or to tell that the step worked.
-- If the steps are split across posts or comments that the operator can open in any order, make each one complete. Repeat a shared step instead of a pointer to another post.
-- Name each section by when the operator reads it ("Before the release", "If the migration fails").
+- Write each step as a single checkbox naming the target (workflow template, job, etc.) and where to act (UI path or command). Link every PR, page, and dashboard mentioned.
+- If a step changes a repo file, link the PR instead of describing the change in prose.
+- Run every read-only command before writing it down. Test state-changing commands with a dry-run flag or on a local stack — never against the live target.
+- Keep only steps this operator must execute (hand off automatable or delegated steps) and only prose needed to run a step or verify it succeeded.
+- If steps span multiple posts or comments opened in arbitrary order, make each self-contained — repeat shared steps instead of linking to another post.
+- Name each section by when to read it ("Before the release", "If the migration fails").
 - In chat, give the operator only the next step.
