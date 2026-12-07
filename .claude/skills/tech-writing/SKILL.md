@@ -42,7 +42,7 @@ When you revise another writer's text, also keep what each sentence stresses or 
 Run the rewrite on every human-facing text: a report, a doc, a Slite note, a PR or issue body, and a code comment. Skip it only for a quick reply that a person reads in about 10 seconds.
 
 1. Write each draft to its own file. If you have several short texts, pass them all in one run.
-2. Save the sources to files. The rewriter cannot reach Slack, Slite, or private GitHub, so export each thread, note, ticket, or diff that the text relies on. Pass a file in a local repository by its path, and a public page by its URL. Pass sources, not a summary of your session: the rewriter must read the text as a reader without your context.
+2. Save the sources to files. The rewriter cannot reach Slack or Slite, so export each thread, note, ticket, or diff that the text relies on. Pass a file in a local repository by its path, and a public page by its URL. Pass sources, not a summary of your session: the rewriter must read the text as a reader without your context.
 3. Run the script in the background, and wait for it to finish. A run takes 2 to 5 minutes. Wait for your tool's completion notice. Do not poll for the process by name (`pgrep -f`, `ps | grep`): the polling command's own line holds the name, so the loop never ends.
 
    ```bash
@@ -51,7 +51,7 @@ Run the rewrite on every human-facing text: a report, a doc, a Slite note, a PR 
 
    - Repeat `--context` for each source (`--context a.md --context b.md`). A second file after one `--context` becomes a text to rewrite.
    - `--voice` takes free text, such as the first person and the sentence endings.
-   - For code comments, pass the source files with `--edit`. The rewriter changes the comments that `git diff HEAD` adds or changes, or every comment of a file without a diff. Use `--base <rev>` for a committed change. The script writes the result back and prints the diff. If any other file changed during the run, it writes nothing back and exits with status 3.
+   - For code comments, pass the source files with `--edit`. The rewriter changes the comments that `git diff HEAD` adds or changes, or every comment of a file without a diff. Use `--base <rev>` for a committed change. The script writes the result back and prints the diff. If a named file changed during the run, it writes nothing back and exits with status 3.
    - `--print-prompt` prints the prompt and runs nothing.
 4. Read the output. For each text, it holds the rewrite, the changes (変えた点), and the questions (確認したいこと). The script saves each rewrite alone to a file and prints the path.
 5. Check each change against the sources. Revert a change that adds a cause, a number, an actor, or a guarantee that the sources do not state. Also revert a change that turns a hedge into an assertion.

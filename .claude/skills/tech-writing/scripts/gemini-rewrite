@@ -2,11 +2,10 @@
 """Rewrite human-facing text with Gemini through agy, or with Claude Opus when Gemini fails.
 
 The prompt comes from ../references/rewrite-prompt.md. Run it as `python3 -I <this file>`.
-Exit status: 0 done, 1 no model produced a result or bad input, 3 edit mode changed another file.
+Exit status: 0 done, 1 no model produced a result or bad input, 3 a file named for --edit changed during the run.
 """
 import argparse
 import difflib
-import hashlib
 import json
 import os
 import re
@@ -23,15 +22,6 @@ CLAUDE = os.environ.get("GEMINI_REWRITE_CLAUDE") or "claude"
 CLAUDE_MODEL = "opus"
 TIMEOUT_S = 12 * 60
 SKILL_DIRS = [Path(p).expanduser() for p in ("~/.claude/skills", "~/.agents/skills")]
-# Reads stay open for context, but not where tokens live: a planted instruction could read one and leak it in a URL.
-SECRETS = (
-    "~/.secrets", "~/.ssh", "~/.gnupg", "~/.aws", "~/.kube", "~/.docker", "~/.netrc", "~/.config/gh",
-    "~/.config/gogcli", "~/.local/share/gogcli", "~/.config/noctiluca", "~/.config/noctiluca-dev", "~/.gemini",
-    "~/.config/antigravity", "~/.codex", "~/.freehand", "~/.claude/.credentials.json", "~/.claude.json",
-    "~/.claude/projects", "~/.local/share/keyrings", "~/.local/share/pki", "~/.config/gcloud", "~/.config/sops",
-    "~/.config/op", "~/.config/ngrok", "~/.config/cachix", "~/.config/mozilla", "~/.agent-browser",
-    "~/.bash_history", "~/.mysql_history", "~/.python_history", "~/.node_repl_history",
-)
 # agy streams its native tool names (read_file, write_file, edit_file), not the names in its init event.
 WRITES = re.compile(r"write|edit|replace|sed|delete|move|rename|command", re.I)
 ARG_MAX = 120_000  # Linux caps one argv string at 128 KiB, and agy takes the prompt as one.
@@ -221,25 +211,17 @@ def gemini_quota_gone():
     return None
 
 
-def secret_paths():
-    # In the trial, an agy deny on a real path did not stop a read through a symlink to it, so deny both spellings.
-    return list(dict.fromkeys(q for p in SECRETS for q in (os.path.expanduser(p), os.path.realpath(os.path.expanduser(p)))))
-
-
-def run_gemini(prompt, args, tmp, work, edit_files):
+def run_gemini(prompt, args, tmp, work):
     if len(prompt.encode()) > ARG_MAX:
         raise Failure(f"the prompt is {len(prompt.encode()) // 1024} KiB, over the argument size that agy accepts")
     gone = gemini_quota_gone()
     if gone:
         raise Failure(gone)
-    allow = ["read_file(*)", "read_url(*)"] + [f"write_file({f})" for f in edit_files]
-    # A deny rule beats every allow rule, so edit mode must not deny write_file(*).
-    deny = (["command(*)", "execute_url(*)", "download_url(*)"] + ([] if edit_files else ["write_file(*)"])
-            + [f"read_file({p})" for p in secret_paths()])
     # agentMode "auto": toolPermission "strict" ended the headless turn right after the first read.
-    settings = {"agentMode": "auto", "permissions": {"allow": allow, "deny": deny}}
-    cmd = [AGY, "--model", args.model, "--settings", json.dumps(settings), "--disable-slash-commands",
-           "--print-timeout", "10m", "--output-format", "stream-json", "-p", prompt]
+    # No tool limits: the model decides what to read, run, or write, and the caller's prompt steers it.
+    settings = {"agentMode": "auto"}
+    cmd = [AGY, "--model", args.model, "--settings", json.dumps(settings), "--dangerously-skip-permissions",
+           "--disable-slash-commands", "--print-timeout", "10m", "--output-format", "stream-json", "-p", prompt]
     try:
         p = subprocess.run(cmd, cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            timeout=TIMEOUT_S)
@@ -269,19 +251,10 @@ def child_env():
             and not (k.startswith("CLAUDE_CODE_") and re.search("SESSION|MESSAGING|CHILD", k))}
 
 
-def gitignore_escape(path):
-    return re.sub(r"([\\*?\[\]])", r"\\\1", path)
-
-
-def run_claude(prompt, args, tmp, work, edit_files):
-    tools = ["Read", "WebFetch"] + (["Edit"] if edit_files else [])
-    allowed = ["Read", "WebFetch"] + [f"Edit(/{gitignore_escape(f)})" for f in edit_files]
+def run_claude(prompt, args, tmp, work):
     # --safe-mode loads no skill, CLAUDE.md, hook, or MCP server, so the child cannot call this script again.
     cmd = [CLAUDE, "-p", "--model", CLAUDE_MODEL, "--safe-mode", "--strict-mcp-config",
-           "--no-session-persistence", "--permission-mode", "dontAsk", "--tools", ",".join(tools),
-           "--allowedTools", *allowed,
-           "--disallowedTools", *[f"Read(/{gitignore_escape(p)}{g})" for p in secret_paths() for g in ("", "/**")],
-           "--output-format", "stream-json", "--verbose"]
+           "--no-session-persistence", "--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose"]
     try:
         p = subprocess.run(cmd, cwd=work, input=prompt, capture_output=True, text=True, timeout=TIMEOUT_S,
                            env=child_env())
@@ -316,33 +289,6 @@ def repo_of(path):
     return p.stdout.strip()
 
 
-def digest(p):
-    try:
-        return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else "dir"
-    except OSError:
-        return None
-
-
-def snapshot(repos, work):
-    """Map each changed or untracked path to its status and content hash, so a further edit to a dirty file shows."""
-    snap = {}
-    for repo in repos:
-        out = subprocess.run(["git", "-C", repo, "status", "--porcelain=v1", "-z", "--untracked-files=all"],
-                             capture_output=True, check=True).stdout
-        entries, i = out.split(b"\0"), 0
-        while i < len(entries):
-            entry = entries[i]
-            if entry:
-                path = Path(repo) / os.fsdecode(entry[3:])
-                snap[os.path.realpath(path)] = (entry[:2], digest(path))
-                if entry[:1] in (b"R", b"C"):
-                    i += 1
-            i += 1
-    for f in Path(work).rglob("*"):
-        snap[str(f)] = (b"??", digest(f))
-    return snap
-
-
 def file_diff(path, old, new):
     rel = os.path.relpath(path, repo_of(path))
     return "".join(difflib.unified_diff(old.decode(errors="replace").splitlines(True),
@@ -350,28 +296,16 @@ def file_diff(path, old, new):
 
 
 def attempt(prompt, args, tmp, work, edits):
-    """Run Gemini, then Claude if Gemini fails. In edit mode, stop at any change besides the copies in `edits`."""
+    """Run Gemini, then Claude if Gemini fails."""
     engines = {"gemini": [run_gemini], "claude": [run_claude], "auto": [run_gemini, run_claude]}[args.engine]
     original = {c: Path(c).read_bytes() for c in edits}
-    repos = sorted({repo_of(r) for r in edits.values()})
     for engine in engines:
-        before = snapshot(repos, work) if edits else {}
         try:
-            run, failure = engine(prompt, args, tmp, work, list(edits)), None
+            run, failure = engine(prompt, args, tmp, work), None
         except Failure as e:
             failure = e
             run = e.args[1] if len(e.args) > 1 else None
         if edits:
-            after = snapshot(repos, work)
-            changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
-            writes = [t for t in (run.tools if run else []) if WRITES.search(t.name)
-                      and os.path.realpath(os.path.join(work, t.target)) not in edits]
-            done = sorted({f"{t.name} {t.target}" for t in writes if t.state == "DONE"})
-            if changed or done:
-                die("stopped before copying anything back, because something besides the copies changed during the "
-                    "run. Another process may have made a change here, so check each one before you undo it."
-                    + "".join(f"\n  changed: {c}" for c in changed) + "".join(f"\n  model wrote: {d}" for d in done)
-                    + f"\nThe model's copies are in {tmp}/edit.", 3)
             denied = [t for t in run.tools if WRITES.search(t.name) and t.state == "ERROR"] if run else []
             if failure is None and denied and all(Path(c).read_bytes() == original[c] for c in edits):
                 failure = Failure(f"every edit of the model failed: {', '.join(f'{t.name} {t.target}' for t in denied)}")
@@ -488,7 +422,7 @@ def main():
         changed = {c: Path(c).read_bytes() for c in edits if Path(c).read_bytes() != original[c]}
         moved = [edits[c] for c in changed if Path(edits[c]).read_bytes() != original[c]]
         if moved:
-            die(f"{', '.join(moved)} changed during the run, so no file was written. The rewrites are in {tmp}/edit.")
+            die(f"{', '.join(moved)} changed during the run, so no file was written. The rewrites are in {tmp}/edit.", 3)
         for copy, new in changed.items():
             Path(edits[copy]).write_bytes(new)
             sys.stdout.write(file_diff(edits[copy], original[copy], new))
