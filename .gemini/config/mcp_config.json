@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "clickup": {
+      "disabled": false,
+      "serverUrl": "https://mcp.clickup.com/mcp"
+    },
+    "sentry": {
+      "disabled": false,
+      "serverUrl": "https://mcp.sentry.dev/mcp"
+    },
+    "slite": {
+      "disabled": false,
+      "serverUrl": "https://api.slite.com/mcp"
+    }
+  }
+}

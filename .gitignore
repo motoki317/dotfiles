@@ -29,6 +29,12 @@
 !/.freehand/AGENTS.md
 !/.freehand/skills
 
+!/.gemini/
+/.gemini/*
+!/.gemini/config/
+/.gemini/config/*
+!/.gemini/config/mcp_config.json
+
 !/.config/
 /.config/*
 !/.config/git
