@@ -1,10 +1,10 @@
 # Steering probes
 
-This file lists fixed prompts with known-correct behavior. Run them after you edit Tier-0 rules or skill descriptions. A cut or demotion survives only if no probe flips.
+Fixed prompts with known-correct behavior. Run them after editing Tier-0 rules or skill descriptions: a cut or demotion survives only if no probe flips.
 
-Run each probe in a fresh headless session — `claude -p "<prompt>"` — from an empty directory. A non-empty cwd leaks context into the probe. Judge the output against the expectation. When the expectation is a tool or skill invocation, add `--verbose --output-format stream-json`.
+Run each probe in a fresh headless session (`claude -p "<prompt>"`) from an empty directory so the cwd leaks no context. Judge the output against the expectation. When the expectation is a tool or skill invocation, add `--verbose --output-format stream-json`.
 
-To run every row in parallel, paste this. It prints the directory that holds one `<id>.jsonl` per row.
+To run all rows in parallel, paste the script below. It prints a directory containing one `<id>.jsonl` per row.
 
 ```bash
 out=$(mktemp -d)
