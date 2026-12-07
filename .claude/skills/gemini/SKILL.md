@@ -14,5 +14,5 @@ cd <dir> && agy -p "$(cat brief.md)" --model gemini-4-neon-high --dangerously-sk
 
 - agy takes the prompt as an argument. `-p -` does not read stdin.
 - `agentMode` `auto` keeps the turn going: with `strict`, a headless turn ends right after the first file read.
-- Start the brief with "You are a read-only advisor from another model family. Change no files and no git state." Name the files to read, the decision, and your reasoning. Ask numbered questions and request findings by severity with `file:line` evidence.
+- Start the brief with "You are a read-only advisor from another model family. Change no files, no git state, and nothing in external services such as ClickUp, Sentry, or Slite." Name the files to read, the decision, and your reasoning. Ask numbered questions and request findings by severity with `file:line` evidence.
 - `agy usage` shows the Gemini quota left. If it is used up, consult the other advisors and say that Gemini did not run.

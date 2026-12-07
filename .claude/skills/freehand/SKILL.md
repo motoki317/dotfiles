@@ -21,4 +21,4 @@ cd <dir> && freehand -c -p - < next.md 2> <scratchpad>/freehand.log    # continu
 To steer a run, stop it and continue with the correction.
 
 - **Work:** start the brief with "You are the Implementer. Run the Implementer loop on task <ID> of <plan file>. Begin your report with STATUS: COMPLETE, PARTIAL, or BLOCKED." Include only decisions made in this session. Afterward, check `git log` and the remote.
-- **Advise:** start the brief with "You are a read-only advisor from another model family. Change no files and no git state." Name the files to read, the decision, and your reasoning. Ask numbered questions and request findings by severity with `file:line` evidence.
+- **Advise:** start the brief with "You are a read-only advisor from another model family. Change no files, no git state, and nothing in external services such as ClickUp, Sentry, or Slite." Name the files to read, the decision, and your reasoning. Ask numbered questions and request findings by severity with `file:line` evidence.

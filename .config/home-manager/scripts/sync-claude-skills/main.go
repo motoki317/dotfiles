@@ -10,9 +10,10 @@ import (
 
 const managedTargetPrefix = "../../.claude/skills/"
 
-// Exclude the FreeHand skill so that FreeHand does not call itself.
+// The advisor skills stay with the Claude Code orchestrator, so that FreeHand and agy do not call themselves.
 var claudeOnly = map[string]bool{
 	"freehand": true,
+	"gemini":   true,
 }
 
 type linkChange struct {
