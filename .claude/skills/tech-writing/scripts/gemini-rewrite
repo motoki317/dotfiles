@@ -359,7 +359,7 @@ def main():
     ap.add_argument("--voice", default="", help="free-text persona or tone, such as the first person and endings")
     ap.add_argument("--context", action="append", default=[], metavar="PATH|URL",
                     help="a file, a folder, or a public URL that holds the facts (repeatable)")
-    ap.add_argument("--model", default="gemini-4-hydrogen-high", help="the agy model (default: %(default)s)")
+    ap.add_argument("--model", default="gemini-4-hydrogen-medium", help="the agy model (default: %(default)s)")
     ap.add_argument("--engine", choices=("auto", "gemini", "claude"), default="auto",
                     help="auto tries Gemini, then Claude Opus (default: %(default)s)")
     ap.add_argument("--edit", action="store_true", help="edit only the comments in the named FILEs, in place")
