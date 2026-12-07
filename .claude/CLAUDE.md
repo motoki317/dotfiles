@@ -33,7 +33,7 @@ Every change request uses two roles. For questions, reviews, and diagnosis, insp
 Advance automatically through every step except plan approval and Ship. Skip the Ship stop if the user already authorized it at plan approval. Re-ask for plan approval whenever requirements or scope change.
 
 ## Advisors
-Two advisors sit outside the loop: FreeHand (`/freehand`) and Claude (`reviewer` subagent with `model: "fable"`). Consult one before committing to a hard-to-reverse or uncertain approach, assumption, or completion claim, or on any design choice the code cannot settle. Consult both when a question spans build and design, or before skipping a finding either raised. Report advisor findings to the user at their original severity, alongside any counter-evidence.
+Three advisors sit outside the loop: FreeHand (`/freehand`), Gemini (`/gemini`), and Claude (`reviewer` subagent with `model: "fable"`). Consult FreeHand and Gemini in parallel before committing to a hard-to-reverse or uncertain approach, assumption, or completion claim, or on any design choice the code cannot settle. Also consult Claude when a question spans build and design, or before skipping a finding any advisor raised. Report advisor findings to the user at their original severity, alongside any counter-evidence.
 
 ## Implementer loop
 1. **Implement**.
