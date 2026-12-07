@@ -153,7 +153,6 @@ with pkgs; [
   buf
   cachix
   (goBin "claude-statusline")
-  (goBin "sync-claude-skills")
   curl
   dive
   docker-buildx

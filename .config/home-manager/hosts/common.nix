@@ -27,6 +27,7 @@ in
 
   imports = [
     ../common/tmux.nix
+    ../common/agent-skills.nix
   ];
 
   programs.starship = {

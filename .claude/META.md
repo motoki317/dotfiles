@@ -12,7 +12,7 @@ Claude Code auto-loads `~/.claude/CLAUDE.md` (and `CLAUDE.local.md`). FreeHand a
 - `skills/` — occasion-specific workflows. Descriptions load in every session, while bodies load only on invocation or match.
 - `refs/` — elaborations, recovery paths, and mechanics with zero standing cost, loaded only when a rule or skill points to them.
 - `probes.md` — fixed steering probes that gate cuts and demotions.
-- `~/.agents/skills/` — cross-agent skill registry: real directories own external skills, and relative symlinks expose Claude-owned skills.
+- `~/.agents/skills/` — cross-agent skill registry: real directories own external skills, and Home Manager symlinks expose Claude-owned skills.
 
 One role per file or section. Place new rules in the matching section, or question whether they belong at all.
 
@@ -61,8 +61,8 @@ Delete this recurring bloat on sight:
 ## Shared skill registry
 
 - A real directory owns a skill. A symlink only exposes it to another agent. Never mirror a symlink or replace another owner's real directory.
-- After adding, deleting, or renaming a top-level skill under `~/.claude/skills`, run `sync-claude-skills` and include its symlink changes in the same commit.
-- Before finishing an edit under `~/.claude/skills` or `~/.agents/skills`, run `sync-claude-skills --check`.
+- `~/.config/home-manager/common/agent-skills.nix` exposes the top-level skills of `~/.claude/skills`. Adding, renaming, or deleting one there reaches FreeHand and agy at the next `home-manager switch`, which reads only files that git tracks.
+- `~/.gitignore` ignores `~/.agents/skills/*` to keep those links out of git. If you add a real directory there, whitelist it.
 - `~/.agents/skills/agent-browser` is a local rewrite (2026-10-13) of the upstream vercel-labs stub. `npx skills update` can overwrite it.
 
 ## Context-loading mechanics (verified 2026-07-11)

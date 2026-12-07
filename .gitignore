@@ -2,6 +2,8 @@
 /.**
 
 !/.agents/
+/.agents/skills/*
+!/.agents/skills/agent-browser/
 
 !/.claude/
 /.claude/*
