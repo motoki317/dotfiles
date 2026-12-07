@@ -1,6 +1,6 @@
 # Maintaining the house assets
 
-Claude Code auto-loads `~/.claude/CLAUDE.md` (and `CLAUDE.local.md`), and FreeHand loads the same file via the `~/.freehand/AGENTS.md` symlink. Do not create `~/.claude/rules/`: Claude Code loads it, but FreeHand does not. Skill descriptions also enter every session's system prompt. This file is never loaded into agent context — it is maintainer documentation for anyone editing the shared rules or skills.
+Claude Code auto-loads `~/.claude/CLAUDE.md` (and `CLAUDE.local.md`). FreeHand and agy load the same file via the `~/.freehand/AGENTS.md` and `~/.gemini/config/AGENTS.md` symlinks. Do not create `~/.claude/rules/`: Claude Code loads it, but FreeHand and agy do not. Skill descriptions also enter every session's system prompt. This file is never loaded into agent context — it is maintainer documentation for anyone editing the shared rules or skills.
 
 ## File roles
 
