@@ -4,42 +4,42 @@ description: Fold and regroup commits into reviewer-readable logical units, reba
 allowed-tools: [Bash, Read]
 ---
 
-Where a step writes `<base>` or `<orig>`, substitute its literal SHA. `<target>` is the branch in the argument, else the open PR's `baseRefName`, else `main`. When a step says to stop and report, the tidy failed: report the failure and the step where it happened.
+Substitute literal SHAs for `<base>` and `<orig>` in commands. `<target>` is the argument branch, or the open PR's `baseRefName`, or `main`. When a step says to stop and report, the tidy failed: report the failure and the step where it occurred.
 
 ## Grouping
 
-Make the fewest commits that a first-time reviewer can follow, each one logical change, dependencies first.
-- Commit a feature with its tests, a bugfix with its regression test, and generated code with its source. A refactor stands alone.
-- Fold every fix into the commit that it corrects. A fix whose target lies below `<base>` stays a `fixup!` commit.
+Aim for the fewest commits a first-time reviewer can follow — one logical change per commit, dependencies first:
+- Commit each feature with its tests, each bug fix with its regression test, and generated code with its source. Keep refactors in standalone commits.
+- Fold every fix into the commit it corrects. Leave fixes targeting commits below `<base>` as `fixup!` commits.
 - One change repeated across services or packages is one commit.
 
 ## Steps
 
 ### 1. Base
-If you hold only the Implementer seat, `<base>` is your current task's Tidy base. Reread it in the task's plan entry. Without a plan file, take it from the brief. If neither names a Tidy base, stop and report. Skip steps 6 and 7.
+If you hold only the Implementer role, `<base>` is your current task's Tidy base (reread it from the plan entry, or the brief if there is no plan file). If neither names a Tidy base, stop and report. Skip steps 6 and 7.
 
-Otherwise, run `git fetch origin <target>`. If origin has no `<target>` branch, stop and report. `<base>` is the output of `git merge-base origin/<target> HEAD`.
+Otherwise, run `git fetch origin <target>`. If `origin/<target>` does not exist, stop and report. Set `<base>` to `git merge-base origin/<target> HEAD`.
 
 ### 2. Preconditions
-If `git log <base>..HEAD` lists no commits, end the skill. If `git status --porcelain` prints anything, stop and report.
+If `git log <base>..HEAD` is empty, exit cleanly. If `git status --porcelain` is non-empty, stop and report.
 
 ### 3. Survey
-Record `<orig>`, the output of `git rev-parse HEAD`, in your report. Read each commit of `git log --reverse --oneline <base>..HEAD` with `git show <sha>`. Plan the new commits by the rules in "Grouping".
+Record `<orig>` (`git rev-parse HEAD`) in your report. Inspect every commit in `git log --reverse --oneline <base>..HEAD` with `git show <sha>` and plan the new commits per "Grouping".
 
 ### 4. Regroup
-If the plan only folds `fixup!` commits, run `git rebase --autosquash <base>`. On a conflict, resolve it toward the tree of `<orig>` and run `git rebase --continue`. If you cannot, run `git rebase --abort`, then stop and report.
+If the plan only folds `fixup!` commits, run `git rebase --autosquash <base>`. On a conflict, resolve toward `<orig>` and run `git rebase --continue`, or run `git rebase --abort` and stop and report.
 
-To merge, split, or reorder commits, run `git reset -N <base>`. Then make the planned commits in order:
-- Write each message in the format of the `commit` skill. Carry over the `Co-Authored-By` trailers of the commits that it replaces.
-- For a commit with exactly the changes of one original commit, run `git commit -C <sha>`.
-- Do not run tests per commit: the worktree holds the final tree.
-- To split a file, use the piped `git add -p` from the `commit` skill. A file that the commits added is one hunk. To commit it as it was at `<sha>`, run `git restore --source=<sha> <path>`, stage it, and commit. Then run `git restore --source=<orig> <path>`.
+To merge, split, or reorder commits, run `git reset -N <base>` and recreate the planned commits in order:
+- Follow the `commit` skill's message format and preserve `Co-Authored-By` trailers from replaced commits.
+- For a commit identical to an original one, reuse its message with `git commit -C <sha>`.
+- Do not run tests per commit — the worktree holds the final tree.
+- To split a file, use piped `git add -p` from the `commit` skill. A newly added file is a single hunk: to commit its earlier state at `<sha>`, run `git restore --source=<sha> <path>`, stage and commit, then run `git restore --source=<orig> <path>`.
 
 ### 5. Verify
-If `git status --porcelain` or `git diff <orig>` prints anything, run `git reset --hard <orig>`, then stop and report. Otherwise, put `git log --oneline <base>..HEAD` in your report.
+If `git status --porcelain` or `git diff <orig>` is non-empty, run `git reset --hard <orig>`, then stop and report. Otherwise, include `git log --oneline <base>..HEAD` in your report.
 
 ### 6. Rebase onto origin/<target>
-Run `git rebase origin/<target>`. On a conflict, resolve it so that the result keeps the intent of both sides. If no resolution keeps both, run `git rebase --abort`, then stop and report. Then run the repo's checks. If they fail, leave the rebased branch in place, then stop and report.
+Run `git rebase origin/<target>`. On a conflict, resolve it preserving both sides' intent — if that is impossible, run `git rebase --abort`, then stop and report. Then run the repo's checks. If they fail, leave the rebased branch intact and stop and report.
 
 ### 7. Push
 If `gh pr view --json state --jq .state` prints `OPEN`, run `git push --force-with-lease`.

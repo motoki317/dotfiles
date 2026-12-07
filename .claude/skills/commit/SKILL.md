@@ -14,6 +14,6 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git a
 
 ## Rules
 
-- Make one commit per logical unit. Keep a refactor apart from a behavior change.
-- To split one file across units, first read `git diff <file>`. Then answer `git add -p` from a pipe: `printf 'y\nn\n' | git add -p <file>`. A bare `git add -p` has no TTY here and stages nothing.
-- Write the message in Conventional Commits: `type(scope): imperative summary`, under 50 characters. The body says WHY and WHY-NOT. Code says HOW, and tests say WHAT.
+- One commit per logical unit. Keep refactors separate from behavior changes.
+- To split one file across commits, read `git diff <file>` first, then pipe answers to `git add -p`: `printf 'y\nn\n' | git add -p <file>` (bare `git add -p` has no TTY and stages nothing).
+- Use Conventional Commits: `type(scope): imperative summary` (under 50 characters). Explain WHY and WHY-NOT in the body — code shows HOW and tests show WHAT.

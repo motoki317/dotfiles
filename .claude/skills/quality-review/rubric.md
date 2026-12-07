@@ -1,47 +1,47 @@
 # Correctness
 
-Judge against the intent, not the code's apparent purpose. Look for:
-- a case the intent states that the change omits, and a requirement that no test checks
-- a test that cannot fail: it still passes when the line that it guards is removed
-- a test pinned to internals: it fails when only the internals change, for example because it calls a private helper, asserts the call order, or mocks our own module
-- an assertion whose expected value comes from the code under test or a copy of its logic, or that checks data the test set up and the code never touched
-- wrong results at boundaries: empty, max, off-by-one, units
-- failure paths: error, timeout, partial write, retry, crash mid-operation, a swallowed error
-- untrusted input that reaches a sink (SQL, shell, path, HTML), missing authz, secrets in logs
+Judge against the stated intent, not what the code appears to do. Look for:
+- intent cases omitted by the change, or requirements with no test coverage
+- tests that cannot fail: they still pass if the guarded line is removed
+- tests coupled to internals: they break on pure refactors (calling private helpers, asserting call order, mocking our own modules)
+- tautological assertions: expected values derived from the code under test, or asserting only test-setup data the code never touched
+- boundary bugs: empty input, max values, off-by-one, wrong units
+- broken failure paths: errors, timeouts, partial writes, retries, mid-operation crashes, swallowed errors
+- untrusted input reaching a sink (SQL, shell, path, HTML), missing authorization, secrets in logs
 
 # Simplicity
 
-Judge each addition by the ladder and the single-source-of-truth rule in the Code section of `/.claude/CLAUDE.md`. Look for:
-- an abstraction with one implementation or one caller
-- configurable code used one way, and a parameter with the same value at every call site
-- logic that an existing helper covers (name the helper), and a forwarding wrapper
-- dead code, and production code that only tests use
-- a check that repeats one the caller already made
-- a test that asserts a contract another test at the same layer asserts
-- verbosity copied from the repo's incidental style, not its public idioms
+Judge each addition against the ladder and single-source-of-truth rule in `~/.claude/CLAUDE.md` (Code). Look for:
+- abstractions with a single implementation or caller
+- configurability used only one way, or parameters passed the same value at every call site
+- logic already covered by an existing helper (name it), or thin forwarding wrappers
+- dead code, or production code used only by tests
+- checks duplicating validation the caller already performed
+- tests asserting a contract already tested at the same layer
+- incidental verbosity copied from surrounding code rather than project idioms
 
-Do not propose to cut:
-- behavior that a requirement needs, or the only test of a requirement
-- a tenant/authz/PII check, or error handling that prevents data loss
+Do not propose cutting:
+- required behavior or the sole test of a requirement
+- tenant/authz/PII checks or error handling that prevents data loss
 
 ## Comments
 
-Judge each comment and each lint or type suppression that the change adds or edits, in code and in config, by the comment rule in the Code section of `/.claude/CLAUDE.md`. Flag each one that the keep list below does not clearly protect, at `low` unless it is false or hides a bug. Look for:
-- narration of the next lines, history, a copy of another comment, or commented-out code: delete it
-- a comment that a rename, an extracted function, or a type would make unnecessary: name that change, then delete the comment
-- a constraint, such as "do not remove" or "keep in sync with X": read the code that it guards. If the claim is false or a check already enforces it, delete the comment. Otherwise name the cheapest check that fails when the constraint breaks (a type, a test, or a CI step), and delete the comment with the new check. Keep the comment only if no check fits the change
-- a suppression of a rule that catches bugs: fix the code that the rule flags, unless a one-line reason shows that the hit is a false positive
+Check added or edited comments and lint/type suppressions (in code and config) against the comment rule in `~/.claude/CLAUDE.md`. Flag any not protected by the keep list below as `low` (higher if false or hiding a bug). Look for:
+- narration of adjacent code, history, duplicate comments, or commented-out code: delete them
+- comments made unnecessary by a rename, extracted function, or type: name that refactor and delete the comment
+- constraint comments ("do not remove", "keep in sync with X"): inspect the guarded code. Delete if false or already enforced. Otherwise propose the cheapest check that catches regressions (type, test, or CI step) and delete the comment. Keep it only if no check fits
+- suppressions of bug-catching rules: fix the underlying code unless a one-line reason proves a false positive
 
-Keep a license header and a doc comment on a public API. Keep each of these in one or two lines:
-- a reason that the code cannot state, such as a risk that the owner accepted
-- a comment on behavior that a dependency, platform, or protocol forces on us, or a link to the issue that records it
-- a suppression of a style-only rule
+Keep license headers, public API doc comments, and 1–2 line comments for:
+- design rationale code cannot express (such as an accepted risk)
+- constraints forced by a dependency, platform, or protocol (or a link to the tracking issue)
+- suppressions of style-only rules
 
 # Risk
 
-Cover each bullet whose trigger (before the colon) the change matches.
-- Security — auth, tokens, crypto, deserialization, permissions, PII: another tenant's record by ID, a client-only check, an unverified token or signature, unbounded input (DoS, ReDoS).
-- Performance — loops or queries over unbounded data, hot paths: N+1 queries, missing pagination, unbounded memory. Judge SQL by its execution plan, not its text. A correlated subquery in an UPDATE/DELETE can turn one pass into per-row rescans. PostgreSQL materializes a CTE referenced more than once into an unindexable buffer. `EXPLAIN` shows these plan shapes even on an empty database.
-- Compatibility — a schema, data format, or API that other code or a deployed version reads: old code on new data, new code on old data.
-- Safety — deletes, overwrites, bulk mutations, migrations: does it check what it matches, is a second run safe, and is there a tested way back?
-- Interaction — UI, CLI, API signatures, error messages: keyboard and screen-reader reach, and a remedy in each error message.
+Check each bullet whose trigger (before the dash) matches the change.
+- Security — auth, tokens, crypto, deserialization, permissions, PII: cross-tenant access by ID, client-only checks, unverified tokens or signatures, unbounded input (DoS, ReDoS).
+- Performance — loops or queries over unbounded data, hot paths: N+1 queries, missing pagination, unbounded memory. Judge SQL by its execution plan, not its text (a correlated subquery in UPDATE/DELETE can trigger per-row rescans, and PostgreSQL materializes multi-referenced CTEs into unindexable buffers). `EXPLAIN` reveals these plans even on an empty database.
+- Compatibility — schemas, data formats, or APIs read by other code or deployed versions: old code on new data, new code on old data.
+- Safety — deletes, overwrites, bulk mutations, migrations: target scoping, idempotency on rerun, and a tested rollback path.
+- Interaction — UI, CLI, API signatures, error messages: keyboard and screen-reader access, and an actionable remedy in every error message.

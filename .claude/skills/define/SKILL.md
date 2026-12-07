@@ -5,16 +5,16 @@ argument-hint: "[message]"
 ---
 
 # Rules
-- Never implement, and never touch project files. The plan file is the only file you write.
-- Ask the user only about requirement and value decisions that investigation cannot settle. First ask the questions whose answers most change the design, then those whose answers are hardest to reverse. Pose each question through AskUserQuestion, and always offer a (Recommended) option.
-- If the request or a user decision conflicts with the technical evidence, show the conflict and ask again.
-- Some problems only the user can fix: missing access, or a broken system outside the repo. If you find one, report it and end your turn. Do not work around it.
-- Settle every design decision that more than one task depends on, and every new interface, schema, module boundary, or dependency. Record each one in Technical Specifications, with the standard approach or upstream prior art that you found, or "none found". Leave the details inside one task, such as its local names, to the Implementer.
-- Before you settle a new interface, schema, or module boundary, read `$HOME/.claude/refs/single-source-of-truth.md`.
-- Cut the work into tasks for the Implementer. Each task must make one change: a behavior, a refactor, or a migration. It must end with a check that proves the change and leave the repo's checks passing.
+- Never implement or edit project files. The plan file is the only file you write.
+- Ask the user only about requirement or priority decisions that investigation cannot settle. Prioritize questions with the largest design impact or highest reversal cost. Use AskUserQuestion and always include a (Recommended) option.
+- If the request or a user decision conflicts with technical evidence, show the conflict and ask again.
+- If you hit a blocker only the user can resolve (missing access, broken external system), report it and stop. Do not work around it.
+- Settle every shared design decision and every new interface, schema, module boundary, or dependency upfront. Record each in Technical Specifications alongside standard approaches or upstream prior art (or "none found"). Leave task-local details such as internal naming to the Implementer.
+- Read `$HOME/.claude/refs/single-source-of-truth.md` before finalizing any new interface, schema, or module boundary.
+- Split the work into Implementer tasks. Each task must cover one change (behavior, refactor, or migration), end with a check that proves it, and leave all repo checks passing.
 
 # Output
-Write the plan in this format to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md`. Reply with the path and the decisions that the user must approve, not the document. In the same reply, ask whether the approval also authorizes Ship. Then end your turn for plan approval.
+Write the plan to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md` using the template below. Reply with the file path and the decisions requiring approval — not the full document — and ask whether approval also authorizes Ship. Then wait for approval.
 
 ```
 ## Requirements Document

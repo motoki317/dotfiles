@@ -5,13 +5,13 @@ argument-hint: "<error-or-symptom>"
 ---
 
 # Rules
-- Edit nothing until one hypothesis is Confirmed. If none is, report that and the open questions.
-- Before you test any hypothesis, write down at least 3, ranked, each with the evidence that suggests it. One must not be the most recent change. One must place the cause outside this repo: search the dependency's upstream issues.
-- Test the most likely first. Mark each Confirmed, Refuted, or Inconclusive with its evidence, and re-rank after each result.
-- A Confirmed cause must explain every reported symptom under the user's reported conditions.
+- Make no edits until one hypothesis is Confirmed. If none can be confirmed, report the findings and open questions.
+- Before testing, list at least 3 ranked hypotheses with supporting evidence. At least one must not blame the most recent change, and at least one must look outside this repo (search upstream dependency issues).
+- Test the top hypothesis first. Mark each Confirmed, Refuted, or Inconclusive with evidence, and re-rank after every test.
+- A Confirmed cause must explain all reported symptoms under the reported conditions.
 
 # Report
-- the root cause, with its evidence chain and your confidence
-- the reported symptoms that it leaves unexplained
-- the suggested fix and its risk, plus similar at-risk code
-- the rejected hypotheses and why
+- root cause, evidence chain, and confidence
+- any reported symptoms left unexplained
+- suggested fix, its risks, and similar at-risk code
+- rejected hypotheses and why

@@ -3,11 +3,11 @@ name: address
 description: Run the post-open PR loop — wait for review and CI, fix findings, reply, push. Use after you open or update a PR.
 ---
 
-Target: the PR in the argument, else `gh pr view --json number`. Repeat steps 1–3 until a round pushes nothing.
+Target: the PR in the argument, or `gh pr view --json number`. Repeat steps 1–3 until a round pushes nothing.
 
 ## 1. Wait
 
-Read the head SHA, the draft state, the base, and the merge state: `gh pr view <pr> --json headRefOid,isDraft,baseRefName,mergeable`. If `mergeable` is `CONFLICTING`, run `/rebase-clean` first. Then list your other open PRs: `gh pr list --author @me --json number,headRefName,mergeable`. For each one that is `CONFLICTING`, run `/rebase-clean` on its branch if this work opened it. If you cannot tell, report it. If the head was pushed after the PR opened, comment `@codex review`.
+Check the PR's head SHA, draft state, base branch, and merge state: `gh pr view <pr> --json headRefOid,isDraft,baseRefName,mergeable`. If `mergeable` is `CONFLICTING`, run `/rebase-clean` first. Next, list your other open PRs: `gh pr list --author @me --json number,headRefName,mergeable`. For each `CONFLICTING` PR opened by this work, run `/rebase-clean` on its branch. Report any you cannot attribute. If new commits were pushed after the PR opened, comment `@codex review`.
 
 Run in the background:
 
@@ -18,12 +18,12 @@ Run in the background:
   start=$(sig); for i in $(seq 1 30); do sleep 30; [ "$(sig)" != "$start" ] && break; done
   ```
 
-Each time the review loop ends, run the step 2 commands to check each bot. Rerun the loop until each bot is done:
+Each time the review loop exits, run the step 2 commands to check each bot, and rerun the loop until all active bots finish:
 
-- Codex: its "Codex Review Summary" comment shows `Completed` for the head SHA, or Codex posts a usage-limit notice. On `Failed`, comment `@codex review` once per head.
-- Copilot: its review has the head SHA as `commit_id`. Wait for it only if `gh api repos/{owner}/{repo}/rules/branches/<base> --jq '.[] | select(.type == "copilot_code_review") | .parameters'` prints a rule. The rule skips a draft unless its `review_draft_pull_requests` is true, and a head pushed after the PR opened unless its `review_on_push` is true.
+- Codex: its "Codex Review Summary" comment shows `Completed` for the head SHA, or it posts a usage-limit notice. On `Failed`, comment `@codex review` once per head.
+- Copilot: its review has the head SHA as `commit_id`. Wait for it only if `gh api repos/{owner}/{repo}/rules/branches/<base> --jq '.[] | select(.type == "copilot_code_review") | .parameters'` returns a rule. That rule skips drafts unless `review_draft_pull_requests` is true, and skips subsequent pushes unless `review_on_push` is true.
 
-If the loop ends without a change, stop waiting for the bots that are not done. Go to step 2 when CI ends and no bot is left to wait for.
+If the loop times out with no changes, stop waiting for unfinished bots. Proceed to step 2 once CI finishes and no bots remain.
 
 ## 2. Read
 
@@ -32,13 +32,13 @@ gh api repos/{owner}/{repo}/pulls/<pr>/reviews --paginate --jq '.[] | select(.bo
 gh api repos/{owner}/{repo}/pulls/<pr>/comments --paginate
 gh api repos/{owner}/{repo}/issues/<pr>/comments --paginate
 ```
-Skip bot summaries and the comments that you already replied to. For a failed check, read `gh run view <id> --log-failed`.
+Skip bot summaries and comments you have already replied to. For failed checks, inspect `gh run view <id> --log-failed`.
 
 ## 3. Fix and reply
 
-Fix each failed check, and each comment that is correct, fits the project conventions, and is worth its cost. Reproduce a failed check locally before and after the fix. If you fixed anything, commit it (`/commit`) and run `/rebase-clean`, which force-pushes. If `/rebase-clean` stops, go to step 4 without replying.
+Fix every failed check and every valid comment that fits project conventions and is worth the cost. Reproduce failed checks locally before and after fixing. If you made changes, commit them (`/commit`) and run `/rebase-clean` (which force-pushes). If `/rebase-clean` stops, go to step 4 without replying.
 
-Reply in Japanese to each comment with the fix (`対応しました。COMMENT ON COLUMNを追加しています。`) or a reason the reviewer can accept. Reply to an inline comment with `gh api repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body="<reply>"`, and to any other comment with `gh pr comment <pr> --body "<reply>"`. Resolve the thread of each fixed inline comment. Find the thread by the `databaseId` of its first comment:
+Reply in Japanese to each comment with what you fixed (`対応しました。COMMENT ON COLUMNを追加しています。`) or a clear reason for not changing it. Reply to inline comments with `gh api repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body="<reply>"`, and to other comments with `gh pr comment <pr> --body "<reply>"`. Resolve the thread of each fixed inline comment by matching the `databaseId` of its first comment:
 ```bash
 gh api graphql -f query='{repository(owner:"<owner>",name:"<repo>"){pullRequest(number:<pr>){reviewThreads(first:100){nodes{id isResolved comments(first:1){nodes{databaseId}}}}}}}'
 gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<thread id>"}){thread{isResolved}}}'
@@ -46,4 +46,4 @@ gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<thread i
 
 ## 4. Report
 
-Report the PR URL, the CI state at the start and at the end, and the bots that you stopped waiting for. Add one row per comment: the fix or the reason, and the reply link.
+Report the PR URL, initial and final CI status, and any bots you stopped waiting for. Add one row per comment with the fix or reason and the reply link.
