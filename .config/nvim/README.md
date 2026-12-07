@@ -16,4 +16,4 @@ codesign -fs - ~/.local/share/nvim/lazy/blink.cmp/target/release/libblink_cmp_fu
 
 ### LSP log bloat
 
-terraform-ls, taplo, and helm_ls flood stderr, which lands as `[ERROR]` in `lsp.log`. `vim.lsp.set_log_level("OFF")` in `options.lua` silences it; raise to `"WARN"`/`"ERROR"` when debugging LSP issues.
+terraform-ls, taplo, and helm_ls flood stderr, which lands as `[ERROR]` in `lsp.log`. `vim.lsp.set_log_level("OFF")` in `options.lua` silences it — raise to `"WARN"` or `"ERROR"` when debugging LSP issues.

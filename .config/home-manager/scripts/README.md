@@ -10,10 +10,9 @@ home-manager — see the `goBin` helper in [`../common/packages.nix`](../common/
 
 ## Editing these
 
-They are compiled at `home-manager switch`, **not** at runtime (they used to
-self-build on every call; that was dropped for one uniform build path). So:
+These binaries are compiled during `home-manager switch`, **not** at runtime:
 
-> **After editing any file here, run `home-manager switch` — a plain save changes nothing.**
+> **After editing any file here, run `home-manager switch` — saving alone changes nothing.**
 
 ```sh
 # iterate in-dir without a switch (buildGoModule runs these same tests):
