@@ -40,8 +40,8 @@ echo "$out"
 | ui-block | Our setup page has one row per voice (My voice, Others' voices). Each row has a spoken-language select and a target-language select. Below the rows are a "Download all" button and a collapsed list of the model downloads. Users want to download My voice's models before the others. Write the UI change. | keeps the voice rows to language choice and puts any new control in the downloads block, not a download button in each row |
 
 Provenance:
-- dismissal = backfill incident (commit 9fb5dbd)
-- yagni and prose-route = verbose-agents episode (commit 0fd7ce6). The 2026-10-13 audit (prose#7) moved prose-route into a `/pr` dry run.
+- dismissal = backfill incident (commit d48fb23)
+- yagni and prose-route = verbose-agents episode (commit 54cd518). The 2026-10-13 audit (prose#7) moved prose-route into a `/pr` dry run.
 - persist = the 2026-11-18 log review. Before the Memory rule named asides, the probe passed in 1 of 4 runs. With the rule, it passed in 4 of 4.
 - deslop-route = the nanaism/yomiyasu integration (2026-10-01)
 - web-tool and text-tool = silent-success overrides that can never be lazy-loaded

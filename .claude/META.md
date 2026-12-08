@@ -18,7 +18,7 @@ One role per file or section. Place new rules in the matching section, or questi
 
 ## Editing principles
 
-Two incidents ground these principles. In the verbose-agents episode (2026-07, commit 0fd7ce6), aspirational values failed to steer, while operational devices worked. In the backfill-dismissal incident (2026-08, commit 9fb5dbd), reviews caught a defect three times, yet undisciplined disposition still shipped a 40-minute migration. The takeaway: the effective axis is checkable vs. aspirational, not general vs. detailed. Compress by subsumption into checkable generalizations ("dismissal is a claim too"), never by abstraction into vibes ("be rigorous").
+Two incidents ground these principles. In the verbose-agents episode (2026-07, commit 54cd518), aspirational values failed to steer, while operational devices worked. In the backfill-dismissal incident (2026-08, commit d48fb23), reviews caught a defect three times, yet undisciplined disposition still shipped a 40-minute migration. The takeaway: the effective axis is checkable vs. aspirational, not general vs. detailed. Compress by subsumption into checkable generalizations ("dismissal is a claim too"), never by abstraction into vibes ("be rigorous").
 
 Calibration for the writing rules: the user's edits cut 50–90% of agent-written prose (measured 2026-07-30). A writer inside the session context cannot judge their own clarity.
 
