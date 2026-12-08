@@ -1,6 +1,6 @@
 # Runbook
 
-- Write each step as a single checkbox naming the target (workflow template, job, etc.) and where to act (UI path or command). Link every PR, page, and dashboard mentioned.
+- Write each step as a single checkbox naming the target (workflow template, job, etc.) and where to act (UI path or command). Link every page and dashboard mentioned.
 - If a step changes a repo file, link the PR instead of describing the change in prose.
 - Run every read-only command before writing it down. Test state-changing commands with a dry-run flag or on a local stack — never against the live target.
 - Keep only steps this operator must execute (hand off automatable or delegated steps) and only prose needed to run a step or verify it succeeded.
