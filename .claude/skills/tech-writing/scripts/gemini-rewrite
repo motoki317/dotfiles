@@ -4,6 +4,7 @@
 The prompt comes from ../references/rewrite-prompt.md. Run it as `python3 -I <this file>`.
 Exit status: 0 done, 1 no model produced a result or bad input, 3 a file named for --edit changed during the run.
 """
+# No CI runs this: after an edit, run `python3 -I gemini_rewrite_test.py` beside this file.
 import argparse
 import difflib
 import json
@@ -350,15 +351,18 @@ def main():
     blocks = load_template()
     kinds = sorted(k for (h2, k) in blocks if h2 == "kind")
     ap = argparse.ArgumentParser(
+        # The generated usage lists FILE last, after --context, which is the order the parser rejects.
+        usage="%(prog)s [options] FILE... [--context PATH|URL...]",
         description="Rewrite human-facing text with Gemini (agy). Falls back to Claude Opus (claude -p) "
                     "when Gemini has no quota or fails.",
-        epilog="One FILE or stdin: one text. Several FILEs: a batch in one run. --edit: edit the comments in "
-               "the named FILEs in place.")
+        epilog="One FILE: one text (- reads stdin). Several FILEs: a batch in one run. --edit: edit the comments "
+               "in the named FILEs in place.")
     ap.add_argument("files", nargs="*", metavar="FILE", help="text to rewrite, or the files to edit with --edit")
     ap.add_argument("--kind", choices=kinds, help="the medium: " + ", ".join(kinds))
     ap.add_argument("--voice", default="", help="free-text persona or tone, such as the first person and endings")
-    ap.add_argument("--context", action="append", default=[], metavar="PATH|URL",
-                    help="a file, a folder, or a public URL that holds the facts (repeatable)")
+    ap.add_argument("--context", action="extend", nargs="+", default=[], metavar="PATH|URL",
+                    help="files, folders, or public URLs that hold the facts. It takes every argument up to the next "
+                         "option, so name each FILE before it")
     ap.add_argument("--model", default="gemini-4-hydrogen-medium", help="the agy model (default: %(default)s)")
     ap.add_argument("--engine", choices=("auto", "gemini", "claude"), default="auto",
                     help="auto tries Gemini, then Claude Opus (default: %(default)s)")
@@ -367,6 +371,11 @@ def main():
                     "(default: %(default)s); a FILE without a diff gets all of its comments rewritten")
     ap.add_argument("--print-prompt", action="store_true", help="print the prompt and run nothing")
     args = ap.parse_args()
+    # No implicit stdin: a FILE named after --context becomes context, and the run then waits on stdin or rewrites nothing.
+    if not args.files:
+        # --edit takes only real files, so the stdin hint would send the user to `--edit -`, which fails.
+        verb, stdin_hint = ("edit", "") if args.edit else ("rewrite", " - reads stdin.")
+        die(f"no FILE to {verb}. Name each FILE before --context, which takes every path after it.{stdin_hint}")
 
     context = context_items(args.context)
     ctx_text = "なし" if not context else "\n".join(f"- {c}" for c in context)
@@ -378,8 +387,6 @@ def main():
     work.mkdir()
     edits, labels = {}, []
     if args.edit:
-        if not args.files:
-            die("--edit needs the files to edit")
         diff = ""
         for i, real in enumerate(dict.fromkeys(os.path.realpath(f) for f in args.files), 1):
             if not Path(real).is_file():
@@ -402,7 +409,7 @@ def main():
         text = "\n\n".join(f"<<<ITEM {i}>>>\n{t}" for i, t in enumerate(texts, 1))
         prompt = build_prompt(blocks, "batch", voice, ctx_text, text, count=len(texts))
     else:
-        text = (read_text(args.files[0]) if args.files else sys.stdin.read()).strip("\n")
+        text = (sys.stdin.read() if args.files == ["-"] else read_text(args.files[0])).strip("\n")
         if not text.strip():
             die("the text is empty")
         prompt = build_prompt(blocks, "single", voice, ctx_text, text)

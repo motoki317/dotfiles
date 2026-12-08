@@ -46,10 +46,9 @@ Run the rewrite on every human-facing text (reports, docs, Slite notes, PR/issue
 3. Run the script in the background and wait for the completion notice (typically 2–5 minutes). Never poll by process name (`pgrep -f`, `ps | grep`) — the polling command matches itself and loops forever.
 
    ```bash
-   python3 -I $HOME/.claude/skills/tech-writing/scripts/gemini-rewrite [--kind slack|pr|doc|comment] [--voice "<persona and tone>"] [--context <file|folder|url>]... <draft>...
+   python3 -I $HOME/.claude/skills/tech-writing/scripts/gemini-rewrite [--kind slack|pr|doc|comment] [--voice "<persona and tone>"] <draft>... [--context <file|folder|url>...]
    ```
 
-   - Repeat `--context` for each source (`--context a.md --context b.md`) — a bare second file is treated as another draft.
    - `--voice` accepts free text (for example, first person or sentence endings).
    - For code comments, pass source files with `--edit`. The script rewrites comments added or changed in `git diff HEAD` (or all comments if clean, and use `--base <rev>` for committed changes), writes results back, and prints the diff. It aborts with exit status 3 if a target file changed during the run.
    - `--print-prompt` prints the assembled prompt without running a model.
