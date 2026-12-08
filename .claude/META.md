@@ -5,7 +5,7 @@ Claude Code auto-loads `~/.claude/CLAUDE.md` (and `CLAUDE.local.md`). FreeHand a
 ## File roles
 
 - `CLAUDE.md` — the only always-loaded file, split into four sections:
-  - Core Values — values only, no operating rules.
+  - Core Values — each value with the checkable rules that make it steer.
   - Process — workflow: Orchestrator and Implementer roles and loops.
   - Conventions — tool choices and mechanics.
   - Code — what code to write and avoid.
@@ -35,11 +35,11 @@ A line survives in any asset only if it is one of:
 
    State resolved tensions, not one-sided slogans.
 
-Delete this recurring bloat on sight:
+Do not write this recurring bloat. When an existing line contains it, cut it according to Change discipline:
 - workflow narration the model performs anyway
-- enumerated instances of a stated principle (keep the principle plus at most one anchor example)
-- cross-file restatements
-- rationale inside rules — rationale belongs here and in commit messages
+- enumerated instances of a stated principle. Write one example, and add each further example only when a probe fails without it. The single-source-of-truth rule names three shapes. Every recorded run of `dup-flag`, `dup-branch`, and `dup-list` ran either without the rule or with only the first two shapes. 4dde2b9 (2026-12-07) added the third shape, a hand-synced list, and reports no probe run. The extra shapes stay until the evidence decides (Change discipline).
+- cross-file restatements. A pointer to a skill can hold a one-sentence summary (Placement).
+- rationale that changes nothing the reader does. Write a reason only if it decides when or how the rule applies ("bare `git add -p` has no TTY and stages nothing"). Every other reason belongs in this file and in commit messages.
 
 ## Placement — the tier model
 
@@ -47,7 +47,7 @@ Delete this recurring bloat on sight:
 - Tier 1, skills (description always loaded, body on invocation): occasion-specific workflows. Keep descriptions routing-only: one sentence of what, plus the trigger condition. Put method in the body.
 - Tier 2, `refs/` and skill `references/` (zero standing cost): elaborations, edge cases, recovery paths, rubrics.
 - Demotion test: move a detail down if its trigger fires before the mistake from an unmissable cue (an error message, file type, loop step, or skill invocation). Otherwise keep it in place.
-- Route each occasion from exactly one place, preferring a skill description over a `CLAUDE.md` line.
+- Give each occasion's method one home: the skill. When a `CLAUDE.md` line or another skill leads to that occasion, it must name the skill and the step or condition that calls it (`/quality-review` in Accept and Verify, `/tech-writing` in `/pr`). It can summarize what the skill does in one sentence (the Ship step: "`/pr`: tidies commits, opens the PR, and runs `/address`"). It must not repeat any of the skill's commands or thresholds. Add a `CLAUDE.md` line only when the skill's description cannot route the request.
 
 ## Change discipline
 
