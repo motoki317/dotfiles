@@ -7,6 +7,7 @@ let
     version = "0";
     src = ../scripts/${name};
     vendorHash = null;
+    nativeCheckInputs = [ pkgs.git ];
   };
   # terminal UI for viewing coding-agent (Claude Code / Codex / agy / FreeHand) logs and costs
   # (https://github.com/motoki317/agtlog). Prebuilt release tarball, not upstream's flake, for
@@ -193,6 +194,7 @@ with pkgs; [
   postgresql
   ripgrep
   rsync
+  (goBin "rule-check")
   skaffold
   sops
   ssm-session-manager-plugin

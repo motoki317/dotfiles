@@ -68,6 +68,8 @@ Do not write this recurring bloat. When an existing line contains it, cut it acc
 - Models imitate the prompt's style, so a writing skill teaches by example as much as by rule. Before finishing an edit to a non-vendored asset, run `english.md`'s Self-check on changed lines and fix violations.
 - Deduplicate across files: a rule living in two places is a future contradiction.
 - In skill files, reference bundled files by absolute `$HOME/.claude/...` paths, never relative paths — subagents do not always run from the skill's directory.
+- Enable the rule check once per clone. For the clone in `~`, run `git -C ~ config core.hooksPath .claude/scripts/git-hooks`. For any other clone, replace `~` with that clone's root. Never add `--global`, because a global `core.hooksPath` replaces the `.git/hooks` of every other repo. The hooks run `rule-check`, which Home Manager builds from `.config/home-manager/scripts/rule-check`. They print what they find and never stop a commit.
+- A commit that changes `CLAUDE.md` or a `SKILL.md` must end its message with a single-line `Probes:` trailer in the last paragraph, beside `Co-Authored-By`: list the `probes.md` runs as `Probes: <id> <passed>/<runs>, ...`, or write `Probes: none (<reason>)`. The rule-check `commit-msg` hook warns when the trailer is missing.
 
 ## Shared skill registry
 
