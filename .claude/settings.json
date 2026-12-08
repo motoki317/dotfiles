@@ -50,6 +50,7 @@
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "autoMemoryEnabled": false,
+  "syncClaudeAiSkills": false,
   "skipDangerousModePermissionPrompt": true,
   "switchModelsOnFlag": false,
   "remoteControlAtStartup": false,

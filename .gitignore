@@ -20,6 +20,7 @@
 !/.claude/skills
 !/.claude/skills/**
 /.claude/skills/synced/
+/.claude/skills/.trash/
 !/.claude/rules
 !/.claude/rules/**
 !/.claude/refs
