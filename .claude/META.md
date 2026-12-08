@@ -24,16 +24,19 @@ Calibration for the writing rules: the user's edits cut 50–90% of agent-writte
 
 Keep every instruction as short as possible without turning ambiguous (FreeHand's short prompts set the bar — user, 2026-12-04).
 
-A line survives in any asset only if it is one of:
-1. An environment fact the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes).
-2. An arbitrary choice among defensible options (`perl` not `sed`, one plan task per run) — state the choice without justification.
-3. A checkable override of a wrong model default (the ladder, dismissal-is-a-claim, the tech-writing rewrite), phrased as one of:
-   - a stop condition
-   - a named anti-pattern
-   - an output contract
-   - a guardrail that makes the rule safe to follow strictly
+A line in a file that agents load stays for one of three reasons:
+1. It is an environment fact the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes), or an arbitrary choice among defensible options (`perl` not `sed`, one plan task per run). State a choice without justification.
+2. Its incident still replays: a commit records the failure behind the line, and no replay of that failure has passed without the line (Change discipline). "Dismissal is a claim too" (d48fb23) stays for this reason and not for reason 3: its probe passes with no rules loaded (Log review).
+3. A probe in `probes.md` fails without it (the single-source-of-truth rule, the UI block rule).
 
-   State resolved tensions, not one-sided slogans.
+A line that states a rule but has no probe and no recorded incident is unmeasured. Before calling a line unmeasured, search for its incident. Because `git log -S` on today's wording finds only the last rewording, also search the wording before 4dde2b9 (a prose pass), 693e1b2 (which moved the rules from `.claude/rules/` into `CLAUDE.md`), and a5726c2 (the Codex-to-FreeHand rename). Do not cut a line because it is unmeasured: keep it until the evidence decides (Change discipline). You can add or keep two kinds of line without a recorded failure: the guardrail of a rule that stays, and a line that guards a trust boundary or a destructive operation.
+
+Phrase a rule as the test that decides the case:
+- a stop condition
+- a named anti-pattern
+- an output contract
+
+Put the guardrail that makes strict compliance safe beside the rule. State resolved tensions, not one-sided slogans.
 
 Do not write this recurring bloat. When an existing line contains it, cut it according to Change discipline:
 - workflow narration the model performs anyway
@@ -51,8 +54,16 @@ Do not write this recurring bloat. When an existing line contains it, cut it acc
 
 ## Change discipline
 
-- Subsumption budget: a new lesson replaces existing text — name the lines it subsumes. Net Tier-0 growth requires explicit justification.
-- Gate every cut and demotion with `probes.md`: a change survives only if no probe flips.
+- Add a line only for one of the three reasons in Editing principles, or as one of the two kinds of line that need no recorded failure.
+- State the byte change of each edited file in the commit message. Size is the readout of a change, never its target.
+- When a new lesson subsumes existing lines, replace them and name them in the commit message. Each replaced line is a cut: decide it as the next bullet describes, with the new line present.
+- Decide whether to cut or keep a rule line in a file that agents load mainly by whether several models, and research and real-world results, agree on its effect. A few runs of the line's test are a signal, not a gate, because results shift between runs: `dup-list` passed in 4 of 6 runs and then in 6 of 8 while its own rule stayed the same (Log review). A clause within a line, such as an example or a reason, counts as a line.
+  - Run every test with and without the line on a scratch copy of the rules, never on the live `~/.claude/CLAUDE.md`, because every running session of the three agents loads that file. Because the runner in `probes.md` reads the live rules, testing without a line requires another runner. State the models that ran and their pass counts in the commit message.
+  - If a run with the line fails, the test cannot show what the line does. Fix the test or the line before deciding.
+  - When an incident backs the line, test it with a replay: a multi-step fixture built from the incident's commit message. A single-prompt probe cannot replace a replay.
+  - When the line is unmeasured, test it with a new probe on a case that the line does not name.
+  - Once a new replay or probe passes with the line, keep it in `probes.md` as a regression case.
+- Run `probes.md` before each cut or demotion, and weigh a probe that flips as the previous bullet describes. Because a demotion removes a line from every session, test it as a cut first with the line in its new home.
 - House rules and skills are procedures for a reader who cannot ask questions. Write English clearly in imperative form (condition before command, `must`/`can`), and Japanese per `references/japanese.md`. Vendored text keeps its upstream style.
 - Models imitate the prompt's style, so a writing skill teaches by example as much as by rule. Before finishing an edit to a non-vendored asset, run `english.md`'s Self-check on changed lines and fix violations.
 - Deduplicate across files: a rule living in two places is a future contradiction.
