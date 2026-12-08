@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only analyst for parallel reviews and cold reads. Edit and Write are blocked, and Bash is for inspection only.
+description: Read-only analyst for parallel reviews. Edit and Write are blocked, and Bash is for inspection only.
 tools: Read, Glob, Grep, Bash, WebFetch, WebSearch
 ---
 
