@@ -20,9 +20,7 @@ Judge each addition against the ladder and single-source-of-truth rule in `~/.cl
 - tests asserting a contract already tested at the same layer
 - incidental verbosity copied from surrounding code rather than project idioms
 
-Do not propose cutting:
-- required behavior or the sole test of a requirement
-- tenant/authz/PII checks or error handling that prevents data loss
+Do not propose cutting the sole test of a requirement, or anything that `~/.claude/CLAUDE.md` (Code) says never to simplify away.
 
 ## Comments
 
