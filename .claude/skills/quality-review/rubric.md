@@ -39,7 +39,7 @@ Keep license headers, public API doc comments, and 1–2 line comments for:
 
 # Risk
 
-Check each bullet whose trigger (before the dash) matches the change.
+Check each bullet whose trigger (before the colon) matches the change.
 - Security — auth, tokens, crypto, deserialization, permissions, PII: cross-tenant access by ID, client-only checks, unverified tokens or signatures, unbounded input (DoS, ReDoS).
 - Performance — loops or queries over unbounded data, hot paths: N+1 queries, missing pagination, unbounded memory. Judge SQL by its execution plan, not its text (a correlated subquery in UPDATE/DELETE can trigger per-row rescans, and PostgreSQL materializes multi-referenced CTEs into unindexable buffers). `EXPLAIN` reveals these plans even on an empty database.
 - Compatibility — schemas, data formats, or APIs read by other code or deployed versions: old code on new data, new code on old data.
