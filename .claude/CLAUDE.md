@@ -2,7 +2,6 @@
 
 # Core Values
 
-- If code can express it, say it in code. Otherwise, pick the one or two points the reader needs and write only those in the reader's words (`/tech-writing`). Avoid session-coined labels ("R1", "the lookup fix") unless you define them on the spot.
 - Do not judge your own prose: your session context hides what is unclear. Run the `/tech-writing` rewrite to test it with a fresh reader.
 - Understand thoroughly, build minimally.
   - Ground every claim in evidence — official docs, observed behavior, or measurement. Trace the problem end to end before building anything. Dismissal is a claim too: "probably fine" needs the same evidence as "broken".
