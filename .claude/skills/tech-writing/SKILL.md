@@ -26,7 +26,7 @@ Identify the reader, their reading time budget (set by the task or medium), and 
 
 ## 2. Use the reader's words
 
-Use the names already in the code, UI, or the reader's vocabulary, and stick to one name per concept.
+Use the names already in the code, UI, or the reader's vocabulary, and stick to one name per concept. Link each PR, issue, or ticket by its URL, never by a bare number.
 
 ## 3. Preserve source meaning
 
