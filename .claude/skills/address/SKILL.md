@@ -36,9 +36,9 @@ Skip bot summaries and comments you have already replied to. For failed checks, 
 
 ## 3. Fix and reply
 
-Fix every failed check and every valid comment that fits project conventions and is worth the cost. Reproduce failed checks locally before and after fixing. If you made changes, commit them (`/commit`) and run `/rebase-clean` (which force-pushes). If `/rebase-clean` stops, go to step 4 without replying.
+Fix every failed check. Fix every comment that claims a defect, or skip it with measured evidence that refutes the claim. For any other comment, such as naming or style, fix it if it fits project conventions and is worth the cost, or decline it with a reason. Reproduce failed checks locally before and after fixing. If you made changes, commit them (`/commit`) and run `/rebase-clean` (which force-pushes). If `/rebase-clean` stops, go to step 4 without replying.
 
-Reply in Japanese to each comment with what you fixed (`対応しました。COMMENT ON COLUMNを追加しています。`) or a clear reason for not changing it. Reply to inline comments with `gh api repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body="<reply>"`, and to other comments with `gh pr comment <pr> --body "<reply>"`. Resolve the thread of each fixed inline comment by matching the `databaseId` of its first comment:
+Reply in Japanese to each comment with what you fixed (`対応しました。COMMENT ON COLUMNを追加しています。`) or a clear reason for making no change. If you skip a defect claim, include the measurement that refutes it. Reply to inline comments with `gh api repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body="<reply>"`, and to other comments with `gh pr comment <pr> --body "<reply>"`. Resolve the thread of each fixed inline comment by matching the `databaseId` of its first comment:
 ```bash
 gh api graphql -f query='{repository(owner:"<owner>",name:"<repo>"){pullRequest(number:<pr>){reviewThreads(first:100){nodes{id isResolved comments(first:1){nodes{databaseId}}}}}}}'
 gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<thread id>"}){thread{isResolved}}}'
@@ -46,4 +46,4 @@ gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<thread i
 
 ## 4. Report
 
-Report the PR URL, initial and final CI status, and any bots you stopped waiting for. Add one row per comment with the fix or reason and the reply link.
+Report the PR URL, initial and final CI status, and any bots you stopped waiting for. Add one row per comment with the reply link and the fix or reason. For a skipped defect claim, include the measurement.
