@@ -29,5 +29,6 @@ Resolve review findings first. Then, if the change has runnable behavior you can
 - authoritative state: inspect the DB, file, or queue directly rather than the UI
 - neighboring features after a reload or restart
 - behavior against the spec, not the implementation
+- end to end: drive input captured from the real source through every stage rather than hand-made input, and when the change spans stacked branches, test the merged result
 
 Drive web UIs with `agent-browser`. Run scenarios sequentially on shared state, or in parallel across disjoint surfaces using separate agents (not `reviewer`) with separate `agent-browser --session` instances. Do not fix bugs mid-run. Report each scenario as `executed` with evidence or `not run` with the reason (a unit test counts as `not run`). Report any bug or untested requirement as a finding, and include a CI-runnable test in the fix when possible.
