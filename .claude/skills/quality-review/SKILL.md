@@ -1,13 +1,13 @@
 ---
 name: quality-review
-description: Review a change or plan against its intent with parallel reviewers, then exercise its runnable behavior. Use after a change, to pressure-test a plan, or on any request for a review, critique, QA, or quality check.
+description: Review a change or plan against its intent, then exercise its runnable behavior. Use after a change, to pressure-test a plan, or on any request for a review, critique, QA, or quality check.
 ---
 
 # Review
 
 Target: the argument, or `git diff $(git merge-base HEAD <base>)` plus any untracked files (`<base>` is the task's Tidy base in the Implementer role, otherwise `origin/main`). Intent: the plan task, acceptance criteria, or user request.
 
-Spawn at most three reviewers in one message using the `reviewer` agent type in Claude. FreeHand has no subagents, so run the reviews sequentially yourself, each on a fresh read of the target with the prompt below. Lenses are the sections of `$HOME/.claude/skills/quality-review/rubric.md`: always run Correctness and Simplicity, and add Risk when the change matches a trigger in the Risk section. For diffs over ~1,000 lines, split into at most three code areas instead and assign each reviewer one area with the selected lenses:
+Read the whole target, not your memory of it, and review it yourself with the prompt below. Lenses are the sections of `$HOME/.claude/skills/quality-review/rubric.md`: always run Correctness and Simplicity, and add Risk when the change matches a trigger in the Risk section.
 
     Read-only: do not edit files or change state. Read only your lenses in the rubric.
     Target: {diff command, or paths}
@@ -15,11 +15,13 @@ Spawn at most three reviewers in one message using the `reviewer` agent type in 
     Lens: {lens names} in $HOME/.claude/skills/quality-review/rubric.md
     Return one line per finding — `severity · file:line · failure scenario · fix` — or `No findings`. Severity is `high`, `medium`, or `low`. Judge only the change.
 
+For a diff over ~1,000 lines, split it into at most three code areas and give each area to a `reviewer` agent with the prompt above, spawning all of them in one message. FreeHand has no subagents, so it reviews the areas one at a time.
+
 Merge findings that share a root cause. A finding conditional on an unmeasured fact ("slow if the table is large") is unfinished — resolve it with a count, timing, or `EXPLAIN`, or report it at worst-case severity.
 
-To re-check fixes, send each fix diff to the reviewer that raised the finding (Claude `SendMessage`, or in FreeHand re-read the fix under that lens yourself). Do not spawn new reviewers or re-check lenses that had no findings.
+Re-check each fix yourself under the lens that raised its finding, and skip lenses that had no findings.
 
-For a plan target, use one or two reviewers to check what the plan gets wrong under each lens.
+For a plan target, check what the plan gets wrong under each lens.
 
 # Exercise
 
