@@ -10,14 +10,14 @@
     "refreshInterval": 60
   },
   "alwaysThinkingEnabled": true,
-  "effortLevel": "xhigh",
+  "effortLevel": "high",
   "modelSettings": {
     "claude-fable-5-1": {
       "effortLevel": "xhigh",
       "autoCompactWindow": "auto"
     },
     "claude-opus-5-5": {
-      "effortLevel": "xhigh",
+      "effortLevel": "high",
       "autoCompactWindow": "auto"
     },
     "claude-fable-5-2": {
