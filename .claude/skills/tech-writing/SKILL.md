@@ -49,7 +49,7 @@ Run the rewrite on every human-facing text (reports, docs, Slite notes, PR/issue
    python3 -I $HOME/.claude/skills/tech-writing/scripts/gemini-rewrite [--kind slack|pr|doc|comment] [--voice "<persona and tone>"] <draft>... [--context <file|folder|url>...]
    ```
 
-   - `--voice` accepts free text (for example, first person or sentence endings).
+   - `--voice` accepts free text (for example, first person or sentence endings). With `--kind slack`, it defaults to `$GEMINI_REWRITE_SLACK_VOICE`.
    - For code comments, pass source files with `--edit`. The script rewrites comments added or changed in `git diff HEAD` (or all comments if clean, and use `--base <rev>` for committed changes), writes results back, and prints the diff. It aborts with exit status 3 if a target file changed during the run.
    - `--print-prompt` prints the assembled prompt without running a model.
 4. Read the output: each text returns a rewrite (also saved to a printed path), changes (変えた点), and open questions (確認したいこと).

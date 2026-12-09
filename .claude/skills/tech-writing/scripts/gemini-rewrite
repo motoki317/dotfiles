@@ -359,7 +359,8 @@ def main():
                "in the named FILEs in place.")
     ap.add_argument("files", nargs="*", metavar="FILE", help="text to rewrite, or the files to edit with --edit")
     ap.add_argument("--kind", choices=kinds, help="the medium: " + ", ".join(kinds))
-    ap.add_argument("--voice", default="", help="free-text persona or tone, such as the first person and endings")
+    ap.add_argument("--voice", help="free-text persona or tone, such as the first person and endings "
+                    "(default with --kind slack: $GEMINI_REWRITE_SLACK_VOICE)")
     ap.add_argument("--context", action="extend", nargs="+", default=[], metavar="PATH|URL",
                     help="files, folders, or public URLs that hold the facts. It takes every argument up to the next "
                          "option, so name each FILE before it")
@@ -380,7 +381,10 @@ def main():
     context = context_items(args.context)
     ctx_text = "なし" if not context else "\n".join(f"- {c}" for c in context)
     kind = args.kind or ("comment" if args.edit else None)
-    voice = "\n\n".join(s for s in (blocks[("kind", kind)] if kind else "", args.voice.strip()) if s)
+    # Only chat posts carry the caller's persona, and it is the same on every run.
+    own = args.voice if args.voice is not None else (
+        os.environ.get("GEMINI_REWRITE_SLACK_VOICE", "") if kind == "slack" else "")
+    voice = "\n\n".join(s for s in (blocks[("kind", kind)] if kind else "", own.strip()) if s)
 
     tmp = Path(tempfile.mkdtemp(prefix="gemini-rewrite-"))
     work = tmp / "work"
