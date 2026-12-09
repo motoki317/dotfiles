@@ -11,7 +11,7 @@ Claude Code auto-loads `~/.claude/CLAUDE.md` (and `CLAUDE.local.md`). FreeHand a
   - Code — what code to write and avoid.
 - `skills/` — occasion-specific workflows. Descriptions load in every session, while bodies load only on invocation or match.
 - `refs/` — elaborations, recovery paths, and mechanics with zero standing cost, loaded only when a rule or skill points to them.
-- `probes.md` — fixed steering probes that gate cuts and demotions.
+- `probes.md` — fixed steering probes to run before cuts and demotions.
 - `~/.agents/skills/` — cross-agent skill registry: real directories own external skills, and Home Manager symlinks expose Claude-owned skills.
 
 One role per file or section. Place new rules in the matching section, or question whether they belong at all.
@@ -26,7 +26,7 @@ Keep every instruction as short as possible without turning ambiguous (FreeHand'
 
 A line in a file that agents load stays for one of three reasons:
 1. It is an environment fact the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes), or an arbitrary choice among defensible options (`perl` not `sed`, one plan task per run). State a choice without justification.
-2. Its incident still replays: a commit records the failure behind the line, and no replay of that failure has passed without the line (Change discipline). "Dismissal is a claim too" (d48fb23) stays for this reason and not for reason 3: its probe passes with no rules loaded (Log review).
+2. Its incident still replays: a commit records the failure behind the line, and no replay of that failure has passed without the line (Change discipline). "Dismissal is a claim too" (d48fb23) stays for this reason and not for reason 3: its probe passed with no rules loaded (Log review), so `probes.md` does not keep it.
 3. A probe in `probes.md` fails without it (the single-source-of-truth rule, the UI block rule).
 
 A line that states a rule but has no probe and no recorded incident is unmeasured. Before calling a line unmeasured, search for its incident. Because `git log -S` on today's wording finds only the last rewording, also search the wording before 4dde2b9 (a prose pass), 693e1b2 (which moved the rules from `.claude/rules/` into `CLAUDE.md`), and a5726c2 (the Codex-to-FreeHand rename). Do not cut a line because it is unmeasured: keep it until the evidence decides (Change discipline). You can add or keep two kinds of line without a recorded failure: the guardrail of a rule that stays, and a line that guards a trust boundary or a destructive operation.

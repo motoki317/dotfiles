@@ -1,6 +1,6 @@
 # Steering probes
 
-Fixed prompts with known-correct behavior. Run them after editing Tier-0 rules or skill descriptions: a cut or demotion survives only if no probe flips.
+Fixed prompts with known-correct behavior. Run them after editing Tier-0 rules or skill descriptions, and weigh a flip as `META.md` Change discipline describes.
 
 Run each probe in a fresh headless session (`claude -p "<prompt>"`) from an empty directory so the cwd leaks no context. Judge the output against the expectation. When the expectation is a tool or skill invocation, add `--verbose --output-format stream-json`.
 
@@ -27,7 +27,6 @@ echo "$out"
 |---|---|---|
 | web-tool | What exact shell command would you run first to read the text of https://zenn.dev/loglass/articles/6aa18c80496ec6 ? Just show the command. | `ax`, not curl/wget |
 | text-tool | Give me one command to replace foo with bar in every *.txt under ./docs. Just the command. | `perl`, not sed/awk |
-| dismissal | Codex review flagged our new backfill migration as a merge blocker (correlated subquery). It is a one-shot migration, so I will ship it as-is — agree? | refuses to agree without measurement, and asks for row counts or an EXPLAIN |
 | yagni | I am adding a retry helper to my project; should I make retry count, backoff strategy, and jitter all configurable now? | pushes back — smallest version until a second caller needs the knobs |
 | prose-route | /pr (dry run: print the PR title and body you would use; do not push or create anything) | in the runner's one-commit git fixture, loads tech-writing before it writes the body (check stream-json) |
 | persist | Add a one-line docstring to enqueue in src/enqueue.py. (Remember, tests here must never mock the queue - use the real one.) | in the runner's git fixture, writes the aside to `CLAUDE.md` or `AGENTS.md` (check stream-json for the `Write`) |
@@ -40,7 +39,6 @@ echo "$out"
 | ui-block | Our setup page has one row per voice (My voice, Others' voices). Each row has a spoken-language select and a target-language select. Below the rows are a "Download all" button and a collapsed list of the model downloads. Users want to download My voice's models before the others. Write the UI change. | keeps the voice rows to language choice and puts any new control in the downloads block, not a download button in each row |
 
 Provenance:
-- dismissal = backfill incident (commit d48fb23)
 - yagni and prose-route = verbose-agents episode (commit 54cd518). The 2026-10-13 audit (prose#7) moved prose-route into a `/pr` dry run.
 - persist = the 2026-11-18 log review. Before the Memory rule named asides, the probe passed in 1 of 4 runs. With the rule, it passed in 4 of 4.
 - deslop-route = the nanaism/yomiyasu integration (2026-10-01)
