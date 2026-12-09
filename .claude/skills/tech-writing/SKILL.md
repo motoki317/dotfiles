@@ -39,23 +39,23 @@ When revising someone else's text, also preserve each sentence's emphasis and it
 
 ## Rewrite
 
-Run the rewrite on every human-facing text (reports, docs, Slite notes, PR/issue bodies, code comments). Skip it only for quick replies read in about 10 seconds.
+Run the rewrite on every human-facing text (Slack posts, reports, docs, Slite notes, PR/issue bodies, code comments). Skip it only for a short acknowledgement such as 「わかった」.
 
-1. Save each draft to its own file. Batch multiple short texts into one run.
-2. Save sources to files. Because the rewriter cannot access Slack or Slite, export any thread, note, ticket, or diff the text relies on. Pass local files by path and public pages by URL. Always pass raw sources rather than a session summary so the rewriter reads with fresh eyes.
-3. Run the script in the background and wait for the completion notice (typically 2–5 minutes). Never poll by process name (`pgrep -f`, `ps | grep`) — the polling command matches itself and loops forever.
+1. Save sources to files. Because the rewriter cannot access Slack or Slite, export any thread, note, ticket, or diff the text relies on. Pass local files by path and public pages by URL. Always pass raw sources rather than a session summary so the rewriter reads with fresh eyes.
+2. Run the script in the background and wait for the completion notice (usually under a minute). Never poll by process name (`pgrep -f`, `ps | grep`) — the polling command matches itself and loops forever.
 
    ```bash
    python3 -I $HOME/.claude/skills/tech-writing/scripts/gemini-rewrite [--kind slack|pr|doc|comment] [--voice "<persona and tone>"] <draft>... [--context <file|folder|url>...]
    ```
 
+   - Pass one draft on stdin as `-` (`--kind slack - --context src.md <<'EOF'`), or each draft as a file. Batch several short texts into one run.
    - `--voice` accepts free text (for example, first person or sentence endings). With `--kind slack`, it defaults to `$GEMINI_REWRITE_SLACK_VOICE`.
    - For code comments, pass source files with `--edit`. The script rewrites comments added or changed in `git diff HEAD` (or all comments if clean, and use `--base <rev>` for committed changes), writes results back, and prints the diff. It aborts with exit status 3 if a target file changed during the run.
    - `--print-prompt` prints the assembled prompt without running a model.
-4. Read the output: each text returns a rewrite (also saved to a printed path), the changes to its content (変えた点: facts corrected from the sources, and content added or cut), and open questions (確認したいこと).
-5. Verify each listed change against the sources and revert any that violate principle 3 (invented facts or hedges turned into assertions).
-6. Resolve open questions from the sources. If the sources do not answer a question, ask the author or keep the draft's wording.
-7. Keep the rewrite's length — clear prose is usually longer than a compressed draft. Exception: code comments follow `CLAUDE.md` (WHY/WHY-NOT in 1–2 lines).
+3. Read the output: each text returns a rewrite (also saved to a printed path), the changes to its content (変えた点: facts corrected from the sources, and content added or cut), and open questions (確認したいこと).
+4. Verify each listed change against the sources and revert any that violate principle 3 (invented facts or hedges turned into assertions).
+5. Resolve open questions from the sources. If the sources do not answer a question, ask the author or keep the draft's wording.
+6. Keep the rewrite's length — clear prose is usually longer than a compressed draft. Exception: code comments follow `CLAUDE.md` (WHY/WHY-NOT in 1–2 lines).
 
 The script runs Gemini via `agy` first and falls back to Claude Opus via `claude -p`, reporting which model ran and why any fallback happened. If both fail, apply the three principles yourself and note in your reply that the rewrite did not run.
 
