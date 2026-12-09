@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Argument parsing of gemini-rewrite. Run it as `python3 -I <this file>`."""
+import os
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,28 @@ class ContextArgs(unittest.TestCase):
         usage = p.stdout.split("\n\n")[0]
         self.assertTrue(usage.startswith("usage:"), usage)
         self.assertLess(usage.index("FILE"), usage.index("--context"), usage)
+
+
+class SlackVoice(unittest.TestCase):
+    ENV = {"GEMINI_REWRITE_SLACK_VOICE": "env voice"}
+
+    def prompt(self, *args, env=ENV):
+        p = subprocess.run([sys.executable, "-I", str(SCRIPT), "--print-prompt", *args, "-"], input="draft\n",
+                           capture_output=True, text=True, env={**os.environ, **env})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout
+
+    def test_slack_takes_the_voice_from_the_environment(self):
+        self.assertIn("env voice", self.prompt("--kind", "slack"))
+
+    def test_voice_option_replaces_the_environment(self):
+        out = self.prompt("--kind", "slack", "--voice", "option voice")
+        self.assertIn("option voice", out)
+        self.assertNotIn("env voice", out)
+
+    def test_other_kinds_ignore_the_environment(self):
+        for args in (("--kind", "pr"), ()):
+            self.assertNotIn("env voice", self.prompt(*args))
 
 
 if __name__ == "__main__":
