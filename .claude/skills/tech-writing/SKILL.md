@@ -52,8 +52,8 @@ Run the rewrite on every human-facing text (reports, docs, Slite notes, PR/issue
    - `--voice` accepts free text (for example, first person or sentence endings). With `--kind slack`, it defaults to `$GEMINI_REWRITE_SLACK_VOICE`.
    - For code comments, pass source files with `--edit`. The script rewrites comments added or changed in `git diff HEAD` (or all comments if clean, and use `--base <rev>` for committed changes), writes results back, and prints the diff. It aborts with exit status 3 if a target file changed during the run.
    - `--print-prompt` prints the assembled prompt without running a model.
-4. Read the output: each text returns a rewrite (also saved to a printed path), changes (変えた点), and open questions (確認したいこと).
-5. Verify every change against the sources and revert any that violate principle 3 (invented facts or hedges turned into assertions).
+4. Read the output: each text returns a rewrite (also saved to a printed path), the changes to its content (変えた点: facts corrected from the sources, and content added or cut), and open questions (確認したいこと).
+5. Verify each listed change against the sources and revert any that violate principle 3 (invented facts or hedges turned into assertions).
 6. Resolve open questions from the sources. If the sources do not answer a question, ask the author or keep the draft's wording.
 7. Keep the rewrite's length — clear prose is usually longer than a compressed draft. Exception: code comments follow `CLAUDE.md` (WHY/WHY-NOT in 1–2 lines).
 
