@@ -55,7 +55,7 @@ Run the rewrite on every human-facing text (Slack posts, reports, docs, Slite no
 3. Read the output: each text returns a rewrite (also saved to a printed path), the changes to its content (変えた点: facts corrected from the sources, and content added or cut), and open questions (確認したいこと).
 4. Verify each listed change against the sources and revert any that violate principle 3 (invented facts or hedges turned into assertions).
 5. Resolve open questions from the sources. If the sources do not answer a question, ask the author or keep the draft's wording.
-6. Keep the rewrite's length — clear prose is usually longer than a compressed draft. Exception: code comments follow `CLAUDE.md` (WHY/WHY-NOT in 1–2 lines).
+6. Keep the rewrite's length — clear prose is usually longer than a compressed draft. Exception: a format with a length cap keeps its cap, such as code comments (`CLAUDE.md`: WHY/WHY-NOT in 1–2 lines) or one-line list items; take only the rewrite's accuracy fixes there.
 
 The script runs Gemini via `agy` first and falls back to Claude Opus via `claude -p`, reporting which model ran and why any fallback happened. If both fail, apply the three principles yourself and note in your reply that the rewrite did not run.
 
