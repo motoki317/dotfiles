@@ -32,7 +32,7 @@ Three advisors sit outside the loop: FreeHand (`/freehand`), Claude (`reviewer` 
 
 ## Implementer loop
 1. **Implement**.
-2. **Verify** — run the repo's checks, then `/quality-review`.
+2. **Verify** — run the repo's checks the way its CI runs them, then `/quality-review`.
 3. Resolve findings — fix them, or skip with evidence in the report.
 4. **Commit** green units (`/commit`). Commit a fix to an earlier commit with `git commit --fixup=<sha>`.
 
