@@ -1,8 +1,8 @@
 { config, lib, ... }:
 let
   skills = ../../../.claude/skills;
-  # The advisor skills stay with the Claude Code orchestrator, so that FreeHand and agy do not call themselves.
-  claudeOnly = [ "freehand" "gemini" ];
+  # Gemini's quota is small, so only the Claude Code orchestrator calls it. FreeHand gets the freehand skill so that it can orchestrate other FreeHand runs.
+  claudeOnly = [ "gemini" ];
   shared = lib.filterAttrs
     (name: type: type == "directory" && !lib.elem name claudeOnly
       && builtins.pathExists (skills + "/${name}/SKILL.md"))
