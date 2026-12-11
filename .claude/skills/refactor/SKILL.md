@@ -59,4 +59,4 @@ Run `/quality-review` on the whole diff of every PR, and add these lines to the 
 - The PR body reports the Implementer's numbers before and after, plus coverage where the toolchain prints it. Treat these numbers as readouts: do not gate on them, set targets for them, or rank by them.
 - A PR that changes behavior or touches an area without a pin gets an Advise review (`/freehand` or `/gemini`) from a model family other than the Implementer's.
 
-After each merge, check out the merged base branch and run the pin and the tests that CI skips.
+Merge the PRs one at a time. Before each merge, update the PR to the current base and wait for its CI: PRs that passed CI alone can break the base together. After each merge, check out the merged base branch and run the pin and the tests that CI skips. When the last PR merges, remove the run's worktrees.
