@@ -13,6 +13,8 @@ FreeHand has no sandbox — run it in a repo or worktree, never in `~`. Trust ea
 
 Run in the background with `timeout: 7200000` and wait for completion. Stdout is the final report.
 
+Inside FreeHand, which has no subagents, run it in the foreground with `timeout_s: 7200`. Use it there only to dispatch Implementer tasks, because a FreeHand advisor shares your model family.
+
 ```bash
 cd <dir> && freehand -p - < brief.md 2> <scratchpad>/freehand.log      # new session
 cd <dir> && freehand -c -p - < next.md 2> <scratchpad>/freehand.log    # continue the folder's last session

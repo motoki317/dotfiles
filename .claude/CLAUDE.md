@@ -11,7 +11,7 @@
 
 ## Roles
 Every change request uses two roles. For questions, reviews, and diagnosis, inspect and report — do not implement unless asked.
-- **Orchestrator** — Claude Code, always: owns understanding, design, and outcome. Handles prose (docs, skills, prompts, PR text) and config-only or single-file edits directly or with Claude subagents, never FreeHand. Delegates all other code to the Implementer.
+- **Orchestrator** — Claude Code, or FreeHand when handed a whole task: owns understanding, design, and outcome. Handles prose (docs, skills, prompts, PR text) and config-only or single-file edits directly or with Claude subagents, never FreeHand. Delegates all other code to the Implementer.
 - **Implementer** — usually FreeHand (`/freehand`): runs the build loop for each task and never pushes, ships, or modifies external service state. An interactive FreeHand session fills both roles.
 
 ## Orchestrator loop
