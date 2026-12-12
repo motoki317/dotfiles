@@ -103,8 +103,8 @@ let
   # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
   # install: the freehand skill runs FreeHand's own folder-trust code with it.
   freehandEnv = pkgs.python3.withPackages (_: [ (pkgs.callPackage ./freehand.nix { }) ]);
-  # FreeHand on the Qwen4 server that ~/projects/local-llm/bin/qwen4-server runs on the WSL host.
-  # QWEN4_HOST picks the server; the key is that server's ~/.config/qwen4-server/api-key, copied here.
+  # FreeHand on the Qwen4 server that ~/projects/local-llm-mac/bin/qwen4-server runs on the Mac.
+  # QWEN4_HOST picks the server (default this host); the key is that server's ~/.config/qwen4-server/api-key.
   freehandLocal = pkgs.writeShellApplication {
     name = "freehand-local";
     text = ''

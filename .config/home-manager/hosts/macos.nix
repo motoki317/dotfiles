@@ -15,8 +15,6 @@
     # ".docker/cli-plugins/docker-buildx".source = "${pkgs.docker-buildx}/bin/docker-buildx";
     # ".docker/cli-plugins/docker-compose".source = "${pkgs.docker-compose}/bin/docker-compose";
   };
-  # freehand-local's server: qwen4-server on the WSL workstation. Change it per call with QWEN4_HOST=...
-  home.sessionVariables.QWEN4_HOST = "moto-ws.local";
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 
