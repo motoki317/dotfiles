@@ -34,7 +34,7 @@ Count a cut only if a reader needs to know less across the whole target, not if 
 
 Before editing the target, run the simplest applicable checks: try a known good and bad input or reconcile a total. Inspect the full output. Investigate failures first.
 
-Report the intent, ranked decisions, gaps between expected and observed outcomes, alternatives, recommendation, and proposed cuts. Cite the source or command for checked claims. Mark inferences and missing evidence. Report current size and estimated size after cuts. Number unresolved user decisions in one batch, and end with one line that asks whether to proceed on your judgment for all of them. Continue independent read-only checks while waiting.
+Report the intent, ranked decisions, gaps between expected and observed outcomes, alternatives, recommendation, and proposed cuts. Cite the source or command for checked claims. Mark inferences and missing evidence. Report current size and estimated size after cuts. Number unresolved user decisions in one batch, and end with one line that asks whether to proceed on your judgment for all of them. A yes also approves the plan that follows. Continue independent read-only checks while waiting.
 
 For analysis only, stop here. For whole-repo maintenance that must preserve behavior, continue with `/refactor`. For other tasks outside redesign or simplification, return the findings to the normal Plan step without repeating `/rethink`.
 
