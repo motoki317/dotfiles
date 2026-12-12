@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Plan and run a maintenance pass over a whole repo, one kind of change per PR. Use when asked to refactor, clean up, or maintain a whole repo, not for a refactor inside another task.
+description: Preserve behavior during whole-repo maintenance and fix bugs separately. Use when asked to refactor or maintain a whole repo, not for a refactor inside another task.
 argument-hint: "[repo]"
 ---
 
@@ -14,18 +14,18 @@ argument-hint: "[repo]"
    - KEEP: report the count only.
 
    Instruct each reviewer to state in one sentence what its area must do, mark each part not needed for that sentence to hold, and list the bugs it encounters.
-3. **Plan.** Write one plan per repo with `/define`, and name the Implementer in it. Schedule one PR for each kind below that the repo needs, in the order listed under `# Kinds`. Put each question for the owner, such as a check on real data, in the plan so the owner answers it at plan approval.
+
+   Except for bug fixes, schedule only changes that preserve the result for every input and stored record, including those from older deployments. If you cannot show this, list the change as a `/rethink` candidate instead.
+3. **Plan.** Write one plan per repo with `/define`, and name the Implementer in it. Schedule one PR for each kind below that the repo needs, in the order listed under `# Kinds`. Put decisions that require the owner in the plan for approval.
 
 # Kinds
 
 1. **Dependency updates.**
-2. **Subtraction.** Apply each survey label and mark that removes code, then delete what the cuts leave with no caller at all (helpers, fixtures, hooks). List in the plan each keeper that lives in a different package from the test it replaces, and confirm at Accept that each one still exists.
+2. **Subtraction.** Apply each scheduled survey label and mark that removes code, then delete what the cuts leave with no caller at all (helpers, fixtures, hooks). List in the plan each keeper that lives in a different package from the test it replaces, and confirm at Accept that each one still exists.
    - When you delete code that only tests call, make those tests check the same result another way, such as by reading the stored rows, and keep each of their assertions.
-   - When a cut reaches past the repo (such as an endpoint, a flag, or stored data), back the cut with a CI test of the change, such as opening a database in the old shape. Leave to the owner only the check on real traffic or data, and do not hold the cut for it or for the owner's answer. A function that reads stored data is code, not data: delete it on the evidence that no code calls it.
-   - A cut changes behavior when it removes a guard, a fallback, a case, or a stored field: name the input or data that now gets a different result, or show that none exists. Name each behavior change in the plan, including what an older deployment or its data now gets. List each behavior change and each check that the PR did not run under `## Known limits` in the PR, and put nothing else there.
-3. **Architecture.** Name the target shape: the module layout, types, and call graph that you choose if you write this code from scratch today. Turn each gap between that shape and the existing code into a `/define` task. Consult the advisors on the shape before plan approval.
-4. **Bug fixes.** Open one PR per bug, including the test that `~/.claude/CLAUDE.md` (Code) requires for a bug fix. When you encounter a bug during another kind, open a separate PR for it instead of fixing it in that PR.
-5. **Docs and comments.**
+   - A function that reads stored data is code, not data: delete it on the evidence that no code calls it.
+3. **Bug fixes.** Open one PR per bug, including the test that `~/.claude/CLAUDE.md` (Code) requires for a bug fix. When you encounter a bug during another kind, open a separate PR for it instead of fixing it in that PR.
+4. **Docs and comments.**
    - Docs: write with `/tech-writing`. Give each topic one home and link to it from elsewhere. Keep every code block, command, and config key byte-identical to the base unless the plan names its correction. Resolve every link and anchor. Follow the quick start as a new user, and state in the PR where the run stopped and what you did not check.
    - Comments: split every tracked file that holds code comments, including SQL, build files, and CI workflows, among `reviewer` subagents as in the survey. Comments that users read as documentation, such as those in an example config, belong to Docs. Instruct each reviewer to return one verdict for every comment group, chosen by the first step that applies:
      1. Delete narration, history, duplicates, and text that a name already says.
@@ -39,10 +39,11 @@ argument-hint: "[repo]"
 
 # Implementer brief
 
-Start the Implementer's brief with the Work opening of `/freehand`, name its worktree, and add:
+For direct edits, apply these checks yourself. Otherwise, start the Implementer's brief with the Work opening of `/freehand`, name its worktree, and add:
 
     Never push, open a PR, or change an external service.
-    Pin: {command}. Run it before your first edit and after your last. If the result differs and the task names no behavior change, stop and report.
+    For a cut that reaches beyond the repo, add a CI test of the affected contract, such as opening an old database. Leave only checks on real traffic or data to the owner. Do not wait for those checks.
+    Pin: {command or uncovered area}. Run each available pin before your first edit and after your last. Stop and report any difference outside the task's approved behavior changes.
     Treat each survey label as a claim to check. Delete a test only after you open the keeper that the survey names and confirm that it catches the same bug. Delete code only after you confirm the evidence that the survey gives for it.
     Keep what the never-simplify-away rule in ~/.claude/CLAUDE.md (Code) protects and every regression test of a fixed bug, even when another test also catches that bug. Shrink a test of protected code or of a fixed bug only if the test still fails when you remove that code or revert the fix.
     Do not fix a bug that is not part of your task.
@@ -50,13 +51,14 @@ Start the Implementer's brief with the Work opening of `/freehand`, name its wor
 
 # Accept
 
-Run `/quality-review` on the whole diff of every PR, and add these lines to the Intent of each reviewer: "Name each deleted test, assertion, guard, and comment to restore: a test, assertion, or guard that Simplicity in the rubric says to keep, or a comment that these steps keep: {steps 2 to 4 of Comments above}. Check the PR body's claim of what a reader no longer has to know against the diff." If you cannot spawn reviewers, run this review as an Advise brief on `/gemini` or `/freehand` instead of reviewing it yourself. Each PR must pass these gates:
+Run `/quality-review` on the whole diff of every PR, and add these lines to the Intent of each reviewer: "Name each deleted test, assertion, guard, and comment to restore: a test, assertion, or guard that Simplicity in the rubric says to keep, or a comment that these steps keep: {steps 2 to 4 of Comments above}. For subtraction and redesign, check the PR body's claim of what a reader no longer has to know against the diff." If you cannot spawn reviewers, run this review as an Advise brief on `/freehand` (or `/gemini` on user request) instead of reviewing it yourself. Each PR must pass these gates:
 
-- The pin gives the same result on base and head, or `## Known limits` names each difference. If the repo has no CI, the PR body states the local run.
+- For maintenance, require identical base and head results for each available pin. For bug fixes, allow only the fixed bug to differ. For `/rethink` redesigns, allow only differences that follow from approved behavior changes.
+- Under `## Known limits`, list every behavior change (affected inputs, old and new results, and effects on older deployments or their data), every pin difference, and every skipped check. Put nothing else there. If the repo has no CI, state the local run elsewhere in the PR body.
 - Nothing that the never-simplify-away rule protects is gone.
 - Every changed statement in the docs matches the code.
-- The PR body (`/pr`) states what a reader no longer has to know. If you cannot state it, revert the change.
+- For subtraction and redesign, state in the PR body (`/pr`) what a reader no longer has to know. If you cannot state it, revert the change.
 - The PR body reports the Implementer's numbers before and after, plus coverage where the toolchain prints it. Treat these numbers as readouts: do not gate on them, set targets for them, or rank by them.
-- A PR that changes behavior or touches an area without a pin gets an Advise review (`/freehand` or `/gemini`) from a model family other than the Implementer's.
+- For any behavior change, redesign, or area without a pin, get an Advise review from a model family other than the Implementer's.
 
-Merge the PRs one at a time. Before each merge, update the PR to the current base and wait for its CI: PRs that passed CI alone can break the base together. After each merge, check out the merged base branch and run the pin and the tests that CI skips. When the last PR merges, remove the run's worktrees.
+Once authorized to merge, merge the PRs one at a time. Before each merge, update the PR to the current base and wait for its CI: PRs that passed CI alone can break the base together. After each merge, check out the merged base branch and run the available pins and the tests that CI skips. When the last PR merges, remove the run's worktrees.

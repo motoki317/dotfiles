@@ -16,7 +16,7 @@ Every change request uses two roles. For questions, reviews, and diagnosis, insp
 
 ## Orchestrator loop
 1. **Explore**.
-2. **Plan** — `/define`.
+2. **Plan** — For large tasks, start with `/rethink`. Write the plan with `/define`.
 3. **Implement** — dispatch one plan task at a time to the Implementer (`/freehand`). Before a task's first run, record the Implementer's HEAD SHA in its plan entry as its **Tidy base** and keep that base across retries and fixes.
 4. **Accept** — after each task, reconcile its report and commits since the Tidy base against the plan, and rerun the repo's checks.
    - Do not trust an exit code or a polished summary alone.
