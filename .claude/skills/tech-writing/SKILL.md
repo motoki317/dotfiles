@@ -57,6 +57,6 @@ Run the rewrite on every human-facing text (Slack posts, reports, docs, Slite no
 5. Resolve open questions from the sources. If the sources do not answer a question, ask the author or keep the draft's wording.
 6. Keep the rewrite's length — clear prose is usually longer than a compressed draft. Exception: a format with a length cap keeps its cap, such as code comments (`CLAUDE.md`: WHY/WHY-NOT in 1–2 lines) or one-line list items; take only the rewrite's accuracy fixes there.
 
-The script runs Gemini via `agy` first and falls back to Claude Opus via `claude -p`, reporting which model ran and why any fallback happened. If both fail, apply the three principles yourself and note in your reply that the rewrite did not run.
+The script runs Gemini via `agy` first and falls back to FreeHand (gpt-6.3-astra) via `freehand -p`, reporting which model ran and why any fallback happened. If both fail, apply the three principles yourself and note in your reply that the rewrite did not run.
 
 When reviewing or revising another writer's text, run the rewrite and report the revised text, the verified changes, and the open questions — no praise and no summary.

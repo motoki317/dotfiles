@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Argument parsing of gemini-rewrite. Run it as `python3 -I <this file>`."""
+"""CLI tests for gemini-rewrite. Run it as `python3 -I <this file>`."""
 import os
 import subprocess
 import sys
@@ -82,6 +82,96 @@ class SlackVoice(unittest.TestCase):
     def test_other_kinds_ignore_the_environment(self):
         for args in (("--kind", "pr"), ()):
             self.assertNotIn("env voice", self.prompt(*args))
+
+
+class Engines(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.agy = self.root / "agy"
+        self.freehand = self.root / "freehand"
+        self.fake(self.agy, "exit 7")
+        self.fake(self.freehand, "echo '<<<REWRITE>>>'; echo revised")
+
+    def fake(self, path, body):
+        path.write_text(f"#!/bin/sh\nset -eu\n{body}\n")
+        path.chmod(0o700)
+
+    def rewrite(self, *args):
+        env = {**os.environ, "TMPDIR": str(self.root), "GEMINI_REWRITE_AGY": str(self.agy),
+               "GEMINI_REWRITE_FREEHAND": str(self.freehand)}
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), *args], input="original draft\n",
+                              text=True, capture_output=True, env=env)
+
+    def test_auto_falls_back_with_prompt_on_stdin(self):
+        self.fake(self.freehand, '''
+            test "$*" = '-p - --model gpt-6.3-astra'
+            cmp - ../prompt.md
+            grep -q 'original draft' ../prompt.md
+            echo diagnostic >&2
+            echo '<<<REWRITE>>>'
+            echo revised
+        ''')
+        p = self.rewrite("-")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("agy exited with status 7", p.stderr)
+        self.assertIn("falling back to FreeHand", p.stderr)
+        self.assertIn("result by FreeHand (gpt-6.3-astra, through freehand -p)", p.stderr)
+        tmp = next(self.root.glob("gemini-rewrite-*"))
+        self.assertEqual((tmp / "rewrite.md").read_text(), "revised\n")
+        self.assertEqual((tmp / "freehand.stderr").read_text(), "diagnostic\n")
+
+    def test_auto_keeps_successful_gemini_result(self):
+        self.fake(self.agy, '''echo '{"event":"result","result":{"status":"SUCCESS","response":"first"}}' ''')
+        p = self.rewrite("-")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout.strip(), "first")
+
+    def test_gemini_only_does_not_fall_back(self):
+        p = self.rewrite("--engine", "gemini", "-")
+        self.assertEqual(p.returncode, 1)
+        self.assertNotIn("falling back", p.stderr)
+
+    def test_freehand_cannot_start_a_nested_rewrite(self):
+        self.fake(self.freehand, f'exec "{sys.executable}" -I "{SCRIPT}" --engine gemini -')
+        p = self.rewrite("--engine", "freehand", "-")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("refusing to run a nested rewrite", p.stderr)
+        self.assertNotIn("gemini failed", p.stderr)
+
+    def test_claude_is_not_an_engine(self):
+        p = self.rewrite("--engine", "claude", "-")
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("invalid choice", p.stderr)
+
+    def test_freehand_failure_discards_partial_output(self):
+        self.fake(self.freehand, "echo partial; echo unavailable >&2; exit 9")
+        p = self.rewrite("--engine", "freehand", "-")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("freehand exited with status 9: unavailable", p.stderr)
+        self.assertEqual(p.stdout, "")
+
+    def test_freehand_rejects_empty_output(self):
+        self.fake(self.freehand, "echo ' '")
+        p = self.rewrite("--engine", "freehand", "-")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("freehand returned no text", p.stderr)
+
+    def test_freehand_edits_a_copy_or_warns_if_unchanged(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        file = self.root / "source.py"
+        file.write_text("# original\n")
+        base = subprocess.check_output(["git", "write-tree"], cwd=self.root, text=True).strip()
+        args = ("--engine", "freehand", "--edit", "--base", base, str(file))
+        p = self.rewrite(*args)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("changed none of the files", p.stderr)
+        self.fake(self.freehand, "echo '# revised' > ../edit/1/source.py; echo done")
+        p = self.rewrite(*args)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("-# original\n+# revised", p.stdout)
+        self.assertEqual(file.read_text(), "# revised\n")
 
 
 if __name__ == "__main__":
