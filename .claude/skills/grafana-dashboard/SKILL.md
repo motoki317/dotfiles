@@ -59,7 +59,7 @@ Load `/dataviz` first. It owns chart form, palettes, and mark specs. This skill 
 
 - Set `min: 0` whenever the quantity can reach 0: counts, durations, sums, rates, delays, sizes.
 - Set both `min` and `max` when both are known: 0–100 for `percent`, 0–1 for `percentunit`, 0–100 for a score.
-- When a value never comes near 0 (a body temperature, a comfort index), set `min` and `max` to the range where the guideline bands live. Do not leave the axis on auto, and say why in the description.
+- Start the axis at 0 whenever 0 is a meaningful physical value (weight, body fat, heart rate, a percentage), even when the data sits far from 0: a cut baseline makes small changes look large. Use a non-zero range only for interval scales whose 0 is arbitrary (°C, a comfort index), set it to where the guideline bands live, and say why in the description.
 - Use `axisSoftMin` / `axisSoftMax` to guarantee a range that data may exceed. Use hard `min` / `max` to clip.
 - For outliers that flatten the normal range, measure them first. Then pick one:
   - Hard `max` (clips): when the outliers are a known one-off, like a backfill. Say so in the description; the tooltip still shows the real value.
