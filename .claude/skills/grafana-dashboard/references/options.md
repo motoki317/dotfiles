@@ -31,7 +31,7 @@ Exact JSON values for the options the skill names. Checked against the Grafana 1
 
 ## Stat (`options`)
 
-- `colorMode`: `none`, `value`, `background`, `background_solid`.
+- `colorMode`: `none`, `value`, `background`, `background_solid`. With `none`, the value is plain text and the sparkline still takes the field color, so a gray `fixed` color keeps the value readable over it.
 - `graphMode`: `none`, `area`. The sparkline needs a time column and hides itself when the panel is too small.
 - `textMode`: `auto`, `value`, `value_and_name`, `name`, `none`. `wideLayout` applies to `value_and_name`.
 - `justifyMode`: `auto`, `center`. `orientation`: `auto`, `horizontal`, `vertical`.
@@ -46,6 +46,10 @@ Exact JSON values for the options the skill names. Checked against the Grafana 1
 ## Bar gauge (`options`)
 
 `displayMode`: `basic`, `gradient`, `lcd`. `valueMode`: `color`, `text`, `hidden`. `namePlacement`: `auto`, `top`, `left`, `hidden`. `showUnfilled` (default true). `sizing`, `minVizWidth`, `minVizHeight`, `maxVizHeight`, `orientation`.
+
+## Bar chart (`options`)
+
+`xField` (a time column works), `orientation`, `showValue: auto | never | always`, `barWidth`, `groupWidth`, `stacking`, `xTickLabelSpacing`. With `color.mode: thresholds` each bar takes its value's color; `custom.thresholdsStyle` draws the boundaries.
 
 ## Dashboard and layout
 
