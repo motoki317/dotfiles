@@ -14,7 +14,7 @@ import (
 const history = ".claude/META.md"
 
 var rules = []string{".claude/CLAUDE.md", ".claude/probes.md", history, ".claude/agents", ".claude/refs", ".claude/skills", ".agents/skills"}
-var allow = map[string]bool{"~/.claude/rules": true}
+var allow = map[string]bool{"~/.claude/rules": true, "/dataviz": true}
 var retired = regexp.MustCompile(`(?i)codex-run|codex-work|codex-advise|freehand-run|freehand-work|freehand-advise|cold-read`)
 var homePath = regexp.MustCompile("(?:(~|\\$HOME|\\$\\{HOME\\})|(?:^|[\\s`(=])[\"']?)/\\.claude((?:/[\\w.-]+)*)")
 var skill = regexp.MustCompile("(?:^|[\\s`])/([a-z][a-z0-9-]*)")
