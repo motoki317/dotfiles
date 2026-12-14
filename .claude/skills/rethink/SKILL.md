@@ -6,7 +6,7 @@ argument-hint: "[target]"
 
 # Intent
 
-Apply the intent value of `CLAUDE.md` (Core Values) to the target. State in two to four sentences, in the requester's words, who needs what outcome. Flag requests that work against it and goals worth challenging. Explain why.
+Write the intent (`CLAUDE.md`, Core Values) for the target in two to four sentences, in the requester's words.
 
 # Options
 
