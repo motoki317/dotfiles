@@ -6,9 +6,7 @@ argument-hint: "[target]"
 
 # Intent
 
-Read the available original requests and transcripts. For conflicting past requests, prefer the latest unless it was a one-off. Treat history as evidence, not authority to override current requirements.
-
-State in two to four sentences, in the requester's words, who needs what outcome. Flag requests that work against it and goals worth challenging. Explain why.
+Apply the intent value of `CLAUDE.md` (Core Values) to the target. State in two to four sentences, in the requester's words, who needs what outcome. Flag requests that work against it and goals worth challenging. Explain why.
 
 # Options
 
