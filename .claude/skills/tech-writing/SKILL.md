@@ -16,7 +16,7 @@ Read the reference matching the language and format:
 
 ## 1. Choose what to say, then say it in full
 
-Identify the reader, their reading time budget (set by the task or medium), and what they need to understand or do afterward. Keep a point only if the reader would understand or act differently without it. The owner's edits cut half or more of agent-written prose, mostly how the writer got the result, reasons that change nothing the reader does, steps the reader takes anyway, and restatements. Fold points that share one principle into that principle, worded so that the reader still acts about the same. Explain each remaining point in full, as if speaking aloud to a colleague (who or what does what, when, and under what condition). Rewording and dropping words save length by losing the detail the reader acts on.
+Identify the reader, their reading time budget (set by the task or medium), and what they need to understand or do afterward. Keep a point only if the reader would understand or act differently without it. Agent-written prose can often say the same in about a third of its length. Cut mostly how the writer got the result, reasons that change nothing the reader does, steps the reader takes anyway, and restatements. Fold points that share one principle into that principle, worded so that the reader still acts about the same. Explain each remaining point in full, as if speaking aloud to a colleague (who or what does what, when, and under what condition). Rewording and dropping words save length by losing the detail the reader acts on.
 
 State what is true and what to do. Keep a contrast ("not X") only where the reader is likely to assume X: "This is not a breaking change. Existing configs keep working." → "Existing configs keep working."
 
