@@ -63,6 +63,9 @@ in
 
   home.packages = [ ghAccountSwitch ];
 
+  # People read the screenshots that agents take, and dark-theme ones are hard to read.
+  home.file.".agent-browser/config.json".text = builtins.toJSON { colorScheme = "light"; };
+
   programs.bash = {
     enable = true;
     # Load for both non-interactive and login shells
