@@ -42,4 +42,4 @@ If `git status --porcelain` or `git diff <orig>` is non-empty, run `git reset --
 Run `git rebase origin/<target>`. On a conflict, resolve it preserving both sides' intent — if that is impossible, run `git rebase --abort`, then stop and report. Then run the repo's checks. If they fail, leave the rebased branch intact and stop and report.
 
 ### 7. Push
-If `gh pr view --json state --jq .state` prints `OPEN`, run `git push --force-with-lease`.
+If `git log origin/<target>..HEAD` is empty, stop and report: GitHub closes a PR whose head is already on its base. Otherwise, if `gh pr view --json state --jq .state` prints `OPEN`, run `git push --force-with-lease`.

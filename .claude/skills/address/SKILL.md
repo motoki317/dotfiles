@@ -7,11 +7,11 @@ Target: the PR in the argument, or `gh pr view --json number`. Repeat steps 1–
 
 ## 1. Wait
 
-Check the PR's head SHA, draft state, base branch, and merge state: `gh pr view <pr> --json headRefOid,isDraft,baseRefName,mergeable`. If `mergeable` is `CONFLICTING`, run `/rebase-clean` first. Next, list your other open PRs: `gh pr list --author @me --json number,headRefName,mergeable`. For each `CONFLICTING` PR opened by this work, run `/rebase-clean` on its branch. Report any you cannot attribute. If new commits were pushed after the PR opened, comment `@codex review`.
+Check the PR's head SHA, draft state, base branch, and merge state: `gh pr view <pr> --json headRefOid,isDraft,baseRefName,mergeable`. If `mergeable` is `CONFLICTING`, run `/rebase-clean` first. `UNKNOWN` lasts a while after the base moves: query again before you act on it. Next, list your other open PRs: `gh pr list --author @me --json number,headRefName,mergeable`. For each `CONFLICTING` PR opened by this work, run `/rebase-clean` on its branch. Report any you cannot attribute. If new commits were pushed after the PR opened, comment `@codex review`.
 
 Run in the background:
 
-- CI: `gh pr checks <pr> --watch --fail-fast --interval 30`
+- CI: `gh pr checks <pr> --watch --fail-fast --interval 30`. After a force-push it can report no checks even once runs finish: read `gh api repos/{owner}/{repo}/commits/<sha>/check-runs` instead.
 - Reviews:
   ```bash
   sig() { for ep in issues/<pr>/comments pulls/<pr>/comments pulls/<pr>/reviews; do gh api "repos/{owner}/{repo}/$ep" --paginate --jq '.[] | "\(.id) \(.updated_at // .submitted_at)"'; done | sort; }
