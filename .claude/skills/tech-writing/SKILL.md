@@ -1,11 +1,11 @@
 ---
 name: tech-writing
-description: Writing principles and a Gemini rewrite pass for human-facing text in any language. Load before you write or revise a report, a doc or Slite note, a PR or issue body, or a code comment. Also load it for any request to make text read less machine-written. 日本語の技術文書、報告、記事の執筆と推敲、「AIっぽさを消して」「読みやすくして」という依頼にも使用する。
+description: Writing principles and a Gemini rewrite pass for human-facing text in any language. Load before you write or revise a report, a doc or Slite note, a PR or issue body, or a code comment, and before you write or shorten text an agent reads (a prompt, rule, skill, or memory file). Also load it for any request to make text read less machine-written. 日本語の技術文書、報告、記事の執筆と推敲、「AIっぽさを消して」「読みやすくして」という依頼にも使用する。
 ---
 
 # Technical writing
 
-Follow the three principles below when drafting. Then run the rewrite script so a model without your session context polishes the draft, and check its output against the sources.
+Draft by the three principles below, then run the Rewrite.
 
 Read the reference matching the language and format:
 
@@ -16,7 +16,9 @@ Read the reference matching the language and format:
 
 ## 1. Choose what to say, then say it in full
 
-Identify the reader, their reading time budget (set by the task or medium), and what they need to understand or do afterward. Cut everything else — including how you arrived at the result. Do not compress the remaining points into vague labels: explain each one as if speaking aloud to a colleague (who or what does what, when, and under what condition).
+Identify the reader, their reading time budget (set by the task or medium), and what they need to understand or do afterward. Keep a point only if the reader would understand or act differently without it. The owner's edits cut half or more of agent-written prose, mostly how the writer got the result, reasons that change nothing the reader does, steps the reader takes anyway, and restatements. Fold points that share one principle into that principle, worded so that the reader still acts about the same. Explain each remaining point in full, as if speaking aloud to a colleague (who or what does what, when, and under what condition). Rewording and dropping words save length by losing the detail the reader acts on.
+
+State what is true and what to do. Keep a contrast ("not X") only where the reader is likely to assume X: "This is not a breaking change. Existing configs keep working." → "Existing configs keep working."
 
 | Shortened to a label | Written in full |
 |---|---|
@@ -26,22 +28,22 @@ Identify the reader, their reading time budget (set by the task or medium), and 
 
 ## 2. Use the reader's words
 
-Use the names already in the code, UI, or the reader's vocabulary, and stick to one name per concept. Link each PR, issue, or ticket by its URL, never by a bare number.
+Use the names already in the code, UI, or the reader's vocabulary, and stick to one name per concept. Link each PR, issue, or ticket by its URL.
 
 ## 3. Preserve source meaning
 
-The source is the notes, data, code, or text you are working from. Do not invent causes, numbers, actors, or guarantees absent from the source. Keep hedges as hedges and assertions as assertions. Keep code, identifiers, commands, paths, quoted errors, and names exact.
+The source is the notes, data, code, or text you are working from. Take every cause, number, actor, and guarantee from the source. Keep hedges as hedges and assertions as assertions. Keep code, identifiers, commands, paths, quotes, and names exact.
 
 - Source: 「原因はキャッシュの期限切れだと思われます」 → 「原因はキャッシュの期限切れと考えられます」, not 「原因はキャッシュの期限切れです」.
 - Source: "no timeouts in a one-hour load test on staging" → "A one-hour load test on staging had no timeouts", not "This fixes the timeouts."
 
-When revising someone else's text, also preserve each sentence's emphasis and its distinction between completed changes, current behavior, and future plans. If the source omits the event behind a vague label, keep the label and ask the author. (These extra revision constraints do not apply to your own earlier draft.)
+When revising someone else's text, also preserve each sentence's emphasis and its distinction between completed changes, current behavior, and future plans. If the source omits the event behind a vague label, keep the label and ask the author.
 
 ## Rewrite
 
 Run the rewrite on every human-facing text (Slack posts, reports, docs, Slite notes, PR/issue bodies, code comments). Skip it only for a short acknowledgement such as 「わかった」.
 
-1. Save sources to files. Because the rewriter cannot access Slack or Slite, export any thread, note, ticket, or diff the text relies on. Pass local files by path and public pages by URL. Always pass raw sources rather than a session summary so the rewriter reads with fresh eyes.
+1. Save sources to files. Because the rewriter cannot access Slack or Slite, export any thread, note, ticket, or diff the text relies on. Pass local files by path and public pages by URL. Pass raw sources, not a session summary.
 2. Run the script in the background and wait for the completion notice (usually under a minute). Never poll by process name (`pgrep -f`, `ps | grep`) — the polling command matches itself and loops forever.
 
    ```bash
@@ -57,6 +59,6 @@ Run the rewrite on every human-facing text (Slack posts, reports, docs, Slite no
 5. Resolve open questions from the sources. If the sources do not answer a question, ask the author or keep the draft's wording.
 6. Keep the rewrite's length — clear prose is usually longer than a compressed draft. Exception: a format with a length cap keeps its cap, such as code comments (`CLAUDE.md`: WHY/WHY-NOT in 1–2 lines) or one-line list items; take only the rewrite's accuracy fixes there.
 
-The script runs Gemini via `agy` first and falls back to FreeHand (gpt-6.3-astra) via `freehand -p`, reporting which model ran and why any fallback happened. If both fail, apply the three principles yourself and note in your reply that the rewrite did not run.
+If the script reports that no model ran, apply the three principles yourself and note in your reply that the rewrite did not run.
 
-When reviewing or revising another writer's text, run the rewrite and report the revised text, the verified changes, and the open questions — no praise and no summary.
+When reviewing or revising another writer's text, run the rewrite and report only the revised text, the verified changes, and the open questions.
