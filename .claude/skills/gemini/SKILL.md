@@ -1,6 +1,6 @@
 ---
 name: gemini
-description: Run Gemini 4 Neon High through agy, headless, as a read-only cross-model advisor. Use only when the user explicitly asks for Gemini or Neon.
+description: Run Gemini 4 Neon High through agy, headless, as a read-only cross-model advisor. Use only when the user explicitly asks for Gemini or Neon, or a skill such as tech-writing calls for it.
 ---
 
 # Gemini

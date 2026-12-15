@@ -62,3 +62,5 @@ Run the rewrite on every human-facing text (Slack posts, reports, docs, Slite no
 If the script reports that no model ran, apply the three principles yourself and note in your reply that the rewrite did not run.
 
 When reviewing or revising another writer's text, run the rewrite and report only the revised text, the verified changes, and the open questions.
+
+When you shorten or restructure text an agent reads, a model from another family finds cuts and folds that its writer misses. Ask Gemini (`/gemini`) which points to cut or fold and why, then run the rewrite with `--kind doc` on the result.
