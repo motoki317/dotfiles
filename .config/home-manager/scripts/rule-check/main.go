@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path"
-	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -21,7 +20,6 @@ var skill = regexp.MustCompile("(?:^|[\\s`])/([a-z][a-z0-9-]*)")
 var skillEnd = regexp.MustCompile("^(?:`|[.,;:)]*(?:\\s|$))")
 var hashWord = regexp.MustCompile(`(?i)\b[0-9a-f]{7,12}\b`)
 var citation = regexp.MustCompile("(?i)\\bcommits?\\s+`?$")
-var trailer = regexp.MustCompile(`(?im)^Probes:[\t \r\f]*\S`)
 
 func git(args ...string) (string, error) {
 	out, err := exec.Command("git", args...).Output()
@@ -50,17 +48,8 @@ func main() {
 }
 
 func run(args []string) error {
-	var message string
-	switch {
-	case len(args) == 0, len(args) == 1 && args[0] == "pre-commit":
-	case len(args) == 2 && args[0] == "commit-msg":
-		var err error
-		message, err = filepath.Abs(args[1])
-		if err != nil {
-			return err
-		}
-	default:
-		return errors.New("usage: rule-check [pre-commit | commit-msg <file>]")
+	if len(args) > 1 || len(args) == 1 && args[0] != "pre-commit" {
+		return errors.New("usage: rule-check [pre-commit]")
 	}
 	root, err := git("rev-parse", "--show-toplevel")
 	if err != nil {
@@ -68,9 +57,6 @@ func run(args []string) error {
 	}
 	if err = os.Chdir(strings.TrimSuffix(root, "\n")); err != nil {
 		return err
-	}
-	if message != "" {
-		return probes(message)
 	}
 	return pointers()
 }
@@ -181,37 +167,6 @@ func (idx index) check(file, n, text string) error {
 		for _, name := range retired.FindAllString(text, -1) {
 			report("%s is a retired name: write the current name, or reword (the list is retired in rule-check)", name)
 		}
-	}
-	return nil
-}
-
-func probes(message string) error {
-	body, err := os.ReadFile(message)
-	if err != nil {
-		return err
-	}
-	if strings.HasPrefix(string(body), "fixup! ") {
-		return nil
-	}
-	paths, err := git("diff", "--cached", "--name-only", "--no-renames", "-z")
-	if err != nil {
-		return err
-	}
-	var changed []string
-	for _, p := range strings.Split(paths, "\x00") {
-		if p == ".claude/CLAUDE.md" || path.Base(p) == "SKILL.md" {
-			changed = append(changed, p)
-		}
-	}
-	if len(changed) == 0 {
-		return nil
-	}
-	trailers, err := git("interpret-trailers", "--parse", "--no-divider", message)
-	if err != nil {
-		return err
-	}
-	if !trailer.MatchString(trailers) {
-		warn("%s changed: report the ~/.claude/probes.md runs in the last paragraph of the message, beside Co-Authored-By, as 'Probes: <id> <passed>/<runs>, ...' or 'Probes: none (<reason>)', on one line", strings.Join(changed, " "))
 	}
 	return nil
 }

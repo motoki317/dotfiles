@@ -66,7 +66,7 @@ Do not write this recurring bloat. When an existing line contains it, cut it acc
 - Models imitate the prompt's style, so a writing skill teaches by example as much as by rule. Before finishing an edit to a non-vendored asset, run `english.md`'s Self-check on changed lines and fix violations.
 - Deduplicate across files: a rule living in two places is a future contradiction.
 - In skill files, reference bundled files by absolute `$HOME/.claude/...` paths, never relative paths — subagents do not always run from the skill's directory.
-- Enable the rule check once per clone. For the clone in `~`, run `git -C ~ config core.hooksPath .claude/scripts/git-hooks`. For any other clone, replace `~` with that clone's root. Never add `--global`, because a global `core.hooksPath` replaces the `.git/hooks` of every other repo. The hooks run `rule-check`, which Home Manager builds from `.config/home-manager/scripts/rule-check`. They print what they find and never stop a commit.
+- Enable the rule check once per clone. For the clone in `~`, run `git -C ~ config core.hooksPath .claude/scripts/git-hooks`. For any other clone, replace `~` with that clone's root. Never add `--global`, because a global `core.hooksPath` replaces the `.git/hooks` of every other repo. The pre-commit hook runs `rule-check`, which Home Manager builds from `.config/home-manager/scripts/rule-check`. It prints what it finds and never stops a commit.
 
 ## Shared skill registry
 

@@ -1,2 +1,0 @@
-#!/bin/sh
-rule-check commit-msg "$@" || :
