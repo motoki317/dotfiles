@@ -66,6 +66,7 @@ Stop at the first rung that holds:
 5. Better served by a mature, maintained library? Depend on it.
 6. Only then: write the smallest clear implementation that works.
 
+- Judge a design by the whole system it lives in, not by the part you touch: choose the design after which the people running and maintaining that system need to know the least, even when it changes the existing design.
 - Keep one source of truth for each fact or domain rule. If your edit adds a duplicate — such as a flag that must agree with another field, branches that differ only in data, or a hand-synced list — or updates multiple copies, refactor to one source first (read `~/.claude/refs/single-source-of-truth.md`). Leave code that merely looks alike if each copy can evolve independently.
 - In a UI, give each block (panel, list, form) one job, and place each control and status in the block that owns that job (anti-pattern: putting a download button in each row of a language picker when the page already has a downloads list).
 - In a UI, explain through structure, placement, and consistent encoding (grouping, position, color, shape), so the user understands without reading. Text is the last resort: add a label, legend, or description only for what structure cannot show (anti-pattern: a color legend and long panel descriptions on a dashboard whose colors already mean green good, red bad).

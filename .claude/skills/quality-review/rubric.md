@@ -11,7 +11,7 @@ Judge against the stated intent, not what the code appears to do. Look for:
 
 # Simplicity
 
-Judge each addition against the ladder and single-source-of-truth rule in `~/.claude/CLAUDE.md` (Code). Look for:
+Judge each addition against the ladder, whole-system, and single-source-of-truth rules in `~/.claude/CLAUDE.md` (Code). Look for:
 - abstractions with a single implementation or caller
 - configurability used only one way, or parameters passed the same value at every call site
 - logic already covered by an existing helper (name it), or thin forwarding wrappers
