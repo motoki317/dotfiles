@@ -10,7 +10,7 @@ import (
 
 func TestMain(m *testing.M) {
 	if os.Getenv("TEST_RULE_CHECK") == "1" {
-		if hook := filepath.Base(os.Args[0]); hook == "commit-msg" || hook == "pre-commit" {
+		if hook := filepath.Base(os.Args[0]); hook == "pre-commit" {
 			os.Args = append([]string{os.Args[0], hook}, os.Args[1:]...)
 		}
 		if os.Getenv("TEST_ALLOW_WORD") == "1" {
@@ -202,52 +202,17 @@ func TestIndex(t *testing.T) {
 	warnings(t, check(t, d), "check could not run: git")
 }
 
-func TestProbes(t *testing.T) {
-	d := repo(t)
-	msg := func(body string, want ...string) {
-		t.Helper()
-		write(t, d, "msg", body+"\n")
-		warnings(t, check(t, d, "commit-msg", "msg"), want...)
-	}
-	stage := func(p string) {
-		repoGit(t, d, "reset", "--hard", "-q")
-		write(t, d, p, "edit")
-		repoGit(t, d, "add", p)
-	}
-	stage(".claude/CLAUDE.md")
-	msg("docs: x", "last paragraph")
-	stage(".claude/META.md")
-	msg("docs: x")
-	write(t, d, entry, "unstaged")
-	msg("docs: x")
-	repoGit(t, d, "mv", entry, ".claude/refs/renamed.md")
-	msg("docs: x", "last paragraph")
-	stage(vendor)
-	msg("docs: x", "last paragraph")
-	stage(entry)
-	for _, body := range []string{
-		"docs: x",
-		"docs: x\n\nProbes: none (test)\n\nCo-Authored-By: A <a@example.invalid>",
-		"docs: x\n\nProbes:",
-		"docs: x\n\nProbes: a 1/1,\nb 2/2\nCo-Authored-By: A <a@example.invalid>",
-		"amend! docs: x\n\ndocs: y",
-		"squash! docs: x\n\ndocs: y",
-	} {
-		msg(body, "on one line")
-	}
-	msg("docs: x\n\n---\n\nProbes: none (test)\nCo-Authored-By: A <a@example.invalid>")
-	msg("fixup! docs: x")
+func TestUsage(t *testing.T) {
+	warnings(t, check(t, repo(t), "pre-commit", "extra"), "usage: rule-check [pre-commit]")
 }
 
-func TestWorktreeHooks(t *testing.T) {
+func TestWorktreeHook(t *testing.T) {
 	d := repo(t)
 	wt := filepath.Join(t.TempDir(), "wt")
 	repoGit(t, d, "worktree", "add", "-q", "--detach", wt)
 	hooks := t.TempDir()
-	for _, hook := range []string{"pre-commit", "commit-msg"} {
-		if err := os.Symlink(exe(t), filepath.Join(hooks, hook)); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.Symlink(exe(t), filepath.Join(hooks, "pre-commit")); err != nil {
+		t.Fatal(err)
 	}
 	repoGit(t, d, "config", "core.hooksPath", hooks)
 	write(t, d, rubric, "/primary-only")
@@ -255,9 +220,9 @@ func TestWorktreeHooks(t *testing.T) {
 	write(t, wt, entry, "/linked-only\n"+dead)
 	repoGit(t, wt, "add", entry)
 	_, out := command(t, wt, "git", "commit", "-qm", "docs: x")
-	warnings(t, out, "/linked-only is not a skill", dead+" is not a tracked path", "last paragraph")
+	warnings(t, out, "/linked-only is not a skill", dead+" is not a tracked path")
 	write(t, wt, entry, "no drift")
 	repoGit(t, wt, "add", entry)
-	_, out = command(t, wt, "git", "commit", "-qm", "docs: x\n\nProbes: none (test)\nCo-Authored-By: A <a@example.invalid>")
+	_, out = command(t, wt, "git", "commit", "-qm", "docs: x")
 	warnings(t, out)
 }
