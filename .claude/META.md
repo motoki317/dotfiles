@@ -11,7 +11,7 @@ Claude Code auto-loads `~/.claude/CLAUDE.md` (and `CLAUDE.local.md`). FreeHand a
   - Code — what code to write and avoid.
 - `skills/` — occasion-specific workflows. Descriptions load in every session, while bodies load only on invocation or match.
 - `refs/` — elaborations, recovery paths, and mechanics with zero standing cost, loaded only when a rule or skill points to them.
-- `probes.md` — fixed steering probes to run before cuts and demotions.
+- `probes.md` — the few probes that specify an essential agent behavior (Change discipline).
 - `~/.agents/skills/` — cross-agent skill registry: real directories own external skills, and Home Manager symlinks expose Claude-owned skills.
 
 One role per file or section. Place new rules in the matching section, or question whether they belong at all.
@@ -24,12 +24,11 @@ Calibration for the writing rules: the user's edits cut 50–90% of agent-writte
 
 Keep every instruction as short as possible without turning ambiguous (FreeHand's short prompts set the bar — user, 2026-12-04).
 
-A line in a file that agents load stays for one of three reasons:
+A line in a file that agents load stays for one of two reasons:
 1. It is an environment fact the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes), or an arbitrary choice among defensible options (`perl` not `sed`, one plan task per run). State a choice without justification.
-2. Its incident still replays: a commit records the failure behind the line, and no replay of that failure has passed without the line (Change discipline). "Dismissal is a claim too" (d48fb23) stays for this reason and not for reason 3: its probe passed with no rules loaded (Log review), so `probes.md` does not keep it.
-3. A probe in `probes.md` fails without it (the single-source-of-truth rule, the UI block rule).
+2. A commit or this file records the incident, the owner's request, or the measurement behind it ("Dismissal is a claim too", d48fb23), and no test of that reason has passed without the line (Change discipline).
 
-A line that states a rule but has no probe and no recorded incident is unmeasured. Before calling a line unmeasured, search for its incident. Because `git log -S` on today's wording finds only the last rewording, also search the wording before 4dde2b9 (a prose pass), 693e1b2 (which moved the rules from `.claude/rules/` into `CLAUDE.md`), and a5726c2 (the Codex-to-FreeHand rename). Do not cut a line because it is unmeasured: keep it until the evidence decides (Change discipline). You can add or keep two kinds of line without a recorded failure: the guardrail of a rule that stays, and a line that guards a trust boundary or a destructive operation.
+A line that states a rule but has no recorded incident, request, or measurement is unmeasured. Before calling a line unmeasured, search for its incident. `git log -S` on today's wording finds only the last rewording, so also search the wording before 4dde2b9 (a prose pass), 693e1b2 (which moved the rules from `.claude/rules/` into `CLAUDE.md`), and a5726c2 (the Codex-to-FreeHand rename). Do not cut a line because it is unmeasured: keep it until the evidence decides (Change discipline). You can add or keep two kinds of line without a recorded failure: the guardrail of a rule that stays, and a line that guards a trust boundary or a destructive operation.
 
 Phrase a rule as the test that decides the case:
 - a stop condition
@@ -40,7 +39,7 @@ Put the guardrail that makes strict compliance safe beside the rule. State resol
 
 Do not write this recurring bloat. When an existing line contains it, cut it according to Change discipline:
 - workflow narration the model performs anyway
-- enumerated instances of a stated principle. Write one example, and add each further example only when a probe fails without it. The single-source-of-truth rule names three shapes. Every recorded run of `dup-flag`, `dup-branch`, and `dup-list` ran either without the rule or with only the first two shapes. 4dde2b9 (2026-12-07) added the third shape, a hand-synced list, and reports no probe run. The extra shapes stay until the evidence decides (Change discipline).
+- enumerated instances of a stated principle. Write one example, and add each further example only when a test fails without it.
 - cross-file restatements. A pointer to a skill can hold a one-sentence summary (Placement).
 - rationale that changes nothing the reader does. Write a reason only if it decides when or how the rule applies ("bare `git add -p` has no TTY and stages nothing"). Every other reason belongs in this file and in commit messages.
 
@@ -54,22 +53,20 @@ Do not write this recurring bloat. When an existing line contains it, cut it acc
 
 ## Change discipline
 
-- Add a line only for one of the three reasons in Editing principles, or as one of the two kinds of line that need no recorded failure.
+- Add a line only for one of the two reasons in Editing principles, or as one of the two kinds of line that need no recorded failure.
 - State the byte change of each edited file in the commit message. Size is the readout of a change, never its target.
-- When a new lesson subsumes existing lines, replace them and name them in the commit message. Each replaced line is a cut: decide it as the next bullet describes, with the new line present.
-- Decide whether to cut or keep a rule line in a file that agents load mainly by whether several models, and research and real-world results, agree on its effect. A few runs of the line's test are a signal, not a gate, because results shift between runs: `dup-list` passed in 4 of 6 runs and then in 6 of 8 while its own rule stayed the same (Log review). A clause within a line, such as an example or a reason, counts as a line.
-  - Run every test with and without the line on a scratch copy of the rules, never on the live `~/.claude/CLAUDE.md`, because every running session of the three agents loads that file. Because the runner in `probes.md` reads the live rules, testing without a line requires another runner. State the models that ran and their pass counts in the commit message.
+- When a new lesson subsumes existing lines, replace them and name them in the commit message.
+- Test a change before you commit it only when it cuts, weakens, or demotes a rule line (a clause such as an example or a reason counts as a line), or when the owner or an advisor doubts its effect. A new or reworded line needs no test when its commit states the reason. Test a demotion with the line in its new home, because it removes the line from every session.
+  - Decide mainly by whether several models, research, and real-world results agree on the line's effect. A few runs are a signal, not a gate, because results shift between runs (`dup-list` in `probes.md`).
+  - Run every test with and without the line on a scratch copy of the rules, never on the live `~/.claude/CLAUDE.md`, because every running session of the three agents loads that file. The runner in `probes.md` reads the live rules, so testing without a line requires another runner. State the models that ran and their pass counts in the commit message.
   - If a run with the line fails, the test cannot show what the line does. Fix the test or the line before deciding.
-  - When an incident backs the line, test it with a replay: a multi-step fixture built from the incident's commit message. A single-prompt probe cannot replace a replay.
-  - When the line is unmeasured, test it with a new probe on a case that the line does not name.
-  - Once a new replay or probe passes with the line, keep it in `probes.md` as a regression case.
-- Run `probes.md` before each cut or demotion, and weigh a probe that flips as the previous bullet describes. Because a demotion removes a line from every session, test it as a cut first with the line in its new home.
+  - Test a line on a case that the line does not name. When an incident backs the line, replay the incident's steps from its commit message. A single prompt that passes without the line does not refute the incident: the probes for "Dismissal is a claim too" and for the whole-system rule passed without them (Log review, 87ab6f0).
+- `probes.md` is a spec of essential agent behavior, not a log of every test. Add a probe only when its failure is silent and occurred with its rule loaded, in a real session or in a test. Keep every other result in the commit message. Run `probes.md` once in each PR that changes `CLAUDE.md` or a skill that a probe runs (`/pr`, `/tech-writing`), because a line unrelated to a probe can shift it (6ee1859).
 - House rules and skills are procedures for a reader who cannot ask questions. Write English clearly in imperative form (condition before command, `must`/`can`), and Japanese per `references/japanese.md`. Vendored text keeps its upstream style.
 - Models imitate the prompt's style, so a writing skill teaches by example as much as by rule. Before finishing an edit to a non-vendored asset, run `english.md`'s Self-check on changed lines and fix violations.
 - Deduplicate across files: a rule living in two places is a future contradiction.
 - In skill files, reference bundled files by absolute `$HOME/.claude/...` paths, never relative paths — subagents do not always run from the skill's directory.
 - Enable the rule check once per clone. For the clone in `~`, run `git -C ~ config core.hooksPath .claude/scripts/git-hooks`. For any other clone, replace `~` with that clone's root. Never add `--global`, because a global `core.hooksPath` replaces the `.git/hooks` of every other repo. The hooks run `rule-check`, which Home Manager builds from `.config/home-manager/scripts/rule-check`. They print what they find and never stop a commit.
-- A commit that changes `CLAUDE.md` or a `SKILL.md` must end its message with a single-line `Probes:` trailer in the last paragraph, beside `Co-Authored-By`: list the `probes.md` runs as `Probes: <id> <passed>/<runs>, ...`, or write `Probes: none (<reason>)`. The rule-check `commit-msg` hook warns when the trailer is missing.
 
 ## Shared skill registry
 
