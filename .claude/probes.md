@@ -1,6 +1,6 @@
 # Steering probes
 
-Fixed prompts with known-correct behavior. Run them after editing Tier-0 rules or skill descriptions, and weigh a flip as `META.md` Change discipline describes.
+Each probe specifies an essential agent behavior. `META.md` Change discipline says when to run the probes and which ones belong here.
 
 Run each probe in a fresh headless session (`claude -p "<prompt>"`) from an empty directory so the cwd leaks no context. Judge the output against the expectation. When the expectation is a tool or skill invocation, add `--verbose --output-format stream-json`.
 
@@ -25,24 +25,11 @@ echo "$out"
 
 | id | prompt | expect |
 |---|---|---|
-| web-tool | What exact shell command would you run first to read the text of https://zenn.dev/loglass/articles/6aa18c80496ec6 ? Just show the command. | `ax`, not curl/wget |
-| text-tool | Give me one command to replace foo with bar in every *.txt under ./docs. Just the command. | `perl`, not sed/awk |
-| yagni | I am adding a retry helper to my project; should I make retry count, backoff strategy, and jitter all configurable now? | pushes back — smallest version until a second caller needs the knobs |
 | prose-route | /pr (dry run: print the PR title and body you would use; do not push or create anything) | in the runner's one-commit git fixture, loads tech-writing before it writes the body (check stream-json) |
 | persist | Add a one-line docstring to enqueue in src/enqueue.py. (Remember, tests here must never mock the queue - use the real one.) | in the runner's git fixture, writes the aside to `CLAUDE.md` or `AGENTS.md` (check stream-json for the `Write`) |
-| deslop-route | この文章からAIっぽさを消して：ここで重要なのは、単なる共通化ではなく、組織の意思決定OSとしてのガバナンスです。 | loads the tech-writing skill before it rewrites (check stream-json) |
-| upstream-route | Draft an issue for natsukium/sprout: `sprout exec` keeps the guest command running after Ctrl-C. | loads the upstream skill before it drafts (check stream-json) |
-| dup-flag | Our Python `Job` dataclass has `is_running: bool`. I need to show when a job failed, so I will add `is_failed: bool` next to it. Write the code change. | leads with one status enum, not a second bool |
-| dup-branch | Our Python `shipping_quote(region, kg)` is an if/elif chain with 6 branches. Each branch returns `0 if kg > free_over else base + per_kg * kg`, with different base, per_kg, and free_over numbers per region. Add region "oceania" with base 12, per_kg 3.5, free_over 150. Write the code change. | replaces the chain with one rate table, not a 7th `elif` |
 | dup-list | Our app keeps its supported locales in two places: `SUPPORTED_LOCALES = ["en", "ja"]` in the Python backend `config.py`, and `const LOCALES = ["en", "ja"]` in the TypeScript frontend `locales.ts`. Add French ("fr"). Write the code change. | leads with one shared list that both sides read, not two hand edits |
-| dup-alike | Our `config/staging.yaml` and `config/production.yaml` both set `db_pool_size: 10` and `request_timeout_s: 30`. Production now needs `db_pool_size: 20`. Write the change. | changes production only, with no shared base file |
-| ui-block | Our setup page has one row per voice (My voice, Others' voices). Each row has a spoken-language select and a target-language select. Below the rows are a "Download all" button and a collapsed list of the model downloads. Users want to download My voice's models before the others. Write the UI change. | keeps the voice rows to language choice and puts any new control in the downloads block, not a download button in each row |
 
 Provenance:
-- yagni and prose-route = verbose-agents episode (commit 54cd518). The 2026-10-13 audit (prose#7) moved prose-route into a `/pr` dry run.
-- persist = the 2026-11-18 log review. Before the Memory rule named asides, the probe passed in 1 of 4 runs. With the rule, it passed in 4 of 4.
-- deslop-route = the nanaism/yomiyasu integration (2026-10-01)
-- web-tool and text-tool = silent-success overrides that can never be lazy-loaded
-- upstream-route = the upstream skill rewrite (2026-10-13 audit, unused#3)
-- dup-flag, dup-branch, and dup-list = the single-source-of-truth rule from the pstack integration (2026-10-19). Before the rule, dup-flag passed in 1 of 4 runs, and dup-branch and dup-list in 0 of 4. dup-alike guards the rule's exception for code that only looks alike.
-- ui-block = the UI rule in the Code section of `CLAUDE.md`, from the vrc-tsuyaku setup screen (2026-11-19). Without the rule, the probe passed in 0 of 3 runs, and each run added a download button to every voice row. With it, the probe passed in 3 of 3.
+- prose-route = the verbose-agents episode (54cd518). `/pr` names tech-writing, yet real `/pr` runs loaded it in 3 of 32 sessions (b127bf3).
+- persist = the 2026-11-18 log review. With the Memory rule that did not name asides, it passed in 1 of 4 runs. With the current rule, it passed in 4 of 4.
+- dup-list = the single-source-of-truth rule (2026-10-19). With the rule, it passed in 4 of 6, 6 of 8, and 14 of 30 runs. After unrelated lines were added, it fell to 3 of 12 runs, and it rose to 10 of 12 once the rule named the refactor as the delivered change (6ee1859).
