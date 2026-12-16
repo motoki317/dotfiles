@@ -24,13 +24,12 @@ Do not propose cutting the sole test of a requirement, or anything that `~/.clau
 
 ## Comments
 
-Check added or edited comments and lint/type suppressions (in code and config) against the comment rule in `~/.claude/CLAUDE.md`. Flag any not protected by the keep list below as `low` (higher if false or hiding a bug). Look for:
-- narration of adjacent code, history, duplicate comments, or commented-out code: delete them
-- comments made unnecessary by a rename, extracted function, or type: name that refactor and delete the comment
+Check the comments and lint/type suppressions (in code and config) in and next to the changed code against the comment rule in `~/.claude/CLAUDE.md` (Code). Flag any not protected by the keep list below as `low` (higher if false or hiding a bug). Look for:
+- comments that the rule rejects, and commented-out code: delete them. If the code is unclear without the comment, name the rename, extraction, type, or simpler code that replaces it
 - constraint comments ("do not remove", "keep in sync with X") and rule sentences in a repo's `CLAUDE.md` or `AGENTS.md`: inspect the guarded code. Delete what is false or already enforced. For the rest, propose the cheapest check that catches regressions (type, test, or CI step) and delete only what that check enforces. Keep only what no check fits
 - suppressions of bug-catching rules: fix the underlying code unless a one-line reason proves a false positive
 
-Keep license headers, public API doc comments, and 1–2 line comments for:
+Keep license headers, public API doc comments that say more than the name and type, and 1–2 line comments for:
 - design rationale code cannot express (such as an accepted risk)
 - constraints forced by a dependency, platform, or protocol (or a link to the tracking issue)
 - suppressions of style-only rules
