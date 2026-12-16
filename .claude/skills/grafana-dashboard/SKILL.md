@@ -37,7 +37,6 @@ Load `/dataviz` first. It owns chart form, palettes, and mark specs. This skill 
 
 ## 4. Color explains itself
 
-- Pick colors a reader understands without a legend. Never add a color legend panel or a color key in descriptions.
 - Use three status steps: `green` good, `#EAB839` borderline, `red` bad. Readers cannot tell yellow from orange unaided, so fold a guideline's finer levels into these three.
 - Draw values with no judgment in one gray (`#8e8e8e`), on every such panel, so no color means no judgment. Do not give each panel its own hue for variety.
 - Use categorical colors only when series are distinct entities. For ordered categories (stages, tiers), use one hue from dark to light.
@@ -70,9 +69,8 @@ Load `/dataviz` first. It owns chart form, palettes, and mark specs. This skill 
 - Pick the unit that gives round ticks. Minutes with `max: 60` read better than seconds with `max: 3600`.
 - Never use two y-axes in one panel. Split the panel instead.
 
-## 7. Text is the last resort
+## 7. Text
 
-- Explain through grouping, position, and the color encoding first. Add a label, legend, or description only for what they cannot show: a legend naming stacked categories, a threshold source name.
 - Leave how a value is computed in the query, where the panel editor shows it.
 
 ## 8. Time series details
