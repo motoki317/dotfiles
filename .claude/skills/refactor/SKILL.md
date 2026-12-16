@@ -15,7 +15,7 @@ argument-hint: "[repo]"
 
    Instruct each reviewer to state in one sentence what its area must do, mark each part not needed for that sentence to hold, and list the bugs it encounters.
 
-   Except for bug fixes, schedule only changes that preserve the result for every input and stored record, including those from older deployments. If you cannot show this, list the change as a `/rethink` candidate instead.
+   Except for bug fixes, schedule only changes that preserve the result for every input and stored record, including those from older deployments. If you cannot show this, list the change in the plan as a redesign proposal for the owner instead.
 3. **Plan.** Write one plan per repo with `/define`, and name the Implementer in it. Schedule one PR for each kind below that the repo needs, in the order listed under `# Kinds`. Put decisions that require the owner in the plan for approval.
 
 # Kinds
@@ -53,7 +53,7 @@ For direct edits, apply these checks yourself. Otherwise, start the Implementer'
 
 Run `/quality-review` on the whole diff of every PR, and add these lines to the Intent of each reviewer: "Name each deleted test, assertion, guard, and comment to restore: a test, assertion, or guard that Simplicity in the rubric says to keep, or a comment that these steps keep: {steps 2 to 4 of Comments above}. For subtraction and redesign, check the PR body's claim of what a reader no longer has to know against the diff." If you cannot spawn reviewers, run this review as an Advise brief on `/freehand` (or `/gemini` on user request) instead of reviewing it yourself. Each PR must pass these gates:
 
-- For maintenance, require identical base and head results for each available pin. For bug fixes, allow only the fixed bug to differ. For `/rethink` redesigns, allow only differences that follow from approved behavior changes.
+- For maintenance, require identical base and head results for each available pin. For bug fixes, allow only the fixed bug to differ. For a redesign, allow only differences that follow from approved behavior changes.
 - Under `## Known limits`, list every behavior change (affected inputs, old and new results, and effects on older deployments or their data), every pin difference, and every skipped check. Put nothing else there. If the repo has no CI, state the local run elsewhere in the PR body.
 - Nothing that the never-simplify-away rule protects is gone.
 - Every changed statement in the docs matches the code.
