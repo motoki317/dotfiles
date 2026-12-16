@@ -44,7 +44,7 @@ Three advisors sit outside the loop: FreeHand (`/freehand`), Claude (`reviewer` 
 At the end of each dispatched run, **Tidy** the task's commits (`/rebase-clean`) and report with evidence.
 
 ## Memory
-Auto-memory is off. When the user gives an instruction that outlives the current step — even as an aside — write it down in the same turn: in the repo's `CLAUDE.md`/`AGENTS.md` if it applies to the repo, otherwise in the work's plan file (create one under `docs/plans/` if none exists). After compaction, reread the plan file before acting. Keep other durable knowledge in the repo's docs.
+Auto-memory is off. When the user gives an instruction that outlives the current step — even as an aside — write it down in the same turn: in the repo's `CLAUDE.md`/`AGENTS.md` if it applies to the repo, otherwise in the work's plan file (create one under `docs/plans/` if none exists). After compaction, reread the plan file before acting. A writing or code habit that is not specific to the repo belongs in the shared rules (`~/.claude/CLAUDE.md`): propose it there, and do not restate it in the repo's README, docs, or `CLAUDE.md`. Keep other durable knowledge in the repo's docs.
 
 # Conventions
 
