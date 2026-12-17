@@ -1,56 +1,61 @@
-# Maintaining the house assets
+# Maintaining the shared rules and skills
 
-This file guides anyone who edits the shared rules or skills. No agent loads it. Record the incident, request, or measurement behind a change in its commit message or PR, never here.
+This file guides anyone who edits the agents' shared rules (`CLAUDE.md`) or skills. No agent loads it. Record the incident, request, or measurement behind a change in the commit message or PR, never here.
 
-## Placement — the tier model
+## Where a rule belongs
 
-- Tier 0, `CLAUDE.md`, always loaded: Claude Code loads it, and FreeHand and agy load it through the `~/.freehand/AGENTS.md` and `~/.gemini/config/AGENTS.md` symlinks. Do not create `~/.claude/rules/`: FreeHand and agy do not load it. Claude Code strips block-level HTML comments from `CLAUDE.md`, but FreeHand reads them, so keep maintainer notes in this file.
-  - It holds values, role contracts, loop skeletons, and overrides whose occasion is not self-announcing (where the wrong default silently succeeds, so nothing prompts a lookup — `sed` works until it corrupts).
-  - Each section holds one kind of rule: Core Values (values with the checkable rules that make them steer), Process (roles and loops), Conventions (tool choices and mechanics), Code (what code to write and avoid). Put a new rule in its section, or question whether it belongs at all.
-- Tier 1, `skills/`: occasion-specific workflows. Descriptions load in every session, so keep them routing-only: one sentence of what, plus the trigger condition. Put the method in the body.
-- Tier 2, `refs/` and skill `references/`: elaborations, edge cases, recovery paths, and rubrics. Agents load them only when a rule or skill points to them.
-- Demotion test: move a detail down if its trigger fires before the mistake from an unmissable cue (an error message, file type, loop step, or skill invocation). Otherwise keep it in place.
-- Compaction keeps Tier 0 and the first 5,000 tokens of each loaded skill body, and rereads at most five previously read files (https://code.claude.com/docs/en/context-window.md). A rule that must survive a long session belongs in Tier 0 or a `SKILL.md`.
-- Give each occasion's method one home: the skill. When a `CLAUDE.md` line or another skill leads to that occasion, it must name the skill and the step or condition that calls it (`/quality-review` in Accept and Verify). It can summarize the skill in one sentence (the Ship step: "`/pr`: tidies commits, opens the PR, and runs `/address`"), but must not repeat the skill's commands or thresholds. Add a `CLAUDE.md` line only when the skill's description cannot route the request.
+Agents load the files at three levels. Put each detail at the lowest level that still reaches the agent before it makes the mistake.
 
-## Editing principles
+- **`CLAUDE.md` is always loaded.** Claude Code loads it, and FreeHand and agy load it through the symlinks `~/.freehand/AGENTS.md` and `~/.gemini/config/AGENTS.md`. Do not create `~/.claude/rules/`, because FreeHand and agy do not load it. Keep maintainer notes in this file, not in HTML comments in `CLAUDE.md`: Claude Code strips block-level HTML comments, but FreeHand reads them.
+  - `CLAUDE.md` holds values, the roles and what each must do, the outline of each loop, and the overrides that nothing else would prompt an agent to look up: cases where the wrong default succeeds silently (`sed` works until it corrupts a file).
+  - Each section holds one kind of rule. Core Values holds the values, each with the checkable rules that make them steer behavior. Process holds the roles and loops. Conventions holds tool choices and how to use them. Code holds what code to write and what to avoid. Put a new rule in its section, or ask whether it belongs at all.
+- **A skill (`skills/`) loads when its occasion comes up.** Every session loads each skill's `description`, so keep the description to routing: one sentence on what the skill does, plus when to use it. Put the method in the body.
+- **`refs/` and a skill's `references/` load only when a rule or skill points to them.** They hold elaborations, edge cases, recovery paths, and rubrics.
 
-Write each rule as a checkable test, never an aspiration: a stop condition, a named anti-pattern, or an output contract. Compress by subsuming lines into a checkable generalization ("dismissal is a claim too"), never by abstracting them into vibes ("be rigorous"). Put the guardrail that makes strict compliance safe beside the rule, and state resolved tensions, not one-sided slogans. Keep every instruction as short as it can be without turning ambiguous.
+Move a detail down a level only if something the agent cannot miss comes up before the mistake and leads it there: an error message, a file type, a loop step, or a skill invocation. Otherwise keep it where it is.
 
-Add or keep a line in a file that agents load only for one of two reasons:
-1. It states an environment fact the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes), or an arbitrary choice among defensible options (`perl` not `sed`, one plan task per run). State a choice without justification.
-2. A commit message or PR records the incident, the owner's request, or the measurement behind it, and no test of that reason has passed without the line (Change discipline).
+A long session survives compaction only partly. Compaction keeps `CLAUDE.md` and the first 5,000 tokens of each loaded skill body, and rereads at most five files that the session had read (https://code.claude.com/docs/en/context-window.md). So a rule that must hold for a whole long session belongs in `CLAUDE.md` or a `SKILL.md`.
 
-Two kinds of line need neither: the guardrail of a rule that stays, and a line that guards a trust boundary or a destructive operation.
+Give each occasion's method one home: its skill. When a `CLAUDE.md` line or another skill leads to that occasion, it must name the skill and the step or condition that calls it (`/quality-review` in Accept and Verify). It can summarize the skill in one sentence, as the Ship step does ("`/pr`, which tidies the commits, opens the PR, and runs `/address`"), but it must not repeat the skill's commands or thresholds. Add a `CLAUDE.md` line only when the skill's description cannot route the request by itself.
 
-A line with no record is unmeasured. Before you call it unmeasured, search for its record with `git log -S`. Searching the current wording finds only the last rewording, so also search the wording before 4dde2b9 (a prose pass), 693e1b2 (the move from `.claude/rules/`), and a5726c2 (Codex, now FreeHand). Do not cut a line because it is unmeasured: keep it until the evidence decides.
+## Which lines to write
 
-Do not write this recurring bloat, and cut it from existing lines per Change discipline:
-- Workflow narration the model performs anyway.
-- Enumerated instances of a stated principle. Write one example, and add another only when a test fails without it.
-- Cross-file restatements. A pointer to a skill can hold a one-sentence summary (Placement).
-- Rationale that changes nothing the reader does. Write a reason only if it decides when or how the rule applies ("bare `git add -p` has no TTY and stages nothing"). Every other reason belongs in the commit message.
+Write each rule as something a reader can check, not as an aspiration: a condition to stop at, a named anti-pattern, or an output contract. To shorten, fold several lines into one checkable generalization ("dismissal is a claim too"), never into a vague one ("be rigorous"). Beside a rule, state the exception that keeps strict compliance from doing harm. When two rules pull in opposite directions, say which one wins and when, instead of stating either one alone. Keep each instruction as short as it can be without becoming ambiguous.
 
-## Change discipline
+A file that agents load can hold a line only for one of two reasons:
+1. The line states a fact about the environment that the model cannot derive (`ax` exists, FreeHand has no subagents, who pushes), or an arbitrary choice among defensible options (`perl` not `sed`, or one plan task per run). State such a choice without a justification.
+2. A commit message or PR records the incident, the owner's request, or the measurement behind the line, and no test of that reason has passed without the line (see "Changing and testing a rule").
 
-- State the byte change of each edited file in the commit message. Size is the readout of a change, never its target.
-- When a new lesson subsumes existing lines, replace them and name them in the commit message.
-- Test a change before you commit it only when it cuts, weakens, or demotes a rule line (a clause such as an example or a reason counts as a line), or when the owner or an advisor doubts its effect. A new or reworded line needs no test when its commit states the reason. Test a demotion with the line in its new home, because it removes the line from every session.
-  - Decide mainly by whether several models, research, and real-world results agree on the line's effect. A few runs are a signal, not a gate, because results shift between runs.
-  - Run every test with and without the line on a scratch copy of the rules, never on the live `~/.claude/CLAUDE.md`, which every running session of the three agents loads. The runner in `probes.md` reads the live rules, so testing without a line requires another runner. State the models that ran and their pass counts in the commit message.
+Two kinds of line need neither reason: the exception that makes a kept rule safe, and a line that guards a trust boundary or a destructive operation.
+
+A line with no such record is unmeasured. Before you call it unmeasured, search for its record with `git log -S`. Searching the current wording finds only the latest rewording, so also search the wording from before commit 4dde2b9 (a prose pass), commit 693e1b2 (the move from `.claude/rules/`), and commit a5726c2 (Codex, now FreeHand). Do not cut a line only because it is unmeasured: keep it until evidence decides.
+
+Do not write these kinds of bloat, and when you change an existing line that has them, cut them under the rules of "Changing and testing a rule":
+- Narration of a workflow the model follows anyway.
+- A list of instances of a principle that the line already states. Give one example, and add another only when a test fails without it.
+- A restatement of another file. A pointer to a skill can carry a one-sentence summary (see "Where a rule belongs").
+- A reason that changes nothing the reader does. Give a reason only when it decides when or how the rule applies ("bare `git add -p` has no TTY and stages nothing"). Every other reason belongs in the commit message.
+
+## Changing and testing a rule
+
+- In the commit message, state how many bytes each edited file gained or lost. Size shows what a change did. Never make it the goal.
+- When a new lesson covers existing lines, replace those lines and name them in the commit message.
+- Test a change before you commit it only when it cuts, weakens, or moves down a rule line, or when the owner or an advisor doubts its effect. A clause such as an example or a reason counts as a line. A new or reworded line needs no test when its commit states the reason. Test a line you move down in its new home, because the move removes it from every session.
+  - Decide mainly by whether several models, research, and real-world results agree on the line's effect. A few runs are a signal, not a gate, because results vary between runs.
+  - Run every test with and without the line on a scratch copy of the rules, never on the live `~/.claude/CLAUDE.md`, which every running session of the three agents loads. The script in `probes.md` reads the live rules, so testing without a line needs another runner. State the models that ran and their pass counts in the commit message.
   - If a run with the line fails, the test cannot show what the line does. Fix the test or the line before deciding.
-  - Test a line on a case that the line does not name, and keep a skill's examples out of the test tasks: writers copy an example from their own task word for word. When an incident backs the line, replay the incident's steps from its commit message. A single prompt that passes without the line does not refute the incident.
-- `probes.md` is a spec of essential agent behavior, not a log of tests. Add a probe only when its failure is silent and occurred with its rule loaded, in a real session or in a test. Keep every other result in the commit message. Run `probes.md` once in each PR that changes `CLAUDE.md` or a skill that a probe runs (`/pr`, `/tech-writing`), because a line unrelated to a probe can shift it.
-- Write house rules and skills as imperative procedures (condition before command) for a reader who cannot ask questions, and apply `/tech-writing` to the changed lines before you finish. Models imitate the prompt's style, so a writing skill teaches by example as much as by rule. Vendored text keeps its upstream style.
-- In skill files, reference bundled files by absolute `$HOME/.claude/...` paths, never relative paths, because subagents do not always run from the skill's directory.
-- Enable the rule check once per clone: `git -C <clone root> config core.hooksPath .claude/scripts/git-hooks`. Never add `--global`, because a global `core.hooksPath` replaces the `.git/hooks` of every other repo. The pre-commit hook runs `rule-check`, which Home Manager builds from `.config/home-manager/scripts/rule-check`. It prints what it finds and never stops a commit.
+  - Test a line on a case that the line does not name, and keep a skill's own examples out of the test tasks, because models copy an example from their own task word for word. When an incident backs the line, replay the incident's steps from its commit message. One prompt that passes without the line does not refute the incident.
+- `probes.md` specifies essential agent behavior, not a log of tests. Add a probe only when its failure is silent and occurred while its rule was loaded, in a real session or in a test. Keep every other result in the commit message. Run `probes.md` once in each PR that changes `CLAUDE.md` or a skill that a probe runs (`/pr`, `/tech-writing`), because even an unrelated line can shift a probe's result.
+- Write the rules and skills as imperative procedures, each condition before its command, for a reader who cannot ask questions. Apply `/tech-writing` to the changed lines before you finish. Models imitate the style of their prompt, so a writing skill teaches by example as much as by its rules. Vendored text keeps its upstream style.
+- In skill files, refer to bundled files by absolute `$HOME/.claude/...` paths, never by relative paths, because subagents do not always run from the skill's directory.
+- Turn on the rule check once in each clone: `git -C <clone root> config core.hooksPath .claude/scripts/git-hooks`. Never add `--global`, because a global `core.hooksPath` replaces the `.git/hooks` of every other repo. The pre-commit hook runs `rule-check`, which Home Manager builds from `.config/home-manager/scripts/rule-check`. It prints what it finds and never stops a commit.
 
 ## Shared skill registry
 
-- `~/.agents/skills/` is the cross-agent skill registry. A real directory owns a skill. A symlink only exposes it to another agent. Never mirror a symlink or replace another owner's real directory.
-- `~/.config/home-manager/common/agent-skills.nix` exposes the top-level skills of `~/.claude/skills`. Adding, renaming, or deleting one there reaches FreeHand and agy at the next `home-manager switch`, which reads only files that git tracks.
-- `~/.gitignore` ignores `~/.agents/skills/*` to keep those links out of git. If you add a real directory there, whitelist it.
-- `~/.agents/skills/agent-browser` is a local rewrite of the upstream vercel-labs stub. `npx skills update` can overwrite it.
+- `~/.agents/skills/` is the skill registry that all agents share. A real directory owns a skill, and a symlink only exposes it to another agent. Never copy a symlinked skill into a real directory, and never replace a real directory that another owner keeps there.
+- `~/.config/home-manager/common/agent-skills.nix` links each top-level skill of `~/.claude/skills` into the registry, except those in its `claudeOnly` list (`gemini`). When you add, rename, or delete a skill, the change reaches FreeHand and agy at the next `home-manager switch`, which sees only files that git tracks.
+- `~/.gitignore` ignores `~/.agents/skills/*` to keep the links out of git. If you add a real directory there, whitelist it.
+- `~/.agents/skills/agent-browser` is a local rewrite of the upstream vercel-labs stub, so `npx skills update` can overwrite it.
 
 ## Credits
 
