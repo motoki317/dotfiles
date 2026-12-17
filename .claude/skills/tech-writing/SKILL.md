@@ -62,7 +62,7 @@ Each kind of text takes this shape:
 | How-to doc | Make each heading a task the reader came to do. Put the steps in time order, and put a precondition before the step that needs it. |
 | Design doc | Open with the situation and the change, then give the answer and its groups. Give the rejected options and the open uncertainties their own groups. |
 | Reference | Follow the structure of the product, not an argument. Each entry answers its own question. |
-| Text an agent reads | State the intent and its reasons first, then the rules. Fold a list of cases into the principle they share. |
+| Text an agent reads | State the intent first, then the rules. Give a reason only where it decides when or how a rule applies. Fold a list of cases into the principle they share. |
 
 ## 4. Show the structure
 
@@ -94,7 +94,7 @@ Text: <file> [<image>...]" --model gemini-4-neon-high --dangerously-skip-permiss
   --settings '{"agentMode":"auto"}' --print-timeout 30m > <scratch>/reader.md 2> <scratch>/reader.log
 ```
 
-If you are Gemini, or `agy usage` shows no Gemini quota, send the same prompt to FreeHand (`freehand -p`) and say so in your reply.
+If you are Gemini, or `agy usage` shows no Gemini quota, send the same prompt to FreeHand (`freehand -p`) and say so in your reply. If you are FreeHand, send it to a Claude `reviewer` subagent instead.
 
 Compare the reader's one-sentence answer with your top, and its unanswered questions with your groups. Where they differ, the text failed, not the reader. Each question the text raises and does not answer, each place where the reader had to guess, and each jump or unneeded sentence it quotes is a failure too. Answer an unanswered question, or remove the line that raises it. Fix the structure, and test again after any change to the structure.
 
