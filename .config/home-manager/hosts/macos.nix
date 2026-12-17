@@ -1,5 +1,23 @@
 { config, pkgs, inputs, username, homeDirectory, ... }:
 
+let
+  # CLI for agents that noctiluca on WSL starts here over ssh, while their tools stay on the WSL hub.
+  # WSL runs the service's own binary instead. Update with ../common/fetch-prebuilt-hashes.sh noctiluca <ver>.
+  noctiluca = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "noctiluca";
+    version = "0.53.0";
+    src = pkgs.fetchurl {
+      url = "https://github.com/motoki317/noctiluca/releases/download/v${finalAttrs.version}/noctiluca_darwin_arm64.tar.gz";
+      hash = "sha256-EoXgbmGRNZI6FkdXKCBLXfUMEQj9WQcbIQXU9XvmaDc=";
+    };
+    sourceRoot = ".";
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 noctiluca $out/bin/noctiluca
+      runHook postInstall
+    '';
+  });
+in
 {
   home.username = username;
   home.homeDirectory = homeDirectory;
@@ -8,7 +26,7 @@
   # tmux clipboard tool consumed by common/tmux.nix
   _module.args.clipboardCommand = "pbcopy";
 
-  home.packages = import ../common/packages.nix { inherit pkgs inputs; };
+  home.packages = import ../common/packages.nix { inherit pkgs inputs; } ++ [ noctiluca ];
 
   home.file = {
     # Not needed with Docker Desktop
