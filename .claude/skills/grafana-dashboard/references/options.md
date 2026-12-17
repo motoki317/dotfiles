@@ -5,12 +5,22 @@ Exact JSON values for the options the skill names. Checked against the Grafana 1
 ## Field config (`fieldConfig.defaults`)
 
 - `min`, `max`: hard limits. Gauges and percentage thresholds use them; unset means computed from all fields in the panel.
-- `unit`: built-in id, or a custom form `suffix:<text>`, `prefix:<text>`, `si:<unit>`, `count:<unit>`, `currency:<code>`, `time:<format>`.
+- `unit`: built-in id such as `bpm`, `masskg`, `lengthkm`, `kcal`, `s`, `m`, `h`, or `locale` (thousands separators), or a custom form `suffix:<text>`, `prefix:<text>`, `si:<unit>`, `count:<unit>`, `currency:<code>`, `time:<format>`.
 - `decimals`: empty means automatic.
 - `noValue`: text for an empty result (default `-`).
 - `color.mode`: `fixed` (with `fixedColor`), `shades`, `thresholds`, `palette-classic`, `palette-classic-by-name`, `palette-saturated`, `continuous-GrYlRd`, `continuous-RdYlGr`, `continuous-BlYlRd`, `continuous-YlRd`, `continuous-BlPu`, `continuous-YlBl`, `continuous-blues`, `continuous-reds`, `continuous-greens`, `continuous-purples`, `continuous-viridis`, `continuous-magma`, `continuous-plasma`, `continuous-inferno`, `continuous-cividis`.
 - `thresholds`: `{mode: absolute | percentage, steps: [{value: null, color}, {value, color}, ...]}`. The first step is the base (minus infinity). Percentage steps are written as 0–100.
 - `mappings`: types `value`, `range` (`from`/`to`, null = unbounded), `regex`, `special` (`true`, `false`, `null`, `nan`, `null+nan`, `empty`). Mapped text skips unit formatting.
+
+## Showing thresholds (`fieldConfig.defaults`; `showThresholdMarkers` is under `options`)
+
+- Gauge: `color.mode: thresholds` and `showThresholdMarkers: true`.
+- Time series line: `color.mode: thresholds` with `custom.gradientMode: scheme` colors the line by state, and `custom.thresholdsStyle.mode: dashed` draws the boundaries.
+- Bars: a `barchart` panel with `color.mode: thresholds`.
+
+## Legend (`options.legend`)
+
+`showLegend`, `displayMode: list | table | hidden`, `placement: bottom | right`, `calcs` (same ids as `reduceOptions.calcs`), `sortBy` (the column title, such as `Last *` for `lastNotNull`), `sortDesc`, `width`.
 
 ## Overrides (`fieldConfig.overrides[].matcher.id`)
 
