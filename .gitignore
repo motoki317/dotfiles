@@ -37,7 +37,6 @@
 !/.gemini/config/
 /.gemini/config/*
 !/.gemini/config/AGENTS.md
-!/.gemini/config/mcp_config.json
 
 !/.config/
 /.config/*

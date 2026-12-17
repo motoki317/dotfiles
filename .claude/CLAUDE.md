@@ -51,6 +51,7 @@ Auto-memory is off. When the user gives an instruction that outlives the current
 - If you are not Claude Code, map Claude-specific tools, slash commands, agent types, and interaction patterns to your closest equivalent by intent. Do not emulate missing machinery.
 - GitHub: `gh`. A shell wrapper picks the account from the cwd's git origin, not `-R`: `attmcojp` → `toki-attm`, other GitHub → `motoki317`, no origin → active account (`gh auth status` bypasses it). Run `gh` from `~` to reach a non-attmcojp repo from outside its clone.
 - HTTP and web pages: `ax`, never `curl` (modes and fallbacks in `~/.claude/refs/web.md`).
+- ClickUp, Sentry, and Slite: `/noctiluca`.
 - In-place shell edits: `perl -i`, never `sed -i` or `awk`. With `-CSD` and non-ASCII code, also pass `-Mutf8`. For a missing command, retry with `nix run nixpkgs#<command>`.
 
 # Code
