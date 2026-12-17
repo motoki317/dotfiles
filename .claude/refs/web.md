@@ -1,6 +1,6 @@
-# Web fetching (`ax`)
+# Fetching web pages with `ax`
 
-- `ax <url> --md --all --budget <n>` returns the page's exact text. Without `--all`, extract modes stop at 50 blocks. `--budget` caps tokens, and `ax` reports truncation.
-- `ax` accepts curl-style flags.
-- Empty output means a JS-rendered page: try appending `.md` to the URL (many docs sites serve raw markdown — read it with `--body`), or fall back to WebFetch.
-- WebFetch summarizes through a sub-model. Use it for a single fact in a large page, or for `claude.ai` URLs that only it can reach.
+- To read a page's exact text, run `ax <url> --md --all --budget <n>`. Without `--all`, the extract modes stop after 50 blocks. `--budget` caps the output in tokens, and `ax` says when it truncated.
+- `ax` accepts the common `curl` flags, such as `-X`, `-H`, and `-d`.
+- If the output is empty, JavaScript renders the page. Append `.md` to the URL, because many docs sites serve raw Markdown there, and read it with `--body`. If that fails, use WebFetch.
+- WebFetch passes the page through a smaller model that summarizes it. Use it to find a single fact in a large page, or for `claude.ai` URLs, which only WebFetch can reach.
