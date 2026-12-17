@@ -23,6 +23,7 @@ FREEHAND = os.environ.get("GEMINI_REWRITE_FREEHAND") or "freehand"
 FREEHAND_MODEL = "gpt-6.3-astra"
 TIMEOUT_S = 12 * 60
 SKILL_DIRS = [Path(p).expanduser() for p in ("~/.claude/skills", "~/.agents/skills")]
+NOCTILUCA_SKILL = Path("~/.claude/skills/noctiluca/SKILL.md").expanduser()
 # agy streams its native tool names (read_file, write_file, edit_file), not the names in its init event.
 WRITES = re.compile(r"write|edit|replace|sed|delete|move|rename|command", re.I)
 ARG_MAX = 120_000  # Linux caps one argv string at 128 KiB, and agy takes the prompt as one.
@@ -93,10 +94,14 @@ def fill(text, values, strict):
 
 def build_prompt(blocks, mode, voice, context, text, count=1, base="", diff=""):
     prompt = fill(blocks[("base", None)], {k: blocks[(mode, k)] for k in ("TASK", "OUTPUT", "INPUT")}, False)
+    # The model inherits os.environ, and the noctiluca CLI works only when these hub variables are set.
+    hub = os.environ.get("NOCTILUCA_HUB_URL") and os.environ.get("NOCTILUCA_HUB_BEARER")
+    research = blocks[("research", "hub" if hub else "none")]
     # Collapse the gaps that empty settings leave, before the caller's text goes in unchanged.
-    prompt = fill(prompt, {"VOICE": voice, "CONTEXT": context, "COUNT": str(count), "BASE": base}, False)
+    prompt = fill(prompt, {"VOICE": voice, "CONTEXT": context, "COUNT": str(count), "BASE": base,
+                           "RESEARCH": research}, False)
     prompt = re.sub(r"\n{3,}", "\n\n", prompt)
-    return fill(prompt, {"TEXT": text, "DIFF": diff}, True)
+    return fill(prompt, {"TEXT": text, "DIFF": diff, "NOCTILUCA_SKILL": str(NOCTILUCA_SKILL)}, True)
 
 
 def context_items(specs):
@@ -300,7 +305,7 @@ def report(run, tmp, context):
     note(f"result by {run.label}")
     for t in run.tools:
         note(f"tool: {t.name} {t.target} [{t.state}]")
-    exempt = {os.path.realpath(c) for c in context if c.startswith("/")}
+    exempt = {os.path.realpath(c) for c in [*context, str(NOCTILUCA_SKILL)] if c.startswith("/")}
     for t in run.tools:
         if under_skills(t.target) and os.path.realpath(t.target) not in exempt:
             note(f"warning: the model read a skill file, so its rewrite may follow that skill: {t.target}")
