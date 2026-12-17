@@ -21,7 +21,7 @@ The script splits the answer at the `<<<` marker lines, so keep them exact.
 
 {{VOICE}}
 
-ここで指定していない文体（常体/敬体、口調）と書式は、元の文に合わせます。
+ここで指定していない文体（常体か敬体か、口調）と書式は、元の文に合わせます。
 
 ## 参考資料
 
