@@ -1,6 +1,12 @@
 # Rewrite prompt
 
-`scripts/gemini-rewrite` assembles its prompt from the fenced blocks below: it fills `base` with one mode's `TASK`, `OUTPUT`, and `INPUT` blocks, and inserts the `--kind` block into `{{VOICE}}`, and the `research` block into `{{RESEARCH}}`: `hub` when the noctiluca CLI can reach the session's tools, `none` otherwise. Keep the `<<<` marker lines exact.
+`scripts/gemini-rewrite` builds its prompt from the fenced blocks below. It starts from `base` and fills its slots:
+
+- `{{TASK}}`, `{{OUTPUT}}`, and `{{INPUT}}` take the blocks of one mode: `single`, `batch`, or `edit`.
+- `{{VOICE}}` takes the block of the `--kind` given, followed by the `--voice` text.
+- `{{RESEARCH}}` takes `hub` when the noctiluca CLI can reach the session's tools, and `none` otherwise.
+
+The script splits the answer at the `<<<` marker lines, so keep them exact.
 
 ## base
 
@@ -48,7 +54,7 @@
 - 結論か読者への依頼を先に書く。
 - 1文に1つの内容を書く。「この」「上記の」は直前を指すときだけ使う。
 - 手順は操作順に、どこで（画面やコマンド）何をするかを書く。
-- あることとすることを肯定文で書く。「Aではなく」は、読者がAと思い込みそうなときだけ残す。
+- 何があるか、何をするかを肯定文で書く。「Aではなく」は、読者がAと思い込みそうなときだけ残す。
 - 見出し、箇条書き、表は元の構成を基本とし、読みやすくなる場合のみ変える。
 
 ## 守ること
