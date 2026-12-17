@@ -1,6 +1,6 @@
 # Rewrite prompt
 
-`scripts/gemini-rewrite` assembles its prompt from the fenced blocks below: it fills `base` with one mode's `TASK`, `OUTPUT`, and `INPUT` blocks, and inserts the `--kind` block into `{{VOICE}}`. Keep the `<<<` marker lines exact.
+`scripts/gemini-rewrite` assembles its prompt from the fenced blocks below: it fills `base` with one mode's `TASK`, `OUTPUT`, and `INPUT` blocks, and inserts the `--kind` block into `{{VOICE}}`, and the `research` block into `{{RESEARCH}}`: `hub` when the noctiluca CLI can reach the session's tools, `none` otherwise. Keep the `<<<` marker lines exact.
 
 ## base
 
@@ -21,9 +21,11 @@
 
 {{CONTEXT}}
 
-「なし」の場合は元の文だけで書き直してください。ファイルやURLが指定されている場合は先に読み込み、事実確認と想定読者の把握に使います。資料に基づいて事実を修正した場合は「変えた点」に記載してください。
+ファイルやURLが指定されている場合は先に読み込み、事実確認と想定読者の把握に使います。資料に基づいて事実を修正した場合は「変えた点」に記載してください。
 
-参考資料に挙げたもの以外、`~/.claude/skills`と`~/.agents/skills`配下のファイルは読まないでください。コマンドも実行しないでください。
+参考資料に挙げたもの以外、`~/.claude/skills`と`~/.agents/skills`配下のファイルは読まないでください。
+
+{{RESEARCH}}
 
 ## 3つの原則
 
@@ -203,4 +205,20 @@ GitHubのPRまたはissueの本文。動機（Motivation、なぜ）の節には
 
 ````
 ソースコードのコメント。なぜそうするのか、なぜ別の方法をとらないのかだけを書く。
+````
+
+## research
+
+### hub
+
+````
+想定読者が何を見たかとどの事実が正しいかを確かめるため、資料や元の文が指す参照先のうち必要なものを読んでください。Slackのスレッド、ClickUpのタスク、Sentryのissue、Sliteのノートは`noctiluca`コマンドで、GitHubのPRとissueは`gh`コマンドで読めます。`noctiluca`の使い方は`{{NOCTILUCA_SKILL}}`に書いてあります。
+
+これらのサービスには読むツールとコマンド（read、get、search、list、find、view）だけを使い、投稿、リアクション、編集、作成、削除はしないでください。
+````
+
+### none
+
+````
+参考資料と元の文だけを使ってください。コマンドは実行しないでください。
 ````

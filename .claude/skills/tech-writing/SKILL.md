@@ -43,7 +43,7 @@ When revising someone else's text, also preserve each sentence's emphasis and it
 
 Run the rewrite on every human-facing text (Slack posts, reports, docs, Slite notes, PR/issue bodies, code comments). Skip it only for a short acknowledgement such as 「わかった」.
 
-1. Save sources to files. Because the rewriter cannot access Slack or Slite, export any thread, note, ticket, or diff the text relies on. Pass local files by path and public pages by URL. Pass raw sources, not a session summary.
+1. Write what you know about the reader (who they are and what they have seen) to a file. Pass that file with the raw sources that the text relies on, not a session summary. Pass local files (such as a diff) by path and public pages by URL. For threads, tickets, notes, and PRs, pass their links in a session that noctiluca started so the rewriter can read them itself. Otherwise, export each one to a file and pass it.
 2. Run the script in the background and wait for the completion notice (usually under a minute). Never poll by process name (`pgrep -f`, `ps | grep`) — the polling command matches itself and loops forever.
 
    ```bash

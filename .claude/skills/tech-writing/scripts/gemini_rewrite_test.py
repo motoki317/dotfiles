@@ -84,6 +84,24 @@ class SlackVoice(unittest.TestCase):
             self.assertNotIn("env voice", self.prompt(*args))
 
 
+class Research(unittest.TestCase):
+    def prompt(self, **hub):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("NOCTILUCA_")}
+        p = subprocess.run([sys.executable, "-I", str(SCRIPT), "--print-prompt", "-"], input="draft\n",
+                           capture_output=True, text=True, env={**env, **hub})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout
+
+    def test_noctiluca_research_is_read_only_and_needs_the_session_hub(self):
+        out = self.prompt(NOCTILUCA_HUB_URL="http://127.0.0.1:1/mcp", NOCTILUCA_HUB_BEARER="t")
+        self.assertIn("noctiluca/SKILL.md", out)
+        self.assertIn("これらのサービスには読むツールとコマンド", out)
+        for hub in ({}, {"NOCTILUCA_HUB_URL": "http://127.0.0.1:1/mcp"}):
+            out = self.prompt(**hub)
+            self.assertNotIn("noctiluca", out)
+            self.assertIn("コマンドは実行しないでください", out)
+
+
 class Engines(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
