@@ -28,7 +28,7 @@ State what is true and what to do. Keep a contrast ("not X") only where the read
 
 ## 2. Use the reader's words
 
-Use the names already in the code, UI, or the reader's vocabulary, and stick to one name per concept. Link each PR, issue, or ticket by its URL.
+Use the names already in the code, UI, or the reader's vocabulary, and stick to one name per concept. Name each thing by what the reader sees, such as a screen or dashboard with its environment, not by an internal ID. Link each PR, issue, or ticket by its URL.
 
 ## 3. Preserve source meaning
 
