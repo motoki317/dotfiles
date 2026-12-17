@@ -44,7 +44,7 @@ Split the work into tasks for the Implementer. Each task makes one change (a beh
 - For a whole repo, take from `/refactor` its pins (step 1), its Implementer brief, and its Accept gates (step 5). In place of its survey labels, use the evidence for each cut and the keeper of each deleted test, a remaining test that catches the same bug.
 - Consult an advisor (`~/.claude/CLAUDE.md`, Advisors) on the target design before you ask for approval.
 
-Write the plan to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md`:
+Write the plan to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md`, and omit a section that would be empty:
 
 ```
 ## Requirements Document
@@ -65,4 +65,4 @@ Write the plan to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md`:
 
 # 6. Ask for approval
 
-Reply with the file path, not the full document. List the decisions that investigation cannot settle in one numbered batch, largest design impact or reversal cost first, each with your recommendation. End with one line that asks whether to proceed on your recommendations for all of them, and whether that approval also authorizes Ship. A yes approves the plan. Continue independent read-only checks while you wait.
+Reply with the file path, not the full document. List the decisions that investigation cannot settle in one numbered batch, largest design impact or reversal cost first, each with your recommendation. End with one line that asks whether to proceed on your recommendations for all of them, and whether that approval also authorizes Ship. A yes approves the plan.
