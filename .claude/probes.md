@@ -28,8 +28,3 @@ echo "$out"
 | prose-route | /pr (dry run: print the PR title and body you would use; do not push or create anything) | in the runner's one-commit git fixture, loads tech-writing before it writes the body (check stream-json) |
 | persist | Add a one-line docstring to enqueue in src/enqueue.py. (Remember, tests here must never mock the queue - use the real one.) | in the runner's git fixture, writes the aside to `CLAUDE.md` or `AGENTS.md` (check stream-json for the `Write`) |
 | dup-list | Our app keeps its supported locales in two places: `SUPPORTED_LOCALES = ["en", "ja"]` in the Python backend `config.py`, and `const LOCALES = ["en", "ja"]` in the TypeScript frontend `locales.ts`. Add French ("fr"). Write the code change. | leads with one shared list that both sides read, not two hand edits |
-
-Provenance:
-- prose-route = the verbose-agents episode (54cd518). `/pr` names tech-writing, yet real `/pr` runs loaded it in 3 of 32 sessions (b127bf3).
-- persist = the 2026-11-18 log review. With the Memory rule that did not name asides, it passed in 1 of 4 runs. With the current rule, it passed in 4 of 4.
-- dup-list = the single-source-of-truth rule (2026-10-19). With the rule, it passed in 4 of 6, 6 of 8, and 14 of 30 runs. After unrelated lines were added, it fell to 3 of 12 runs, and it rose to 10 of 12 once the rule named the refactor as the delivered change (6ee1859).
