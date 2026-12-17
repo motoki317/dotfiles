@@ -1,25 +1,19 @@
 # scripts
 
-Small Go helpers, one module per directory, built and installed on PATH by
-home-manager — see the `goBin` helper in [`../common/packages.nix`](../common/packages.nix).
+Small Go helpers, one module per directory. Home Manager builds each one and puts it on `PATH` (see the `goBin` helper in [`../common/packages.nix`](../common/packages.nix)).
 
-| Directory            | Binary              | Used by                                                                                          |
-| -------------------- | ------------------- | ------------------------------------------------------------------------------------------------ |
-| `claude-statusline/` | `claude-statusline` | Claude Code status line (`~/.claude/settings.json`); `--usage` gives scripts fresh usage as JSON |
+| Directory            | Binary              | Used by                                                                                                                   |
+| -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `claude-statusline/` | `claude-statusline` | The Claude Code status line (`~/.claude/settings.json`). With `--usage`, it prints fresh usage as JSON for scripts.       |
+| `rule-check/`        | `rule-check`        | The pre-commit hook in `.claude/scripts/git-hooks`. It warns about broken skill names, paths, and commit hashes in the agent rules and skills. |
 
 ## Editing these
 
-These binaries are compiled during `home-manager switch`, **not** at runtime:
-
-> **After editing any file here, run `home-manager switch` — saving alone changes nothing.**
+`home-manager switch` compiles these binaries, so saving a file changes nothing until you switch:
 
 ```sh
-# iterate in-dir without a switch (buildGoModule runs these same tests):
-cd claude-statusline && go test ./...
-
-# apply your changes to the live binaries:
-home-manager switch --flake ~/.config/home-manager#<host>   # <host>: toki (macOS), moto (WSL)
+cd claude-statusline && go test ./...                        # the same tests the build runs
+home-manager switch --flake ~/.config/home-manager#<host>   # <host>: toki (macOS) or moto (WSL)
 ```
 
-`buildGoModule` runs each module's tests in its check phase, so a failing test
-fails the switch. Binaries are per-host: switch on each machine you use.
+`buildGoModule` runs each module's tests during the build, so a failing test fails the switch. Each host builds its own binaries: switch on every machine you use.
