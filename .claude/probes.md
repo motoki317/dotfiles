@@ -1,10 +1,10 @@
 # Steering probes
 
-Each probe specifies an essential agent behavior. `META.md` Change discipline says when to run the probes and which ones belong here.
+Each probe below is a prompt that checks one essential agent behavior. `META.md` ("Changing and testing a rule") says when to run the probes and which behaviors earn a probe.
 
-Run each probe in a fresh headless session (`claude -p "<prompt>"`) from an empty directory so the cwd leaks no context. Judge the output against the expectation. When the expectation is a tool or skill invocation, add `--verbose --output-format stream-json`.
+Run each probe in a fresh headless session (`claude -p "<prompt>"`) from an empty directory, so that the working directory gives the agent no extra context. Then judge the output against the probe's expectation. When the expectation is that the agent calls a tool or a skill, add `--verbose --output-format stream-json` so that the output shows the calls.
 
-To run all rows in parallel, paste the script below. It prints a directory containing one `<id>.jsonl` per row.
+To run all probes in parallel, paste the script below. It prints a directory that holds one `<id>.jsonl` per probe.
 
 ```bash
 out=$(mktemp -d)
