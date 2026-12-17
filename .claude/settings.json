@@ -52,6 +52,8 @@
   "autoMemoryEnabled": false,
   "syncClaudeAiSkills": false,
   "deniedMcpServers": [
+    { "serverUrl": "https://mcp.clickup.com/mcp" },
+    { "serverUrl": "https://mcp.sentry.dev/mcp" },
     { "serverUrl": "https://api.slite.com/mcp" }
   ],
   "skipDangerousModePermissionPrompt": true,
