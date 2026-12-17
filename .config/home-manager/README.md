@@ -1,32 +1,39 @@
 # home-manager
 
-Standalone [home-manager](https://github.com/nix-community/home-manager) flake for toki's machines — deliberately **not** integrated into nix-darwin.
+A standalone [home-manager](https://github.com/nix-community/home-manager) flake for toki's machines. It is deliberately not part of nix-darwin.
 
-- Hosts: `toki` (macOS, `hosts/macos.nix` + `hosts/common.nix`) and `moto` (WSL, `hosts/wsl.nix`).
-- Apply: `home-manager switch --flake ~/.config/home-manager#<host>`.
-- nix-darwin lives separately at `/etc/nix-darwin` (config attr `darwinConfigurations."toki"`; Nix via the open-source DetSys installer): it owns `/etc/zsh*`, Nix itself, and the Linux builder, and does not reference home-manager.
+- The flake has two hosts: `toki` (macOS: `hosts/macos.nix` and `hosts/common.nix`) and `moto` (WSL: `hosts/wsl.nix` and `hosts/common.nix`).
+- Apply a host with `home-manager switch --flake ~/.config/home-manager#<host>`.
+- nix-darwin lives separately in `/etc/nix-darwin` as `darwinConfigurations."toki"`, and the open-source DetSys installer installs Nix. nix-darwin owns `/etc/zsh*`, Nix itself, and the Linux builder, and it does not reference home-manager.
 
-## Ownership
+## Which files home-manager owns
 
-- home-manager manages `~/.bashrc`, `~/.bash_profile`, and `~/.profile` on both hosts, plus `~/.zshenv`, `~/.zprofile`, and `~/.zshrc` on macOS, as read-only nix-store symlinks. Edit the host file or `common.nix` instead.
-- Non-declarative escape hatches: `~/.profile.common` (sourced from bash `bashrcExtra` on both hosts and zsh `initContent` on macOS), plus optional `~/.bashrc.local` (both hosts) and `~/.zshenv.local` (macOS).
+home-manager writes these files as read-only symlinks into the Nix store, so edit the host file or `common.nix` instead of the files:
+- `~/.bashrc`, `~/.bash_profile`, and `~/.profile` on both hosts.
+- `~/.zshenv`, `~/.zprofile`, and `~/.zshrc` on macOS.
 
-## PATH mechanics (macOS)
+For settings you do not want in the flake, the shells source these files if they exist:
+- `~/.profile.common`: from bash `bashrcExtra` on both hosts, and from zsh `initContent` on macOS.
+- `~/.bashrc.local` on both hosts, and `~/.zshenv.local` on macOS, which `~/.zshrc` sources despite its name.
 
-Homebrew (`/opt/homebrew`, Apple Silicon) enters `PATH` via `programs.zsh.initContent` (`eval "$(/opt/homebrew/bin/brew shellenv)"` in `macos.nix`). It must live in `initContent` (`~/.zshrc`), **not** `profileExtra` (`~/.zprofile`), because tmux runs non-login shells (`common/tmux.nix`: `default-command $SHELL`) that never source `~/.zprofile`. Non-login shells are intentional — macOS `/etc/zprofile` runs `path_helper`, which reorders `PATH` and shadows nix binaries. Put anything needed on interactive `PATH` in `initContent`, and keep macOS-only settings in `macos.nix` rather than `common.nix`.
+## Putting a command on PATH on macOS
 
-## Gotchas
+Put anything that interactive shells need on `PATH` in `programs.zsh.initContent` (`~/.zshrc`), not in `profileExtra` (`~/.zprofile`). tmux starts non-login shells (`default-command $SHELL` in `common/tmux.nix`), and non-login shells never source `~/.zprofile`. The non-login shells are intentional: macOS `/etc/zprofile` runs `path_helper`, which reorders `PATH` so that system binaries shadow Nix binaries.
 
-### nixpkgs ≥ 26.11 dropped x86_64-darwin
+Homebrew follows this rule: `macos.nix` runs `eval "$(/opt/homebrew/bin/brew shellenv)"` in `initContent`. Keep macOS-only settings in `macos.nix`, not in `common.nix`.
 
-`nixos-unstable` at 26.11 dropped `x86_64-darwin`: evaluating `pkgs` for that platform throws. Because this flake tracks `nixos-unstable`, any flake input whose transitive evaluation instantiates `x86_64-darwin` breaks `home-manager switch` on `aarch64-darwin`, even though no host targets `x86_64-darwin`. `flake-parts` flakes are the usual trap because they enumerate every system in their `systems` input and can strictly evaluate per-system outputs (`formatter`/`checks`) regardless of which attribute is requested (seen with `modem-dev/hunk`, whose `bun2nix` input lists `x86_64-darwin`).
+## Known problems
 
-**Rule:** for tools not in nixpkgs, install prebuilt release binaries instead of consuming a build-from-source flake — follow the `ax`/`hunk` pattern in `common/packages.nix` (`fetchurl` per `pkgs.system`, `stdenvNoCC.mkDerivation`). This works on both hosts and avoids `flake-parts` evaluation.
+### A flake input breaks `home-manager switch` on macOS (nixpkgs 26.11 and later)
 
-### Apple M4: nix-darwin's `nix.linux-builder` (qemu) crash-loops
+To install a tool that nixpkgs lacks, use its prebuilt release binary, not its build-from-source flake. Follow the `ax` and `hunk` entries in `common/packages.nix`: `fetchurl` per `pkgs.system`, then `stdenvNoCC.mkDerivation`. This works on both hosts.
 
-On Apple Silicon M4 (confirmed on M4 Max / `Mac16,6`), `nix.linux-builder.enable` fails: the qemu darwin-builder VM aborts at vCPU init with `hvf_arch_init_vcpu: assertion failed (HV_SYS_REG_SMCR_EL1 == …)`, a qemu/Hypervisor.framework mismatch on M4 SME registers (`SMCR_EL1`, qemu 11.0.1, where `accel=hvf:tcg` aborts instead of falling back). The launchd daemon `org.nixos.linux-builder` then crash-loops (`last exit code = 134`, SIGABRT). The nixpkgs `darwin-builder` (qemu, ssh `localhost:31022`) hits the same bug.
+The reason: `nixos-unstable` dropped `x86_64-darwin` at 26.11, and evaluating `pkgs` for that platform now throws. This flake tracks `nixos-unstable`, so any input whose evaluation instantiates `x86_64-darwin` breaks the switch on `aarch64-darwin`, even though no host targets `x86_64-darwin`. Flakes built on `flake-parts` are the usual cause: they enumerate every system in their `systems` input and can evaluate per-system outputs such as `formatter` or `checks` whatever attribute you request. `modem-dev/hunk` hit this through its `bun2nix` input, which lists `x86_64-darwin`.
 
-**Fix:** use an Apple Virtualization.framework (`vfkit`/`vz`) builder, which handles M4 SME natively — for example `virby-nix-darwin` (`github:quinneden/virby-nix-darwin`, turnkey vfkit module with on-demand + Rosetta) or a Lima/vz builder wired into `nix.buildMachines`.
+### nix-darwin's `nix.linux-builder` crash-loops on Apple M4
 
-To diagnose a dead builder, run `sudo launchctl print system/org.nixos.linux-builder` (check `last exit code` and `runs`), then run the start script in the foreground to capture qemu's stderr.
+Use a Linux builder on Apple Virtualization.framework (`vfkit` or `vz`), which handles the M4's SME registers. For example, use `virby-nix-darwin` (`github:quinneden/virby-nix-darwin`, a vfkit module that starts on demand and supports Rosetta), or wire a Lima builder on `vz` into `nix.buildMachines`.
+
+The qemu builder fails: with `nix.linux-builder.enable` on an M4 (confirmed on an M4 Max, `Mac16,6`), its VM aborts at vCPU init with `hvf_arch_init_vcpu: assertion failed (HV_SYS_REG_SMCR_EL1 == …)`. qemu 11.0.1 and Hypervisor.framework disagree on the M4's SME register `SMCR_EL1`, and `accel=hvf:tcg` aborts instead of falling back to `tcg`. The launchd daemon `org.nixos.linux-builder` then crash-loops with `last exit code = 134` (SIGABRT). The nixpkgs `darwin-builder` (qemu, ssh on `localhost:31022`) has the same bug.
+
+To diagnose a dead builder, run `sudo launchctl print system/org.nixos.linux-builder` and check `last exit code` and `runs`. Then run the builder's start script in the foreground to see qemu's stderr.
