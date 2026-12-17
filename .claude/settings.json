@@ -51,6 +51,9 @@
   "tui": "fullscreen",
   "autoMemoryEnabled": false,
   "syncClaudeAiSkills": false,
+  "deniedMcpServers": [
+    { "serverUrl": "https://api.slite.com/mcp" }
+  ],
   "skipDangerousModePermissionPrompt": true,
   "switchModelsOnFlag": false,
   "remoteControlAtStartup": false,
