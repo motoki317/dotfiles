@@ -20,4 +20,4 @@ Run `home-manager switch` for subsequent package updates.
 
 Agents reach ClickUp, Sentry, and Slite only through the noctiluca CLI in sessions that noctiluca starts (`.claude/skills/noctiluca/SKILL.md`). An agent that you start by hand cannot reach these services.
 
-Because noctiluca logs in to each service once for all agents, do not register these services as MCP servers in Claude Code, FreeHand, or agy. For the same reason, `.claude/settings.json` blocks the claude.ai connectors for these services in Claude Code.
+Because noctiluca logs in to each service once for all agents, do not register these services as MCP servers in Claude Code, FreeHand, or agy. For the same reason, do not connect claude.ai connectors: Claude Code loads every connected one into each session.
