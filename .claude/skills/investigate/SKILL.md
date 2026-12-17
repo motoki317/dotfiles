@@ -16,6 +16,5 @@ Find the cause of an error, a failing test, or an anomaly by testing competing h
 # Report
 
 - The root cause, the chain of evidence, and your confidence.
-- Any reported symptom that the cause leaves unexplained.
 - The suggested fix, its risks, and other code at the same risk.
 - The rejected hypotheses, and why you rejected each.
