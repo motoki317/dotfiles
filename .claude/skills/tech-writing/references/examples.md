@@ -1,6 +1,6 @@
 # Examples
 
-Each example shows the reader's question, the answer at the top, and how the structure under it answers what the answer raises. The published examples were popular posts written before LLM writing became common. They are not perfect; read them for their structure, not their style.
+Each example shows the reader's question, the answer at the top, and how the structure under it answers what the answer raises. The published examples were popular posts written before LLM writing became common. They are not perfect. Read them for their structure, not their style.
 
 ## A report in a thread (invented)
 
@@ -18,10 +18,7 @@ After, from the answer down:
 >
 > 依頼になかった変更が1つあります。タイムアウトを30秒から10秒に縮めました。不要なら外します。
 
-- The answer and the request come first.
-- Both bullets answer the one question the answer raises: 「本当に直った？」.
-- The timeout change is another kind of item, a decision for the owner, so it gets its own block.
-- The retry sentence raised a question it did not answer, so it is gone.
+Step 3 of `SKILL.md` shows the outline under the "After" text and why each point stayed or left.
 
 ## A postmortem: Zennで発生した障害の原因と行なった対策のまとめ
 
