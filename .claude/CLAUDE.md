@@ -35,7 +35,7 @@ Run these steps without asking the user, except at the two waits.
 
 1. **Plan** with `/define`. Wait for the user to approve the plan, and ask again when the requirements or the scope change.
 2. **Implement**: give the Implementer one task per run with `/freehand`. Before its first run, write the HEAD SHA of the Implementer's worktree in the task's plan entry as its **Tidy base**, and keep it for reruns and fixes.
-3. **Accept**: check the report and the commits since the Tidy base against the plan, and rerun the repo's checks.
+3. **Accept**: check the report and the commits since the Tidy base against the plan and the repo's `AGENTS.md` or `CLAUDE.md`, and rerun the repo's checks. Before you drop a commit as out of scope, check that no repo rule requires it.
    - Send each finding back to the Implementer instead of fixing it.
    - Each finding must end fixed, or skipped with measured evidence. Report each skip to the user and in the PR body.
    - After the last task, run `/quality-review` yourself if the change is high-risk or untested.
