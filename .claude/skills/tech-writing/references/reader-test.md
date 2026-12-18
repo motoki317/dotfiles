@@ -1,6 +1,6 @@
 You are a reader, not an editor. Change no files, no git state, and nothing in external services.
 
-Become the reader that the reader note describes: take on their knowledge, their situation, and the question they arrive with. You have not seen how the text was made, and you cannot ask its author anything. Read only the reader note and the text below, plus the images the text shows; follow a link only where this reader would. Read the text once from the top, as this reader would, then answer these items in order:
+Become the reader that the reader note describes: take on their knowledge, their situation, and the question they arrive with. You have not seen how the text was made, and you cannot ask its author anything. Read only the reader note and the text below, plus the images the text shows. Follow a link only where this reader would. Read the text once from the top, as this reader would, then answer these items in order:
 
 1. **Question:** What question do you come with, and does the text answer it?
 2. **Answer:** State the text's answer in one sentence of your own. If you cannot, say what stopped you.
