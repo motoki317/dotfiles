@@ -5,17 +5,17 @@ argument-hint: "[base-branch]"
 allowed-tools: [Bash, Read, Grep, Agent]
 ---
 
-Open a PR whose body says why the change exists, then run `/address` on it. The base branch is the argument, or `main`.
+Open a PR whose body says why the change exists, then run `/address`. The base branch is the argument, or `main`.
 
 1. Run `/rebase-clean <base>`.
 2. Load `/tech-writing` before you write the PR body, and follow it.
    - Write the title in Conventional Commits, under 70 characters.
-   - Follow the repo's PR template or project PR skill. If it has neither, use `## Motivation`, `## Changes`, and `## Test plan`.
-   - Write the motivation as the intent (`~/.claude/CLAUDE.md`, Core Values): who needs what outcome, and what gets better for them after the merge. A description of the old behavior or of the code change does not say why.
-   - Cover only why the change exists, what changed, how you verified it, and each skipped finding. In the test plan, list the tests that prove the change with their CI jobs, and each manual check.
-   - If a future reader needs a detail that the body leaves out, put it in code, comments, or docs, and run step 1 again.
-   - Save `git diff origin/<base>...HEAD` to a file. Run the rewrite of `/tech-writing` on the draft with that file as `--context`.
-3. For a UI change, add a section with before-and-after screenshots of each changed screen or state. Capture "before" from a build of `origin/<base>`, for example in a `git worktree`. Upload the PNGs to a secret gist and embed their raw URLs. Run these commands in one shell call, because `GH_TOKEN` does not persist between calls:
+   - Follow the repo's PR template, or use `## Motivation`, `## Changes`, and `## Test plan`.
+   - In the motivation, say who needs what outcome and what gets better. A description of the old behavior or of the code change does not say why.
+   - Include each skipped finding. In the test plan, list the tests that prove the change, and each manual check.
+   - Put details a future reader needs in code or docs, not only in the body.
+   - Pass `git diff origin/<base>...HEAD` as `--context` to the rewrite.
+3. For a UI change, add before-and-after screenshots, with "before" from a build of `origin/<base>`. Upload them to a secret gist in one shell call (`GH_TOKEN` does not persist), and embed their raw URLs:
    ```bash
    export GH_TOKEN=$(gh auth token --user <account that opens the PR>)
    url=$(gh gist create -d "<repo> PR screenshots" <a one-line README.md>)
@@ -24,15 +24,7 @@ Open a PR whose body says why the change exists, then run `/address` on it. The 
    git -C <dir> -c credential.helper='!gh auth git-credential' push -q
    # In the body: ![after](https://gist.githubusercontent.com/<account that opens the PR>/<gist id>/raw/<file>.png)
    ```
-4. End the body with a line `@codex review`, and save the body to a file. Never push to `main`. Push and open the PR:
-   ```bash
-   git push --force-with-lease -u origin HEAD
-   gh pr create --base <base> --title "<title>" --body-file <file>
-   ```
+4. End the body with a line `@codex review`. Never push to `main`. Push with `--force-with-lease`, and open the PR with `gh pr create`.
 5. Unless the user opted out, run `/address` on the new PR.
 
-## Edit the body of an open PR
-
-1. Get the body with `gh pr view <pr> --json body -q .body > <file>`. Count its images with `grep -oE 'user-attachments|gist\.githubusercontent' <file> | wc -l`.
-2. Edit the file, and apply it with `gh pr edit <pr> --body-file <file>`.
-3. Get the body again, and check that the image count did not change.
+When you edit an open PR's body, check that its image count (`user-attachments`, `gist.githubusercontent`) did not change.
