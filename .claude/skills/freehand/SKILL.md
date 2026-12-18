@@ -5,11 +5,11 @@ description: Run Microsoft FreeHand, an OpenAI model, headless as the Implemente
 
 # FreeHand
 
-FreeHand is a headless agent on an OpenAI model. It does one of two jobs per run: Work, as the Implementer of one plan task, or Advise, as a read-only advisor from another model family.
+Each FreeHand run does one of two jobs: Work, as the Implementer of one plan task, or Advise, as a read-only advisor from another model family. Nothing technical stops FreeHand from pushing, so its brief and your check after the run must.
 
 ## 1. Prepare the directory
 
-FreeHand has no sandbox, so run it in a repo or worktree, never in `~`. Before its first run in a directory, trust the directory so that FreeHand loads the directory's `AGENTS.md` and project skills:
+FreeHand has no sandbox, so run it in a repo or worktree, never in `~`. Before its first run in a directory, mark the directory as trusted, so that FreeHand loads the directory's `AGENTS.md` and project skills:
 
 ```bash
 "$(dirname "$(readlink -f "$(command -v freehand)")")/python" -I -c 'import sys, pathlib; from freehand import session; session.set_trust(pathlib.Path(sys.argv[1]), True)' <dir>
@@ -29,8 +29,10 @@ cd <dir> && freehand -p - < brief.md 2> <scratchpad>/freehand.log      # new ses
 cd <dir> && freehand -c -p - < next.md 2> <scratchpad>/freehand.log    # continue the folder's last session
 ```
 
-Run it in the background with `timeout: 7200000` and wait for the completion notice. Stdout is the final report. To steer a run, stop it and continue the session with the correction.
+Run it in the background with `timeout: 7200000`, and wait for the completion notice. Stdout is the final report. To correct a run, stop it and continue the session with the correction.
 
-Inside FreeHand, which has no subagents, run it in the foreground with `timeout_s: 7200`. Use it there only for Work: a FreeHand advisor would share your model family.
+When you are FreeHand, run it in the foreground with `timeout_s: 7200`, because you have no subagents. Use it only for Work: a FreeHand advisor would have your model family.
 
-Only its instructions keep FreeHand from pushing, so after each Work run, check `git log` and the remote for anything it pushed.
+## 4. Check for pushes
+
+After each Work run, check `git log` and the remote for anything that FreeHand pushed.
