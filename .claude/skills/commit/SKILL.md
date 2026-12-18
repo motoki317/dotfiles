@@ -4,8 +4,6 @@ description: Stage and commit in logical units with WHY-focused messages. Use wh
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git restore:*), Bash(git show:*)
 ---
 
-Commit the current changes as one commit per logical change, each with a message that says why the change exists.
-
 ## Context
 
 !`git status --short`
@@ -16,6 +14,6 @@ Commit the current changes as one commit per logical change, each with a message
 
 ## Steps
 
-1. Put a refactor in its own commit, apart from behavior changes.
-2. To split one file across commits, pipe the answers to `git add -p`, such as `printf 'y\nn\n' | git add -p <file>`. A bare `git add -p` has no TTY and stages nothing.
-3. Write each message in Conventional Commits: `type(scope): imperative summary`, under 50 characters. A `git commit --fixup` commit keeps the `fixup!` subject that git writes. In the body, follow the comment rule in `~/.claude/CLAUDE.md` (Code).
+1. Commit each logical change alone, and refactors apart from behavior changes.
+2. To split a file, pipe answers to `git add -p`, such as `printf 'y\nn\n' | git add -p <file>`. A bare `git add -p` has no TTY and stages nothing.
+3. Write the subject in Conventional Commits, under 50 characters, except a `fixup!` subject. In the body, write only why, as `~/.claude/CLAUDE.md` (Code) says.
