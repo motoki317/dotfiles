@@ -16,6 +16,6 @@ Commit the current changes as one commit per logical change, each with a message
 
 ## Steps
 
-1. Group the changes into logical units, one per commit. Put a refactor in its own commit, apart from behavior changes.
-2. To split one file across commits, read `git diff <file>` first, then pipe the answers to `git add -p`, such as `printf 'y\nn\n' | git add -p <file>`. A bare `git add -p` has no TTY and stages nothing.
-3. Write each message in Conventional Commits: `type(scope): imperative summary`, under 50 characters. A `git commit --fixup` commit keeps the `fixup!` subject that git writes. Write the body as the comment rule in `~/.claude/CLAUDE.md` (Code) says: only why and why not.
+1. Put a refactor in its own commit, apart from behavior changes.
+2. To split one file across commits, pipe the answers to `git add -p`, such as `printf 'y\nn\n' | git add -p <file>`. A bare `git add -p` has no TTY and stages nothing.
+3. Write each message in Conventional Commits: `type(scope): imperative summary`, under 50 characters. A `git commit --fixup` commit keeps the `fixup!` subject that git writes. In the body, follow the comment rule in `~/.claude/CLAUDE.md` (Code).
