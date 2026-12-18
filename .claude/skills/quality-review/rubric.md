@@ -14,7 +14,7 @@ Judge the change against its stated intent, not against what the code appears to
 
 # Simplicity
 
-Judge each addition against the ladder, the whole-system rule, and the single-source-of-truth rule in `~/.claude/CLAUDE.md` (Code). Look for:
+Judge each addition against the "Reuse before you write" list, the whole-system rule, and the single-source-of-truth rule in `~/.claude/CLAUDE.md` (Code). Look for:
 
 - an abstraction with a single implementation or a single caller
 - configurability used only one way, or a parameter that every call site passes the same value
@@ -24,7 +24,7 @@ Judge each addition against the ladder, the whole-system rule, and the single-so
 - tests that assert a contract another test already covers at the same layer
 - verbosity copied from the surrounding code rather than the project's idioms
 
-Do not propose cutting the only test of a requirement, or anything that `~/.claude/CLAUDE.md` (Code) says never to simplify away.
+Do not propose cutting the only test of a requirement, or anything that `~/.claude/CLAUDE.md` (Code) says never to remove.
 
 ## Comments
 
