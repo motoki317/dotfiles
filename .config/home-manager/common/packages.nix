@@ -107,7 +107,7 @@ let
   # through ssh, because toki-mbp's tailnet address is shared with other people's devices.
   freehandLocal = pkgs.writeShellApplication {
     name = "freehand-local";
-    runtimeInputs = [ pkgs.jq pkgs.openssh ];
+    runtimeInputs = [ pkgs.flock pkgs.jq pkgs.openssh ];
     text = ''
       keyfile=projects/local-llm-mac/omlx/state/settings.json
       read_key() { jq -er '.auth.api_key | select(length > 0)'; }
@@ -121,23 +121,30 @@ let
         host=''${OMLX_SSH_HOST:-toki-mbp}
         # shellcheck disable=SC2029 # the relative path is meant to expand here and resolve on the server
         OMLX_API_KEY=''${OMLX_API_KEY:-$(ssh -n "$host" cat "$keyfile" | read_key)}
-        port=$((20000 + RANDOM % 10000))
-        base=http://127.0.0.1:$port/v1
-        ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:$port:127.0.0.1:8080" "$host" &
-        tunnel=$!
-        trap 'kill "$tunnel" 2>/dev/null' EXIT
+        # A fixed port, because FreeHand resumes a session at the api_base it saved. Runs share one
+        # tunnel and hold its lock shared, so the last run to exit closes it.
+        base=http://127.0.0.1:28080/v1
+        run=''${XDG_RUNTIME_DIR:-/tmp}/freehand-local-$host
+        tunnel() { ssh -S "$run.sock" -O "$1" "$host" 2>/dev/null; }
+        exec 9>"$run.lock"
+        flock -s 9
+        trap 'flock -u 9; if flock -n -x 9; then tunnel exit; fi' EXIT
+        # The start lock keeps a run that starts at the same moment from removing a new tunnel's socket.
+        (
+          flock -x 8
+          if ! tunnel check; then
+            rm -f "$run.sock"
+            # 8>&- 9>&-: the tunnel outlives this run, so it must not hold the locks.
+            ssh -M -S "$run.sock" -f -N -o ExitOnForwardFailure=yes -L 127.0.0.1:28080:127.0.0.1:8080 "$host" 8>&- 9>&-
+          fi
+        ) 8>"$run.start"
       fi
       export OMLX_API_KEY
 
-      for _ in $(seq 20); do
-        model=$(${freehandEnv}/bin/python3 -I -c 'import os, sys
+      model=$(${freehandEnv}/bin/python3 -I -c 'import os, sys
       from freehand import session
       print(session.refresh_models(os.environ["OMLX_API_KEY"], sys.argv[1], "openai-chat")[0]["slug"])' "$base" 2>/dev/null) \
-          && break
-        if [ -z "''${tunnel:-}" ] || ! kill -0 "$tunnel" 2>/dev/null; then break; fi
-        sleep 0.5
-      done
-      [ -n "''${model:-}" ] || { echo "freehand-local: no model server at $base, or it refused the key" >&2; exit 1; }
+        || { echo "freehand-local: no model server at $base, or it refused the key" >&2; exit 1; }
 
       # Not exec: on other hosts the EXIT trap closes the tunnel after FreeHand ends.
       ${freehandEnv}/bin/freehand --provider openai-chat --api-base "$base" --model "$model" \
