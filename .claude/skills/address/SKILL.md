@@ -11,7 +11,7 @@ Take an open PR through rounds of Wait, Read, and Fix and reply, until a round p
 2. Run `/rebase-clean` on each of your other open PRs that this work opened and that is `CONFLICTING`. Report each conflicting PR that you cannot connect to this work.
 3. If commits were pushed after the PR opened, comment `@codex review`.
 4. Start two waits in the background:
-   - CI: `gh pr checks <pr> --watch --fail-fast --interval 30`. After a force-push, it can report no checks even after the runs finish. Then read `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`.
+   - CI: `gh pr checks <pr> --watch --fail-fast --interval 60`. On shared accounts, check the remaining API quota with `gh api rate_limit` and poll CI at most once a minute. After a force-push, it can report no checks even after the runs finish. Then read `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`.
    - Reviews, up to 15 minutes:
      ```bash
      sig() { for ep in issues/<pr>/comments pulls/<pr>/comments pulls/<pr>/reviews; do gh api "repos/{owner}/{repo}/$ep" --paginate --jq '.[] | "\(.id) \(.updated_at // .submitted_at)"'; done | sort; }
