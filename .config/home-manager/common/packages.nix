@@ -103,26 +103,44 @@ let
   # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
   # install: the freehand skill runs FreeHand's own folder-trust code with it.
   freehandEnv = pkgs.python3.withPackages (_: [ (pkgs.callPackage ./freehand.nix { }) ]);
-  # Connects to ~/.local/share/omlx-0.8.7/serve on the Mac.
+  # FreeHand on ~/projects/local-llm-mac/bin/omlx-server on toki-mbp. Other hosts reach that loopback port
+  # through ssh, because toki-mbp's tailnet address is shared with other people's devices.
   freehandLocal = pkgs.writeShellApplication {
     name = "freehand-local";
+    runtimeInputs = [ pkgs.jq pkgs.openssh ];
     text = ''
-      base=''${OMLX_API_BASE:-http://127.0.0.1:8080/v1}
-      if [ -z "''${OMLX_API_KEY:-}" ]; then
-        if [ -n "''${OMLX_API_BASE:-}" ]; then
-          echo 'freehand-local: set OMLX_API_KEY for a custom endpoint' >&2
-          exit 1
-        fi
-        OMLX_API_KEY=$(${pkgs.jq}/bin/jq -er '.auth.api_key | select(length > 0)' \
-          "$HOME/.local/share/omlx-0.8.7/state/settings.json")
+      keyfile=projects/local-llm-mac/omlx/state/settings.json
+      read_key() { jq -er '.auth.api_key | select(length > 0)'; }
+      if [ -n "''${OMLX_API_BASE:-}" ]; then
+        base=$OMLX_API_BASE
+        : "''${OMLX_API_KEY:?freehand-local: set OMLX_API_KEY for a custom endpoint}"
+      elif [ -r "$HOME/$keyfile" ]; then
+        base=http://127.0.0.1:8080/v1
+        OMLX_API_KEY=''${OMLX_API_KEY:-$(read_key < "$HOME/$keyfile")}
+      else
+        host=''${OMLX_SSH_HOST:-toki-mbp}
+        # shellcheck disable=SC2029 # the relative path is meant to expand here and resolve on the server
+        OMLX_API_KEY=''${OMLX_API_KEY:-$(ssh -n "$host" cat "$keyfile" | read_key)}
+        port=$((20000 + RANDOM % 10000))
+        base=http://127.0.0.1:$port/v1
+        ssh -N -o ExitOnForwardFailure=yes -L "127.0.0.1:$port:127.0.0.1:8080" "$host" &
+        tunnel=$!
+        trap 'kill "$tunnel" 2>/dev/null' EXIT
       fi
       export OMLX_API_KEY
-      model=$(${freehandEnv}/bin/python3 -I -c 'import os, sys
-      from freehand import session
-      print(session.refresh_models(os.environ["OMLX_API_KEY"], sys.argv[1], "openai-chat")[0]["slug"])' "$base") \
-        || { echo "freehand-local: no model server at $base, or it refused the key" >&2; exit 1; }
 
-      exec ${freehandEnv}/bin/freehand --provider openai-chat --api-base "$base" --model "$model" \
+      for _ in $(seq 20); do
+        model=$(${freehandEnv}/bin/python3 -I -c 'import os, sys
+      from freehand import session
+      print(session.refresh_models(os.environ["OMLX_API_KEY"], sys.argv[1], "openai-chat")[0]["slug"])' "$base" 2>/dev/null) \
+          && break
+        if [ -z "''${tunnel:-}" ] || ! kill -0 "$tunnel" 2>/dev/null; then break; fi
+        sleep 0.5
+      done
+      [ -n "''${model:-}" ] || { echo "freehand-local: no model server at $base, or it refused the key" >&2; exit 1; }
+
+      # Not exec: on other hosts the EXIT trap closes the tunnel after FreeHand ends.
+      ${freehandEnv}/bin/freehand --provider openai-chat --api-base "$base" --model "$model" \
         --api-key-env OMLX_API_KEY "$@"
     '';
   };
