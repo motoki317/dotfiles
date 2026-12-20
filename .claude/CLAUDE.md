@@ -85,3 +85,4 @@ Write the least code and text that meets the need.
 - Reach ClickUp, Sentry, and Slite with `/noctiluca`.
 - Edit files from the shell with `perl -i`, never `sed -i` or `awk`. With `-CSD` on non-ASCII text, add `-Mutf8`.
 - If a command is missing, run it with `nix run nixpkgs#<command>`.
+- Wait for a long command, such as a build or an editor test run, in one blocking call with a long timeout that ends with a short summary. Do not spend turns checking whether it has finished.
