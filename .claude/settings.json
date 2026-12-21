@@ -1,5 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "syncClaudeAiSkills": false,
   "permissions": {
     "defaultMode": "default"
   },
@@ -44,13 +45,15 @@
     },
     "claude-opus-4-7": {
       "autoCompactWindow": "auto"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "medium"
     }
   },
   "autoCompactWindow": 400000,
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "autoMemoryEnabled": false,
-  "syncClaudeAiSkills": false,
   "skipDangerousModePermissionPrompt": true,
   "switchModelsOnFlag": false,
   "remoteControlAtStartup": false,
