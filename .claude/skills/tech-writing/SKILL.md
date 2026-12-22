@@ -57,14 +57,14 @@ For a postmortem, a decision, or a concept article, read `$HOME/.claude/skills/t
 
 ## 4. Show the structure
 
-Make each heading a question or task of the reader. Add a screenshot or diagram where the reader must find a place on a screen or understand what contains, flows to, or depends on what. Render it and look at it before you keep it. If a doc needs a figure you could not make, say so in your reply.
+Make each heading a question or task of the reader. Add a screenshot or diagram where the reader must find a place on a screen or understand what contains, flows to, or depends on what. Draw a diagram in the existing notation for its question, and name it: an ER diagram for a data model, a sequence diagram for calls and data flow over time, a state diagram for states. Never invent shapes, arrows, or colors that need a legend. Label each arrow with what happens or what is sent. Render it and look at it before you keep it. If a doc needs a figure you could not make, say so in your reply.
 
 ## 5. Write the sentences
 
 Read `$HOME/.claude/skills/tech-writing/references/japanese.md` or `$HOME/.claude/skills/tech-writing/references/english.md` first. For a book chapter or a published article, also read `$HOME/.claude/skills/tech-writing/references/manuscript.md`.
 
 - Say who or what does what, when, and under what condition: "If memory use exceeds 90%, restart the worker", not "Restart as needed."
-- Use the names the reader sees in the code or the UI, one name per concept. Link each PR, issue, or ticket by URL.
+- Use the names the reader sees in the code or the UI, one name per concept. Define each other term where it first appears, and never coin one. Link each PR, issue, or ticket by URL.
 - Keep every cause, number, actor, and guarantee from the source, hedges as hedges, and code, commands, paths, and quotes exact.
 
 ## 6. Test with a fresh reader
