@@ -88,3 +88,5 @@ Write the least code and text that meets the need.
 - Edit files from the shell with `perl -i`, never `sed -i` or `awk`. With `-CSD` on non-ASCII text, add `-Mutf8`.
 - If a command is missing, run it with `nix run nixpkgs#<command>`.
 - Wait for a long command, such as a build or an editor test run, in one blocking call with a long timeout that ends with a short summary. Do not spend turns checking whether it has finished.
+- In a subagent, an `Agent` call blocks unless you pass `run_in_background: true`, and no message reaches you while it blocks. Start every subagent in the background and end the turn: each result or message wakes you.
+- A `SendMessage` success means queued, not read. Before you say that an agent knows, check its transcript.
