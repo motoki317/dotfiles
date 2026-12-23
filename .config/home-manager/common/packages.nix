@@ -14,15 +14,15 @@ let
   # the same x86_64-darwin-drop reason as hunk. Bump: ./fetch-prebuilt-hashes.sh agtlog <ver>.
   agtlog =
     let
-      version = "0.6.0";
+      version = "0.7.0";
       bin = {
         x86_64-linux = {
           suffix = "linux-amd64";
-          hash = "sha256-FicujFnYbFv3Im+o95ob0JTH/js3t3HTUT6rur0lul0=";
+          hash = "sha256-2QpYPyziKiW2Ls72IY4MMK7urDEQojgoRcJeNDtXSJM=";
         };
         aarch64-darwin = {
           suffix = "darwin-arm64";
-          hash = "sha256-pQl1I1wQjVzN/IrMRYvwvupLSgU/MLtjul4xmP7tmIs=";
+          hash = "sha256-ypfBHOdpYYoeK+syoIcFRvQsmPcyX37sbgwHayOUQK8=";
         };
       }.${pkgs.system};
     in
