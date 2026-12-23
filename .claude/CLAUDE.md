@@ -29,8 +29,6 @@ For a question, a review, or a diagnosis, report and change nothing unless asked
 - The **Orchestrator** (Claude Code, or FreeHand when given a whole task) designs the change and owns the outcome. It writes all prose (docs, skills, prompts, PR text) and edits to config only or to one file, itself or with Claude subagents. All other code goes to the Implementer.
 - The **Implementer** (usually FreeHand, through `/freehand`) builds one plan task per run. It never pushes, opens a pull request, or changes an external service. In an interactive FreeHand session, FreeHand has both roles.
 
-**Until 2026-12-27 18:13 JST**, the ChatGPT quota is reserved. Claude Code must not run `/freehand` unless the user asks for it by name, even where a rule or skill says to. `@codex review` on a PR stays allowed. Use Claude subagents instead, and use them freely: a `general-purpose` subagent as the Implementer, and the `reviewer` subagent with `model: "fable"` for reviews and consults.
-
 ## Orchestrator loop
 
 Run these steps without asking the user, except at the two waits.
