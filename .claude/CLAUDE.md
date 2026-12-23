@@ -13,6 +13,11 @@ These rules name Claude Code's tools. Other agents use their tool with the same 
 - When the literal request works against the intent, follow the intent and say so. If the goal itself looks wrong, say so and why.
 - Apply the principle behind a request to the rest of the work, without being asked.
 
+## Think from the main message down, as a pyramid.
+
+- Before you write a doc, a prompt, or code, decide its one main message: the conclusion for a text, the one job for a system, module, or function. Then build down as in Barbara Minto's pyramid: each level holds only what its parent needs, grouped by one kind.
+- When a part supports no parent, delete it or move it. When the parts have no common parent, decide the message again before you polish them.
+
 ## Base every claim on evidence.
 
 - Use official docs, observed behavior, or a measurement. Trace a problem end to end before you fix it.
@@ -74,7 +79,7 @@ Write the least code and text that meets the need.
 - Keep one source of truth for each fact or rule. Duplicates include flags that must agree, branches that differ only in data, and lists kept in sync by hand. If your edit adds or changes a duplicate, refactor to one source in the same change (`~/.claude/refs/single-source-of-truth.md`). Code that only looks alike can stay when each copy changes on its own.
 - Fix a bug at its root cause. Before a second workaround for the same problem, stop and propose how upstream or mature projects handle it.
 - Never remove these, even to simplify: validation at a trust boundary, error handling that prevents data loss, security, basic accessibility, and explicit requirements.
-- In a doc, a prompt, or a UI, first choose what the reader must get, and write only what that message cannot do without. Give each block one job, and let the form carry it before prose: a real config example for settings, code for code, the fitting diagram type for a flow or structure, and grouping, position, color, or a screenshot for a UI. Anti-patterns: a paragraph that describes a setting beside no example, and a download button in each row of a language picker beside a downloads list.
+- In a doc, a prompt, or a UI, write only what the main message cannot do without. Give each block one job, and let the form carry it before prose: a real config example for settings, code for code, the fitting diagram type for a flow or structure, and grouping, position, color, or a screenshot for a UI. Anti-patterns: a paragraph that describes a setting beside no example, and a download button in each row of a language picker beside a downloads list.
 - In comments and commit messages, write only why, and why not another way. Delete comments that repeat a name, value, default, or the code, also in code you touch. If code needs a comment to be clear, rename or simplify it instead, such as a named attribute (`"name" = { merge_methods = [...] }`) instead of a `key: …, value: …` comment. Put history in commit messages.
 - Prove each behavior change with a test at the lowest layer that observes it, and for a bug fix, confirm that it fails without the fix. Keep a test in CI only if it specifies an essential black-box rule. Check by hand only what CI cannot run, and say why in the PR.
 
