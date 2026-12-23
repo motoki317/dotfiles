@@ -47,7 +47,7 @@
       "autoCompactWindow": "auto"
     },
     "claude-opus-5-6": {
-      "effortLevel": "medium"
+      "effortLevel": "xhigh"
     }
   },
   "autoCompactWindow": 400000,
