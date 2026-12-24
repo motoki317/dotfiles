@@ -14,15 +14,15 @@ let
   # the same x86_64-darwin-drop reason as hunk. Bump: ./fetch-prebuilt-hashes.sh agtlog <ver>.
   agtlog =
     let
-      version = "0.9.0";
+      version = "0.10.0";
       bin = {
         x86_64-linux = {
           suffix = "linux-amd64";
-          hash = "sha256-/SbiM6IDzA2uqgNll4B/7c5aEy46toUIm4jTkKHEk50=";
+          hash = "sha256-0PENuCjIvsLWlIUxez24nB3vOEexMEvLDbOh5vJNEUM=";
         };
         aarch64-darwin = {
           suffix = "darwin-arm64";
-          hash = "sha256-w1GO4nmZi0hcfytpG63Jp0zrUewf754iZZra1ee/PJw=";
+          hash = "sha256-UhFDNOj8ZwCCco3nHWVBeJOzgGIrgY8UXIXgylZTdFw=";
         };
       }.${pkgs.system};
     in
@@ -30,7 +30,7 @@ let
       pname = "agtlog";
       inherit version;
       src = pkgs.fetchurl {
-        url = "https://github.com/motoki317/agtlog/releases/download/v${version}/agtlog-${version}-${bin.suffix}.tar.gz";
+        url = "https://github.com/motoki317/agtlog/releases/download/v${version}/agtlog-${bin.suffix}.tar.gz";
         inherit (bin) hash;
       };
       # release tarball extracts loose files (no wrapping dir), so unpackPhase needs "." as root.

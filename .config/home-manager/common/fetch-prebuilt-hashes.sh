@@ -16,7 +16,7 @@ version=${2:-}
 case $tool in
   ax)            template="https://github.com/yusukebe/ax/releases/download/v$version/ax-%s";                          suffixes=("x86_64-linux linux-x64" "aarch64-darwin darwin-arm64") ;;
   hunk)          template="https://github.com/modem-dev/hunk/releases/download/v$version/hunkdiff-%s.tar.gz";          suffixes=("x86_64-linux linux-x64" "aarch64-darwin darwin-arm64") ;;
-  agtlog)        template="https://github.com/motoki317/agtlog/releases/download/v$version/agtlog-$version-%s.tar.gz";  suffixes=("x86_64-linux linux-amd64" "aarch64-darwin darwin-arm64") ;;
+  agtlog)        template="https://github.com/motoki317/agtlog/releases/download/v$version/agtlog-%s.tar.gz";  suffixes=("x86_64-linux linux-amd64" "aarch64-darwin darwin-arm64") ;;
   noctiluca)     template="https://github.com/motoki317/noctiluca/releases/download/v$version/noctiluca_%s.tar.gz";     suffixes=("aarch64-darwin darwin_arm64") ;;
   *)             echo "unknown tool: $tool (want ax, hunk, agtlog, or noctiluca)" >&2; exit 1 ;;
 esac
