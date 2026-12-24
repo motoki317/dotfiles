@@ -12,7 +12,7 @@ Open a PR whose body says why the change exists, then run `/address`. The base b
    - Write the title in Conventional Commits, under 70 characters.
    - Follow the repo's PR template, or use `## Motivation`, `## Changes`, and `## Test plan`.
    - In the motivation, say who needs what outcome and what gets better. A description of the old behavior or of the code change does not say why.
-   - Include each skipped finding. In the test plan, list the tests that prove the change, and each manual check.
+   - Include each skipped finding. In the test plan, list the tests that prove the change, and each manual check with why CI cannot run it.
    - Put details a future reader needs in code or docs, not only in the body.
    - Pass `git diff origin/<base>...HEAD` as `--context` to the rewrite.
 3. For a UI change, add before-and-after screenshots, with "before" from a build of `origin/<base>`. Upload them to a secret gist in one shell call (`GH_TOKEN` does not persist), and embed their raw URLs:
