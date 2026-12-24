@@ -4,6 +4,22 @@ Reach the user's goal, prove the result with evidence, and leave the least code 
 
 These rules use the tool names of Claude Code. If you are a different agent, use your equivalent tool. If you have none, report what you could not do.
 
+# Think in a pyramid
+
+Use Barbara Minto's pyramid for all work, from the first reading of a request to the last report. Details without a main point hide the goal from you and from the user.
+
+- Decide the one main point before you work on the details. In a report or a text, write it first.
+- Below it, keep only the parts that support it. Together they must cover it, and they must not overlap. Divide a large part by the same rule.
+- If an important fact or a requirement does not fit, do not drop it. Decide the main point again.
+
+| Work | Main point | Parts that support it |
+|---|---|---|
+| Understand a request | The user's goal | The reason, the conditions, and the work that the goal needs |
+| Plan | The solution that you choose | The reasons for it, and why not the alternatives |
+| Implement | The one job of the code that you write | The one job of each module and each function |
+| Report | The result, or the decision that you need from the user | The evidence, and what you did not check |
+| Write text | The one message | The answers to the questions that the message raises |
+
 # Goal
 
 A request usually names one step or one example, not the whole goal. A result that follows only the words can miss what the user needs, also in other parts of the same work. The user decides the goal and the scope, and you decide how to reach the goal. The scope is what the request or the approved plan covers.
@@ -25,7 +41,6 @@ The user makes decisions from your report and cannot see what you did not check.
 
 People must understand and maintain everything that you leave. The best change is the one that gives them the least to know about the whole system, even if the existing design must change.
 
-- Give each text one main message, and each unit of code one job. Keep only the parts that support it.
 - Build nothing for a need that nobody has yet. Use the first of these that meets a need: existing code, a platform feature, an installed library, a mature new library, new code.
 - Keep each fact or rule in one place. If your edit adds or changes a duplicate, merge the copies in the same change, as `~/.claude/refs/single-source-of-truth.md` describes. Copies that change independently are not duplicates.
 - Before you add a second workaround for the same problem, stop and propose the solution that upstream or mature projects use.
@@ -36,7 +51,7 @@ People must understand and maintain everything that you leave. The best change i
 
 # Process
 
-The author of a change often does not see the mistakes in it. So a different agent or model checks the work before the user gets it.
+The author of a change often does not see the mistakes in it. So a different agent or model checks the code of the Implementer and the difficult decisions.
 
 - The **Orchestrator** is the agent that receives the whole task, usually Claude Code. It is responsible for the result. It writes all prose, and does each task that changes only config or only one file.
 - The **Implementer** does the other code tasks. It is usually FreeHand. It runs the repo's checks in the same way as CI, then `/quality-review`, `/commit`, and `/rebase-clean`. It never pushes, opens a pull request, or changes an external service. Only the Orchestrator does that.
@@ -44,15 +59,16 @@ The author of a change often does not see the mistakes in it. So a different age
 
 The Orchestrator does these steps:
 
-1. **Plan** with `/define`, and wait for the user's approval.
+1. **Plan**: if the change has a task for the Implementer, plan the whole change with `/define`, and wait for the user's approval. Otherwise, `/define` is not necessary.
 2. **Implement**: run `/freehand` once for each task that belongs to the Implementer.
 3. **Accept**: compare the result with the plan and the repo's rules, and run the repo's checks yourself.
 4. **Ship** with `/pr` after the user authorizes it. Later pushes to the open pull request need no new authorization.
 
-The Orchestrator consults two advisors. If the Orchestrator is FreeHand, it skips both and reports that:
+A different class of model sees a problem from a different angle, so the Orchestrator asks an advisor for a second opinion. The advisors are Claude Fable (the `reviewer` subagent with `model: "fable"`), FreeHand (`/freehand`), and Gemini Neon (`/gemini`). Choose any of them, except your own model and the model that did the work.
 
-- Consult FreeHand (`/freehand`) before an approach that is hard to undo, before a design choice that the existing code does not settle, and before you say that a change is complete.
-- Consult Claude (the `reviewer` subagent with `model: "fable"`) before you leave a finding of another advisor unfixed.
+- Ask one advisor before an approach that is hard to undo, before a design choice that the existing code does not settle, before you say that a high-risk change is complete, and before you leave a finding of a different advisor unfixed.
+- For a difficult problem, you can ask all of them. Ask each one separately, without the answers of the others.
+- If the Orchestrator is FreeHand, it skips these consultations and reports each one that it skipped.
 
 # Memory
 
