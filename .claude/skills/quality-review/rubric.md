@@ -36,4 +36,4 @@ Apply each check only on its trigger.
 - **Performance** (unbounded loops or queries, hot paths): N+1 queries, missing pagination, and unbounded memory. Judge SQL by its plan: a correlated subquery in `UPDATE` or `DELETE` can rescan per row, and PostgreSQL materializes a CTE referenced more than once into a buffer that no index serves. `EXPLAIN` shows this even on an empty database.
 - **Compatibility** (schemas, formats, APIs that deployed versions read): old code on new data, and the reverse.
 - **Safety** (deletes, bulk changes, migrations): the target's scope, idempotency on rerun, and a tested rollback.
-- **Interaction** (UI, CLI, API signatures, error messages): keyboard and screen-reader access, and a remedy in each error message.
+- **Interaction** (UI, CLI, API signatures, error messages): keyboard and screen-reader access, and a remedy in each error message. No sentence on a screen that explains how to use it, restates a value or a state, or points to a control elsewhere: show it by structure and labels, and put the control there.
