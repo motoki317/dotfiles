@@ -88,6 +88,7 @@ This environment differs from a standard one, and some wrong choices give no err
 - Read web pages with `ax` (`~/.claude/refs/web.md`), not `curl`.
 - To edit a file from the shell, use `perl -i`, not `sed -i`. If the file or the edit contains non-ASCII text, add both `-CSD` and `-Mutf8`.
 - If a command is not installed, run it with `nix run nixpkgs#<command>`.
+- Do not use `git stash`. All worktrees of a clone share one stash list, so a `pop` can take the edits of another agent. To set edits aside, commit them, or save the diff to a file and reverse it.
 - Do not use turns to check whether a command has finished, because each turn reads the whole context again. For a command that takes minutes:
   - In the main session, run it in the background and end your turn. A notice starts your next turn when the command finishes.
   - In a subagent and in FreeHand, run it in one call with a long timeout. The end of a subagent's turn is its report, and FreeHand gets no notice.
