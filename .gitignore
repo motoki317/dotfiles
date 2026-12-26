@@ -32,6 +32,10 @@
 !/.freehand/AGENTS.md
 !/.freehand/skills
 
+!/.codex/
+/.codex/*
+!/.codex/AGENTS.md
+
 !/.gemini/
 /.gemini/*
 !/.gemini/config/

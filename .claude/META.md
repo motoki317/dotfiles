@@ -6,7 +6,7 @@ This file guides anyone who edits the agents' shared rules (`CLAUDE.md`) or skil
 
 Put each detail at the lowest level that still reaches the agent before it makes the mistake.
 
-- **`CLAUDE.md` is always loaded**, by Claude Code and, through the symlinks `~/.freehand/AGENTS.md` and `~/.gemini/config/AGENTS.md`, by FreeHand and agy. Do not create `~/.claude/rules/`, because FreeHand and agy do not load it. Keep maintainer notes here, not in HTML comments: Claude Code strips them, but FreeHand reads them.
+- **`CLAUDE.md` is always loaded**, by Claude Code and, through the symlinks `~/.freehand/AGENTS.md`, `~/.codex/AGENTS.md`, and `~/.gemini/config/AGENTS.md`, by FreeHand, Codex, and agy. Do not create `~/.claude/rules/`, because FreeHand and agy do not load it. Keep maintainer notes here, not in HTML comments: Claude Code strips them, but FreeHand reads them.
   - It holds the purposes, the roles, the outline of the process, and overrides of defaults that fail silently (`sed` works until it corrupts a file).
   - It is a pyramid: the core idea first, then one section for each thing the owner wants from agents, opened by the purpose or reason from which a model can derive most rules. The pyramid section says how to think in every step, Goal what to work for, Evidence when a claim holds, Code and text what to leave behind, Process who does each step, Memory where to record what outlasts the session, and Tools the environment facts. Each line below serves its section's purpose. When two rules conflict, write the purpose of each instead of adding an exception.
 - **A skill loads when its occasion comes up.** Every session loads each skill's `description`, so keep it to routing: what the skill does and when to use it.
