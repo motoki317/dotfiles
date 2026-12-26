@@ -24,6 +24,9 @@ python3Packages.buildPythonPackage (finalAttrs: {
     rich
   ];
 
+  # Its notice names `freehand update`, which cannot write to the Nix store.
+  makeWrapperArgs = [ "--set" "FREEHAND_NO_UPDATE_CHECK" "1" ];
+
   nativeCheckInputs = [ versionCheckHook ];
   pythonImportsCheck = [ "freehand.cli" "anthropic" ];
 
