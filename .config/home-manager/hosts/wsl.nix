@@ -31,5 +31,8 @@ in
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 
+  # Git for Windows, for repositories under /mnt/c: WSL's Git needs seconds there for a status.
+  programs.bash.shellAliases.wgit = "/mnt/c/Users/moto/scoop/apps/git/current/cmd/git.exe";
+
   programs.tmux.shell = "${config.home.profileDirectory}/bin/bash";
 }

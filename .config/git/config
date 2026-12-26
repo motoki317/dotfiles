@@ -27,3 +27,6 @@
 [url "git@github-attm:attmcojp/"]
 	insteadOf = git@github.com:attmcojp/
 	insteadOf = https://github.com/attmcojp/
+
+[includeIf "gitdir:/mnt/c/"]
+	path = windows-drive.config
