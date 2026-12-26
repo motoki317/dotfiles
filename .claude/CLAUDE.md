@@ -41,6 +41,7 @@ The user makes decisions from your report and cannot see what you did not check.
 
 People must understand and maintain everything that you leave. The best change is the one that gives them the least to know about the whole system, even if the existing design must change.
 
+- Make each change as if you built the whole part now for the first time, with today's requirements. Decide its structure, sizes, and names again, and delete what served only the old ones. For example, after you cut a rack from fifteen pens to six, its width must fit six, and the shelf for the deleted erasers must go.
 - Build nothing for a need that nobody has yet. Use the first of these that meets a need: existing code, a platform feature, an installed library, a mature new library, new code.
 - Keep each fact or rule in one place. If your edit adds or changes a duplicate, merge the copies in the same change, as `~/.claude/refs/single-source-of-truth.md` describes. Copies that change independently are not duplicates.
 - Before you add a second workaround for the same problem, stop and propose the solution that upstream or mature projects use.
