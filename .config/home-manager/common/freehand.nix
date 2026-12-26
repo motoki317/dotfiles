@@ -1,14 +1,16 @@
-{ lib, fetchPypi, python3Packages, versionCheckHook }:
+{ lib, fetchFromGitHub, python3Packages, versionCheckHook }:
 
 python3Packages.buildPythonPackage (finalAttrs: {
   pname = "freehand-ai";
-  version = "0.1.6";
+  # Unreleased main: 0.1.6 lacks Persistent reasoning (microsoft/FreeHand#555). Go back to fetchPypi at the next release.
+  version = "0.1.6-unstable-2026-12-25";
   pyproject = true;
 
-  src = fetchPypi {
-    pname = "freehand_ai";
-    inherit (finalAttrs) version;
-    hash = "sha256-gynoSpiX08FuYjVEYr0PnA/ALiV1Gt3XyBlcZP3Fr7U=";
+  src = fetchFromGitHub {
+    owner = "microsoft";
+    repo = "FreeHand";
+    rev = "faaeec523becd49dfa66830495ff82f5993212ea";
+    hash = "sha256-YBENktof0OxJwzkQlZov3yfIFryTl9bgCSsdMmm28SI=";
   };
 
   build-system = [ python3Packages.setuptools ];
@@ -25,6 +27,7 @@ python3Packages.buildPythonPackage (finalAttrs: {
   ];
 
   nativeCheckInputs = [ versionCheckHook ];
+  preVersionCheck = "version=0.1.6";
   pythonImportsCheck = [ "freehand.cli" "anthropic" ];
 
   meta = {
