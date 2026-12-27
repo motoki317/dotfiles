@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 )
@@ -14,8 +15,8 @@ import (
 var geminiSource = usageSource{
 	name: "gemini", label: "Gemini ",
 	file: "gemini-usage.json", bin: geminiBin, fetch: fetchGeminiUsage,
-	// A weekly quota moves slowly, and each agy fetch takes 3.5-5.5 s and about 240 MB of
-	// memory, so a five-minute-old reading is worth the saved fetches.
+	// Each agy fetch takes 3.5-5.5 s and about 240 MB of memory, so a five-minute-old
+	// reading is worth the saved fetches, even for the five-hour quota.
 	interval: 300,
 }
 
@@ -25,7 +26,7 @@ const (
 )
 
 // agy names each window instead of stating its length.
-var geminiWindowLengths = map[string]int{"weekly": 10080}
+var geminiWindowLengths = map[string]int{"5h": 300, "weekly": 10080}
 
 func fetchGeminiUsage() ([]Window, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), geminiFetchTimeout)
@@ -86,5 +87,7 @@ func parseGeminiUsage(data []byte) []Window {
 			windows = append(windows, window)
 		}
 	}
+	// agy lists the weekly quota first, but the other providers' segments start with the shortest.
+	slices.SortFunc(windows, func(a, b Window) int { return a.Minutes - b.Minutes })
 	return windows
 }

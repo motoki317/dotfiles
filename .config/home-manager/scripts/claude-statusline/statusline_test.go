@@ -1053,6 +1053,7 @@ func TestParseGeminiUsage(t *testing.T) {
 		want       []Window
 	}{
 		{"real weekly quota", geminiUsageReply, []Window{{Minutes: 10080, Used: 100, ResetsAt: pi(reset)}}},
+		{"five-hour quota after the weekly one", `{"command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":0.38},{"window":"5h","remaining_fraction":0,"reset_time":"2026-12-10T07:21:41Z"}]}]}}}`, []Window{{Minutes: 300, Used: 100, ResetsAt: pi(reset)}, {Minutes: 10080, Used: 62}}},
 		{"fraction rounding", strings.Replace(geminiUsageReply, `"remaining_fraction":0`, `"remaining_fraction":0.55`, 1), []Window{{Minutes: 10080, Used: 45, ResetsAt: pi(reset)}}},
 		{"unused quota", strings.Replace(geminiUsageReply, `"remaining_fraction":0`, `"remaining_fraction":1`, 1), []Window{{Minutes: 10080, Used: 0, ResetsAt: pi(reset)}}},
 		{"other model group", `{"command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"window":"weekly","remaining_fraction":0.55}]},{"name":"Other Models","buckets":[{"window":"weekly","remaining_fraction":0}]}]}}}`, []Window{{Minutes: 10080, Used: 45}}},
