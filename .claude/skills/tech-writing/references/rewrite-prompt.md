@@ -193,7 +193,7 @@ The script splits the answer at the `<<<` marker lines, so keep them exact.
 ### slack
 
 ````
-Slackへの投稿（報告や返信）。Slackは表を表示できないため、表は使わない。
+Slackへの投稿（報告や返信）。元の文の表は表のまま残す。Slackでも表は表示される。
 ````
 
 ### pr
