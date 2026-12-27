@@ -74,16 +74,23 @@ Skip the review in step 2 or 4 only if the change is easy to undo and the existi
 
 - Before assigning work, run `claude-statusline --usage` to check each provider's remaining quota and reset time. Use quota that would expire unused first. If a provider is almost out of quota, assign its role to another provider and state this in the report.
 - Use astra's effort `persistent` for a difficult task with a clear goal, such as an optimization with a target number. While the goal is not yet clear, use the normal loop. Review the result as in step 4.
-- In an interactive FreeHand session, FreeHand acts as both Orchestrator and Implementer and writes the code itself. When FreeHand is the Orchestrator, it skips the other models and reports each skipped review.
+- In an interactive FreeHand session, FreeHand acts as both Orchestrator and Implementer and writes the code itself. When FreeHand, Codex, or agy is the Orchestrator, it skips the models that it cannot call and reports each skipped review.
 
 # Memory
 
-Auto-memory is off. Compaction and a new session can lose an instruction that is only in the conversation.
+Auto-memory is off, and compaction and a new session lose what is only in the conversation. So put each fact and rule where its next reader will look, and tidy that place as part of the current task.
 
-- If an instruction applies after the current step, record it in the same turn, even if the user only mentions it in passing:
-  - A rule for one repo: write it in the `CLAUDE.md` or `AGENTS.md` of that repo.
-  - A general habit for writing or code: propose it to the user for `~/.claude/CLAUDE.md`, and do not write it in the repo.
-  - Any other instruction: write it in the plan file of the current task. If there is none, create one in `docs/plans/`.
+Use the first place that fits, or none:
+
+1. Its source already holds it, such as code, a config, or a page: link to it.
+2. It ends with the task: the plan file. If there is none, create one in `docs/plans/`. Put what reviewers or teammates need in the pull request or the ticket.
+3. It is about one repo: a code comment, the nearest README, `docs/`, or, for a rule that agents must follow, the repo's `CLAUDE.md` or `AGENTS.md`.
+4. It holds for the user in every repo: the dotfiles. For a writing or coding habit, that is `~/.claude`, as `~/.claude/META.md` says. If the user stated the habit as a general one, write it and tell the user. Otherwise, propose it.
+5. A team needs it outside the repo: the team's knowledge tool, such as Slite, Notion, or ClickUp.
+
+- Record an instruction that applies after the current step in the same turn, even if the user mentions it only in passing.
+- Before you finish, read what is around each fact that you wrote or that misled you. Merge duplicates, correct what is wrong, delete what nobody needs, and fix broken links.
+- Before you edit a page that other people maintain, ask the user, unless those people review the change. Never write a private fact in a place that more people can read, such as a public repo.
 - After compaction, read the plan file again before you act.
 
 # Tools
