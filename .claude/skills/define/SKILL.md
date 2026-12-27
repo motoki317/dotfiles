@@ -1,6 +1,6 @@
 ---
 name: define
-description: Question a request's intent and design, then write a requirements spec and task breakdown to a gitignored plan file. Use at the Plan step, or when asked to clean up, simplify, redesign, or rethink something (「きれいにして」「シンプルにして」「見直して」).
+description: Question a request's intent and design, then write a requirements spec and task breakdown to a gitignored plan file. Use at the Design step, or when asked to clean up, simplify, redesign, or rethink something (「きれいにして」「シンプルにして」「見直して」).
 argument-hint: "[target or message]"
 ---
 
@@ -40,7 +40,6 @@ Split the work into Implementer tasks, each one change that ends with a check th
 - Make T1 one small change that proves the design from end to end, used as a first-time user uses it.
 - For each behavior change, name the affected inputs or data, the old and new results, and the effects on older deployments.
 - For a whole repo, take the pins, the Implementer brief, and the Accept gates from `/refactor`.
-- Consult an advisor on the target design before approval.
 
 Write the plan to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md`, and omit empty sections:
 
@@ -49,7 +48,7 @@ Write the plan to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md`, and omit empty
 - Summary: intent, background, expected outcomes
 - Current State: the system, and the checks you ran with results
 - Functional Requirements: FR-001 format, each mandatory or optional
-- Non-Functional Requirements
+- Non-Functional Requirements: the targets for performance and cost, and how the design meets them
 - Technical Specifications: the ranked decisions, options, recommendation, impact
 - Cuts: with current and estimated size
 - Constraints
@@ -62,5 +61,7 @@ Write the plan to `<git root>/docs/plans/<YYYY-MM-DD>-<slug>.md`, and omit empty
 ```
 
 # 6. Ask for approval
+
+First review the design as step 2 of the loop in `~/.claude/CLAUDE.md` says.
 
 Reply with the file path, not the document. In one numbered list, give the decisions that investigation cannot settle, each with your recommendation, the costliest to reverse first. End with one line that asks whether to proceed on all your recommendations, and whether that also authorizes Ship. A yes approves the plan.

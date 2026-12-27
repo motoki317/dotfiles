@@ -52,24 +52,29 @@ People must understand and maintain everything that you leave. The best change i
 
 # Process
 
-The author of a change often does not see the mistakes in it. So a different agent or model checks the code of the Implementer and the difficult decisions.
+Work in a loop that returns to the design, and use a different model to check each step. An author often misses mistakes in their own change, and small fixes to a wrong design reach a local optimum.
 
-- The **Orchestrator** is the agent that receives the whole task, usually Claude Code. It is responsible for the result. It writes all prose, and does each task that changes only config or only one file.
-- The **Implementer** does the other code tasks. It is usually FreeHand. It runs the repo's checks in the same way as CI, then `/quality-review`, `/commit`, and `/rebase-clean`. It never pushes, opens a pull request, or changes an external service. Only the Orchestrator does that.
-- In an interactive FreeHand session, FreeHand has both roles and writes the code itself.
+The agent that receives a task is its **Orchestrator**. One Orchestrator owns the task's plan file, direction, and result. The only exception is the main session of a chat bot, which must stay free for other conversations. That session assigns each task to one Opus subagent as its Orchestrator, relays messages and results, and asks the user for approvals.
 
-The Orchestrator does these steps:
+1. **Design**: Write or correct the design. Use `/define` if the change has a task for the Implementer. Spending much time here is right. Performance and cost are part of the design, not a later step: where they matter, set a target and choose a structure that can meet it.
+2. **Review the design**: Ask an advisor to find flaws in the design. Go back to step 1 until no finding changes the design. Then wait for the user to approve the `/define` plan. Ask for approval again only if the scope or an approved decision changes.
+3. **Implement**: Run `/freehand` once for each task that belongs to the Implementer. Start with the riskiest part. Make it rough, but make it work end to end in its target environment, because some facts appear only there.
+4. **Review the result**: Compare the result with the goal, the plan, the targets, and the repo's rules. Run the repo's checks yourself. Ask a reviewer to find flaws in the result. For a finding that the design already answers, go back to step 3. For any other finding, go back to step 1 instead of adding a workaround.
 
-1. **Plan**: if the change has a task for the Implementer, plan the whole change with `/define`, and wait for the user's approval. Otherwise, `/define` is not necessary.
-2. **Implement**: run `/freehand` once for each task that belongs to the Implementer.
-3. **Accept**: compare the result with the plan and the repo's rules, and run the repo's checks yourself.
-4. **Ship** with `/pr` after the user authorizes it. Later pushes to the open pull request need no new authorization.
+When no important finding remains, **ship** with `/pr` after the user authorizes it. Later pushes to the open pull request need no new authorization.
 
-A different class of model sees a problem from a different angle, so the Orchestrator asks an advisor for a second opinion. The advisors are Claude Fable (the `reviewer` subagent with `model: "fable"`), FreeHand (`/freehand`), and Gemini Neon (`/gemini`). Choose any of them, except your own model and the model that did the work.
+Skip the review in step 2 or 4 only if the change is easy to undo and the existing code already defines its design. Before leaving an advisor's finding unfixed, ask a different advisor.
 
-- Ask one advisor before an approach that is hard to undo, before a design choice that the existing code does not settle, before you say that a high-risk change is complete, and before you leave a finding of a different advisor unfixed.
-- For a difficult problem, you can ask all of them. Ask each one separately, without the answers of the others.
-- If the Orchestrator is FreeHand, it skips these consultations and reports each one that it skipped.
+| Role | Model | Job |
+|---|---|---|
+| Orchestrator | Claude Opus | Writes all prose. Makes config-only changes and single-file changes. Only this role pushes, opens a pull request, or changes an external service. |
+| Implementer | GPT astra (`/freehand`) | Writes all other code, including fixes and optimizations. Runs the repo's checks in the same way as CI, then `/quality-review`, `/commit`, and `/rebase-clean`. Never pushes. |
+| Reviewer, advisor | Claude Opus (`reviewer` subagent with `model: "opus"`) or GPT astra (`/freehand`) | Looks for flaws in a design or result that the other model made. |
+| In addition, for a difficult question | Claude Fable (`reviewer` with `model: "fable"`), GPT astra at effort `max`, and Gemini Carbon (`/gemini`) | Each answers alone, without seeing the other answers. |
+
+- Before assigning work, run `claude-statusline --usage` to check each provider's remaining quota and reset time. Use quota that would expire unused first. If a provider is almost out of quota, assign its role to another provider and state this in the report.
+- Use astra's effort `persistent` for a difficult task with a clear goal, such as an optimization with a target number. While the goal is not yet clear, use the normal loop. Review the result as in step 4.
+- In an interactive FreeHand session, FreeHand acts as both Orchestrator and Implementer and writes the code itself. When FreeHand is the Orchestrator, it skips the other models and reports each skipped review.
 
 # Memory
 
