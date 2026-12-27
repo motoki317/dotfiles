@@ -4,7 +4,7 @@ Small Go helpers, one module per directory. Home Manager builds each one and put
 
 | Directory            | Binary              | Used by                                                                                                                   |
 | -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `claude-statusline/` | `claude-statusline` | The Claude Code status line (`~/.claude/settings.json`). With `--usage`, it prints fresh usage as JSON for scripts.       |
+| `claude-statusline/` | `claude-statusline` | The Claude Code status line (`~/.claude/settings.json`). With `--usage`, it prints usage and its age as JSON for scripts. |
 | `rule-check/`        | `rule-check`        | The pre-commit hook in `.claude/scripts/git-hooks`. It warns about broken skill names, paths, and commit hashes in the agent rules and skills. |
 
 ## Editing these

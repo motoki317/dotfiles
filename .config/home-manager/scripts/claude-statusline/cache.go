@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"syscall"
 	"time"
@@ -36,10 +37,16 @@ func (s usageSource) refreshArg() string {
 
 func (s usageSource) current(now int64) []Window {
 	cache := s.read()
-	if now-cache.FetchedAt > s.interval {
+	if s.stale(cache, now) {
 		s.spawn(now)
 	}
 	return cache.Windows
+}
+
+func (s usageSource) stale(c cacheFile, now int64) bool {
+	age := now - c.FetchedAt
+	reset := func(w Window) bool { return w.reset(now) }
+	return age < 0 || age > s.interval || slices.ContainsFunc(c.Windows, reset)
 }
 
 func cachePath(file string) string {

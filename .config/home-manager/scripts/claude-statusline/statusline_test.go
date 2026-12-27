@@ -895,7 +895,7 @@ func TestFetchUsage(t *testing.T) {
 	}
 	succeed := outcome{
 		func() ([]Window, error) { return windows, nil },
-		`{"windows":[{"window_minutes":10080,"used_percent":54,"resets_at":"2026-07-23T06:00:00Z"},{"window_minutes":300,"used_percent":15.5}]}`,
+		`{"windows":[{"window_minutes":10080,"used_percent":54,"resets_at":"2026-07-23T06:00:00Z"},{"window_minutes":300,"used_percent":15.5}],"age_seconds":0}`,
 		windows,
 	}
 	fail := outcome{func() ([]Window, error) { return nil, errors.New("HTTP 429") }, `{"error":"HTTP 429"}`, nil}
@@ -934,6 +934,56 @@ func TestFetchUsage(t *testing.T) {
 				if cached := source.read().Windows; !reflect.DeepEqual(cached, outcomes[i].cached) {
 					t.Errorf("%s cache = %+v, want %+v", source.name, cached, outcomes[i].cached)
 				}
+			}
+		})
+	}
+}
+
+func TestUsageCached(t *testing.T) {
+	now := time.Now().Unix()
+	week := Window{Minutes: 10080, Used: 34}
+	reset := Window{Minutes: 300, Used: 100, ResetsAt: pi(now - 1)}
+	fail := func() ([]Window, error) { return nil, errors.New("HTTP 429") }
+	unexpected := func() ([]Window, error) { return nil, errors.New("fetched although the cache is fresh") }
+	succeed := func() ([]Window, error) { return []Window{{Minutes: 10080, Used: 35}}, nil }
+	cases := []struct {
+		name   string
+		age    int64
+		cached []Window
+		fetch  func() ([]Window, error)
+		want   string
+		ok     bool
+	}{
+		{"fresh cache needs no request", 60, []Window{week}, unexpected,
+			`{"windows":[{"window_minutes":10080,"used_percent":34}],"age_seconds":60}`, true},
+		{"fetch replaces old windows", 3600, []Window{week}, succeed,
+			`{"windows":[{"window_minutes":10080,"used_percent":35}],"age_seconds":0}`, true},
+		{"fetch replaces a window that has reset", 60, []Window{reset, week}, succeed,
+			`{"windows":[{"window_minutes":10080,"used_percent":35}],"age_seconds":0}`, true},
+		{"failed fetch keeps old windows", 3600, []Window{reset, week}, fail,
+			`{"windows":[{"window_minutes":10080,"used_percent":34}],"age_seconds":3600,"error":"HTTP 429"}`, true},
+		{"clock moved back after the last fetch", -3600, []Window{week}, fail,
+			`{"windows":[{"window_minutes":10080,"used_percent":34}],"age_seconds":-3600,"error":"HTTP 429"}`, true},
+		{"failed fetch after every window has reset", 3600, []Window{reset}, fail, `{"error":"HTTP 429"}`, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("XDG_CACHE_HOME", t.TempDir())
+			source := claudeSource
+			source.fetch = c.fetch
+			if err := source.write(&cacheFile{FetchedAt: now - c.age, Windows: c.cached}); err != nil {
+				t.Fatal(err)
+			}
+			got, err := json.Marshal(source.usage(now))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != c.want {
+				t.Errorf("usage = %s, want %s", got, c.want)
+			}
+			if _, ok := fetchUsage([]usageSource{source}); ok != c.ok {
+				t.Errorf("fetchUsage ok = %v, want %v", ok, c.ok)
 			}
 		})
 	}
@@ -1262,7 +1312,7 @@ func TestGeminiUsageCommand(t *testing.T) {
 					t.Errorf("Gemini error = %+v, want %q", gemini, c.error)
 				}
 			} else {
-				want := sourceUsage{Windows: []usageWindow{{WindowMinutes: 10080, UsedPercent: 45, ResetsAt: "2026-12-10T07:21:41Z"}}}
+				want := sourceUsage{Windows: []usageWindow{{WindowMinutes: 10080, UsedPercent: 45, ResetsAt: "2026-12-10T07:21:41Z"}}, AgeSeconds: pi(0)}
 				if !reflect.DeepEqual(gemini, want) || !strings.Contains(string(data), `"used_percent":45`) {
 					t.Errorf("Gemini usage = %+v, want %+v", gemini, want)
 				}

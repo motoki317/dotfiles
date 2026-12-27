@@ -11,6 +11,10 @@ type Window struct {
 	ResetsAt *int64  `json:"resets_at"`
 }
 
+func (w Window) reset(now int64) bool {
+	return w.ResetsAt != nil && now >= *w.ResetsAt
+}
+
 // Neither Claude's usage API nor the statusline JSON states window lengths.
 var claudeWindowLengths = []struct {
 	key     string
@@ -45,7 +49,7 @@ func rateLimitSegment(windows []Window, prefix string, now int64) string {
 // means the allowance is burning fast.
 func rlSegment(w Window, now int64) string {
 	label, windowSecs := winLabel(w.Minutes), int64(w.Minutes)*60
-	if w.ResetsAt != nil && now >= *w.ResetsAt {
+	if w.reset(now) {
 		return cGray + "~" + label + cReset
 	}
 	pctInt := int64(w.Used)

@@ -22,11 +22,12 @@ const (
 
 var claudeSource = usageSource{
 	name: "claude", label: "",
-	file: "claude-usage.json", bin: "claude", interval: 45, fetch: fetchClaudeUsage,
+	file: "claude-usage.json", bin: "claude", fetch: fetchClaudeUsage,
+	// The endpoint allows about one request in two minutes and answers the others with
+	// HTTP 429.
+	interval: 300,
 }
 
-// Reading usage does not consume the plan's allowance, but the endpoint answers
-// frequent polling with HTTP 429.
 // Claude Code owns token refresh, so this function only reads the stored token.
 func fetchClaudeUsage() ([]Window, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), claudeUsageFetchTimeout)

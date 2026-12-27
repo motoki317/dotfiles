@@ -1,15 +1,17 @@
 package main
 
 import (
+	"slices"
 	"sync"
 	"time"
 )
 
-// Each source is an object in both outcomes, so a caller reads .windows or .error
-// without checking the JSON type.
+// After a failed fetch, Error stands beside the cached Windows, whose AgeSeconds keeps a
+// caller from taking them for current usage.
 type sourceUsage struct {
-	Windows []usageWindow `json:"windows,omitempty"`
-	Error   string        `json:"error,omitempty"`
+	Windows    []usageWindow `json:"windows,omitempty"`
+	AgeSeconds *int64        `json:"age_seconds,omitempty"`
+	Error      string        `json:"error,omitempty"`
 }
 
 type usageWindow struct {
@@ -27,7 +29,7 @@ func fetchUsage(sources []usageSource) (map[string]sourceUsage, bool) {
 	for _, source := range sources {
 		go func() {
 			defer wg.Done()
-			usage := freshUsage(source)
+			usage := source.usage(time.Now().Unix())
 			mu.Lock()
 			report[source.name] = usage
 			mu.Unlock()
@@ -35,20 +37,33 @@ func fetchUsage(sources []usageSource) (map[string]sourceUsage, bool) {
 	}
 	wg.Wait()
 	for _, usage := range report {
-		if usage.Error == "" {
+		if len(usage.Windows) > 0 {
 			return report, true
 		}
 	}
 	return report, false
 }
 
-func freshUsage(s usageSource) sourceUsage {
-	windows, err := s.refresh()
-	if err != nil {
-		return sourceUsage{Error: err.Error()}
-	}
+func (s usageSource) usage(now int64) sourceUsage {
 	var u sourceUsage
-	for _, w := range windows {
+	cache := s.read()
+	if s.stale(cache, now) {
+		windows, err := s.refresh()
+		if err != nil {
+			u.Error = err.Error()
+			// The status line may have refreshed the cache during the fetch.
+			cache = s.read()
+			cache.Windows = slices.DeleteFunc(cache.Windows, func(w Window) bool { return w.reset(now) })
+		} else {
+			cache = cacheFile{FetchedAt: now, Windows: windows}
+		}
+	}
+	if len(cache.Windows) == 0 {
+		return u
+	}
+	age := now - cache.FetchedAt
+	u.AgeSeconds = &age
+	for _, w := range cache.Windows {
 		uw := usageWindow{WindowMinutes: w.Minutes, UsedPercent: w.Used}
 		if w.ResetsAt != nil {
 			uw.ResetsAt = time.Unix(*w.ResetsAt, 0).UTC().Format(time.RFC3339)
