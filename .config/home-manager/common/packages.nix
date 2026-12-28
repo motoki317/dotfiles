@@ -100,9 +100,6 @@ let
         runHook postInstall
       '';
     };
-  # Installed from a Python env, so a python sits beside the freehand script as in a uv or pipx
-  # install: the freehand skill runs FreeHand's own folder-trust code with it.
-  freehandEnv = pkgs.python3.withPackages (_: [ (pkgs.callPackage ./freehand.nix { }) ]);
   # FreeHand on ~/projects/local-llm-mac/bin/omlx-server on toki-mbp. Other hosts reach that loopback port
   # through ssh, because toki-mbp's tailnet address is shared with other people's devices.
   freehandLocal = pkgs.writeShellApplication {
@@ -141,13 +138,15 @@ let
       fi
       export OMLX_API_KEY
 
-      model=$(${freehandEnv}/bin/python3 -I -c 'import os, sys
+      # Only the python beside the installed FreeHand can import it.
+      freehand=$(readlink -f "$HOME/.local/bin/freehand")
+      model=$("''${freehand%/*}/python" -I -c 'import os, sys
       from freehand import session
       print(session.refresh_models(os.environ["OMLX_API_KEY"], sys.argv[1], "openai-chat")[0]["slug"])' "$base" 2>/dev/null) \
         || { echo "freehand-local: no model server at $base, or it refused the key" >&2; exit 1; }
 
       # Not exec: on other hosts the EXIT trap closes the tunnel after FreeHand ends.
-      ${freehandEnv}/bin/freehand --provider openai-chat --api-base "$base" --model "$model" \
+      "$freehand" --provider openai-chat --api-base "$base" --model "$model" \
         --api-key-env OMLX_API_KEY "$@"
     '';
   };
@@ -170,7 +169,6 @@ with pkgs; [
   docker-compose
   dyff
   fortune
-  (runCommand "freehand" { } "mkdir -p $out/bin && ln -s ${freehandEnv}/bin/freehand $out/bin/")
   freehandLocal
   fzf
   gh

@@ -28,6 +28,9 @@ in
 
   home.packages = import ../common/packages.nix { inherit pkgs inputs; } ++ [ noctiluca ];
 
+  # For commands over ssh, which read no ~/.zshrc: Claude Code and FreeHand install themselves here.
+  home.sessionPath = [ "$HOME/.local/bin" ];
+
   home.file = {
     # Not needed with Docker Desktop
     # ".docker/cli-plugins/docker-buildx".source = "${pkgs.docker-buildx}/bin/docker-buildx";
