@@ -9,20 +9,20 @@ let
     vendorHash = null;
     nativeCheckInputs = [ pkgs.git ];
   };
-  # terminal UI for viewing coding-agent (Claude Code / Codex / agy / FreeHand) logs and costs
+  # terminal UI for viewing coding-agent (Claude Code, Codex, OpenCode and others) logs and costs
   # (https://github.com/motoki317/agtlog). Prebuilt release tarball, not upstream's flake, for
   # the same x86_64-darwin-drop reason as hunk. Bump: ./fetch-prebuilt-hashes.sh agtlog <ver>.
   agtlog =
     let
-      version = "0.10.0";
+      version = "0.11.0";
       bin = {
         x86_64-linux = {
           suffix = "linux-amd64";
-          hash = "sha256-0PENuCjIvsLWlIUxez24nB3vOEexMEvLDbOh5vJNEUM=";
+          hash = "sha256-6MiVwbUnIcnxl3PAOzfSbujeIRZcX9padBa+fPtYvgs=";
         };
         aarch64-darwin = {
           suffix = "darwin-arm64";
-          hash = "sha256-UhFDNOj8ZwCCco3nHWVBeJOzgGIrgY8UXIXgylZTdFw=";
+          hash = "sha256-YzNiVcnNgStwThUiVkcFPlMNSkO2B71qpHgFJiQYxC8=";
         };
       }.${pkgs.system};
     in
