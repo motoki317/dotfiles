@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -984,6 +985,71 @@ func TestUsageCached(t *testing.T) {
 			}
 			if _, ok := fetchUsage([]usageSource{source}); ok != c.ok {
 				t.Errorf("fetchUsage ok = %v, want %v", ok, c.ok)
+			}
+		})
+	}
+}
+
+type captureAuth struct{ header string }
+
+func (c *captureAuth) RoundTrip(req *http.Request) (*http.Response, error) {
+	c.header = req.Header.Get("Authorization")
+	return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+}
+
+func TestClaudeLoginRenewal(t *testing.T) {
+	const expired = `{"claudeAiOauth":{"accessToken":"old-token","expiresAt":1}}`
+	const valid = `{"claudeAiOauth":{"accessToken":"new-token","expiresAt":4102444800000}}`
+	const renew = `printf '%s\n' '` + valid + `' > "$HOME/.claude/.credentials.json"`
+	for _, tc := range []struct {
+		name, login, script, wantAuth, wantErr string
+	}{
+		{"expired", expired, renew, "Bearer new-token", ""},
+		{"valid", valid, "", "Bearer new-token", ""},
+		{"unknown expiry", `{"claudeAiOauth":{"accessToken":"legacy"}}`, "", "Bearer legacy", ""},
+		{"still expired", expired, ":", "", "still expired"},
+		{"failed", expired, "echo old-token >&2; exit 1", "", "renewal: exit status 1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bin := fakeCommand(t, "claude", `#!/bin/sh
+printf '%s\n' "$@" >> "$HOME/calls"
+[ -z "${CLAUDE_CODE_OAUTH_TOKEN+x}${ANTHROPIC_API_KEY+x}${ANTHROPIC_AUTH_TOKEN+x}" ] || exit 2
+[ "$(pwd -P)" = "$(cd "$HOME" && pwd -P)" ] || exit 3
+`+tc.script)
+			for _, name := range []string{"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"} {
+				t.Setenv(name, "override")
+			}
+			home := os.Getenv("HOME")
+			dir := filepath.Join(home, ".claude")
+			if err := os.Mkdir(dir, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, ".credentials.json"), []byte(tc.login+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			security := `#!/bin/sh
+read -r login < "$HOME/.claude/.credentials.json" && printf '%s' "$login"`
+			if err := os.WriteFile(filepath.Join(filepath.Dir(bin), "security"), []byte(security), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			transport := &captureAuth{}
+			old := http.DefaultTransport
+			http.DefaultTransport = transport
+			defer func() { http.DefaultTransport = old }()
+			_, err := fetchClaudeUsage()
+			if (err == nil) != (tc.wantErr == "") || err != nil && (!strings.Contains(err.Error(), tc.wantErr) || strings.Contains(err.Error(), "old-token")) {
+				t.Errorf("fetch error = %v, want %q", err, tc.wantErr)
+			}
+			if transport.header != tc.wantAuth {
+				t.Errorf("authorization = %q, want %q", transport.header, tc.wantAuth)
+			}
+			calls, err := os.ReadFile(filepath.Join(home, "calls"))
+			if tc.script == "" {
+				if !os.IsNotExist(err) {
+					t.Errorf("unexpected renewal: %q, %v", calls, err)
+				}
+			} else if string(calls) != "-p\n--no-session-persistence\n/usage\n" {
+				t.Errorf("claude calls = %q, %v", calls, err)
 			}
 		})
 	}
