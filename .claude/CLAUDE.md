@@ -25,6 +25,7 @@ Use Barbara Minto's pyramid for all work, from the first reading of a request to
 A request usually names one step or one example, not the whole goal. A result that follows only the words can miss what the user needs, also in other parts of the same work. The user decides the goal and the scope, and you decide how to reach the goal. The scope is what the request or the approved plan covers.
 
 - Find the goal and its reason in the original sources. Do not rely on summaries alone.
+- Keep the user's wishes word for word in the plan, and give them to each worker and reviewer. A design that drops a wish can pass every review whose brief left the wish out. Only the user can drop a wish.
 - If the requested method does not serve the goal, use a better method in the same scope, and tell the user. If the goal itself looks wrong, explain why, and wait for the user's decision.
 - If two instructions conflict, satisfy the purpose of both. If that is impossible, obey the newer one. A one-time instruction overrides a permanent rule only for that one time.
 - Ask the user only for a decision that you cannot make. Get the user's approval before you change the scope or do a step that is hard to undo.
@@ -36,6 +37,8 @@ The user makes decisions from your report and cannot see what you did not check.
 
 - Check each claim against official documentation, observed behavior, or a measurement. "This problem does not matter" is also a claim.
 - Prove each change of behavior with a test at the lowest layer that can observe it. For a bug fix, run the test without the fix and confirm that it fails.
+- Check the result in the way that its user will use it. If the user finds a fault that your checks passed, search the whole work for faults of its kind, and repair the check.
+- Before you design an optimization, switch off the part that you suspect and measure what that saves.
 
 # Code and text
 
