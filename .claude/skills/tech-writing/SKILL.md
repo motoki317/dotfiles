@@ -52,7 +52,7 @@ For a postmortem, a decision, or a concept article, read `$HOME/.claude/skills/t
 | Reply in a thread | The answer or the request in the first line, then only the groups under it. |
 | PR or issue body | One sentence on what changes for whom, then only what a reviewer needs to approve or reject it. |
 | How-to doc | One heading per task the reader came to do, with steps in time order. |
-| Design doc | The situation and the change that raise the question, then the answer. The rejected options and open uncertainties get their own groups. |
+| Design doc | The situation and the change that raise the question, then the answer. The reader must grasp the whole in one reading: show the flow in figures, each with one line on what it shows, and leave out what the figure, the screens, or the code already show. The rejected options and open uncertainties get their own groups. |
 | Text an agent reads | The one core idea first, with intent apart from implementation detail. Give each group a one-line parent statement, and move each line that does not explain its parent. Apply the same pyramid to the set of files. |
 
 ## 4. Show the structure
