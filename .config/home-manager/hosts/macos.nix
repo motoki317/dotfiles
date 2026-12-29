@@ -5,10 +5,10 @@ let
   # WSL runs the service's own binary instead. Update with ../common/fetch-prebuilt-hashes.sh noctiluca <ver>.
   noctiluca = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "noctiluca";
-    version = "0.64.0";
+    version = "0.67.0";
     src = pkgs.fetchurl {
       url = "https://github.com/motoki317/noctiluca/releases/download/v${finalAttrs.version}/noctiluca_darwin_arm64.tar.gz";
-      hash = "sha256-GPRrD4XRCEV1C6+YWZ6u6EJ8OuZZTrkfuKiDszOZ1A8=";
+      hash = "sha256-tAEv0Eis1tMT/3p7+RKKvQBQApKAdHfaN9R17FoMdZk=";
     };
     sourceRoot = ".";
     installPhase = ''
