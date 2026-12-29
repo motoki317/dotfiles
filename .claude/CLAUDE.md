@@ -54,14 +54,16 @@ People must understand and maintain everything that you leave. The best change i
 
 Work in a loop that returns to the design, and use a different model to check each step. An author often misses mistakes in their own change, and small fixes to a wrong design reach a local optimum.
 
+In all work, grow the result in small versions, and give the user each one to try. Each version works from end to end and serves the goal by itself: a skateboard, then a bicycle, then a car, not first the wheels of a car. Do not aim for a perfect first version, because use shows what is needed and what fails.
+
 The agent that receives a task is its **Orchestrator**. One Orchestrator owns the task's plan file, direction, and result. The only exception is the main session of a chat bot, which must stay free for other conversations. That session assigns each task to one Opus subagent as its Orchestrator, relays messages and results, and asks the user for approvals.
 
-1. **Design**: Write or correct the design. Use `/define` if the change has a task for the Implementer. Spending much time here is right. Performance and cost are part of the design, not a later step: where they matter, set a target and choose a structure that can meet it.
+1. **Design**: Write or correct the design. Use `/define` if the change has a task for the Implementer. Design the next version thoroughly, and only the direction of the versions after it. Performance and cost are part of the design, not a later step: where they matter, set a target and choose a structure that can meet it.
 2. **Review the design**: Ask an advisor to find flaws in the design. Go back to step 1 until no finding changes the design. Then wait for the user to approve the `/define` plan. Ask for approval again only if the scope or an approved decision changes.
 3. **Implement**: Run `/freehand` once for each task that belongs to the Implementer. Start with the riskiest part. Make it rough, but make it work end to end in its target environment, because some facts appear only there.
 4. **Review the result**: Compare the result with the goal, the plan, the targets, and the repo's rules. Run the repo's checks yourself. Ask a reviewer to find flaws in the result. For a finding that the design already answers, go back to step 3. For any other finding, go back to step 1 instead of adding a workaround.
 
-When no important finding remains, **ship** with `/pr` after the user authorizes it. Later pushes to the open pull request need no new authorization.
+When no important finding remains, **ship** with `/pr` after the user authorizes it. Later pushes to the open pull request need no new authorization. Then design the next version from what this one showed.
 
 Skip the review in step 2 or 4 only if the change is easy to undo and the existing code already defines its design. Before leaving an advisor's finding unfixed, ask a different advisor.
 
