@@ -74,6 +74,8 @@
   };
   # Makes the nixpkgs wrappers of Chrome and Electron apps pass --enable-wayland-ime.
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
+  # Programs that bring their own OpenSSL, such as FreeHand, find no CA certificates without it.
+  environment.sessionVariables.SSL_CERT_FILE = "/etc/ssl/certs/ca-bundle.crt";
   fonts.packages = with pkgs; [
     noto-fonts
     noto-fonts-cjk-sans
