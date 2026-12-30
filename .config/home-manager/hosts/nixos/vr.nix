@@ -36,6 +36,10 @@
     # of WiVRn's dashboard would switch it off there when it saves something else.
     monadoEnvironment.WIVRN_USE_STEAMVR_LH = "1";
   };
+  # Without it, Proton-RTSP falls back to fsync, where VRChat crashes after some minutes:
+  # https://github.com/ValveSoftware/wine/commit/957ac7cfa4
+  boot.kernelModules = [ "ntsync" ];
+
   environment.etc."wivrn/config.json".text = builtins.toJSON {
     application = [ (lib.getExe pkgs.wayvr) ]; # starts when the headset connects
   };
