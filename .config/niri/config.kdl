@@ -15,7 +15,7 @@ input {
 
     mouse {
         accel-profile "adaptive"
-        accel-speed 0.3 // from -1 to 1
+        accel-speed 0.5 // from -1 to 1
     }
 }
 
