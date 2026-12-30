@@ -13,6 +13,7 @@
     ./vr.nix
     ./desktop-control.nix
     ./agent-workspace.nix
+    ./vr-cores.nix
   ];
 
   networking.hostName = "moto-ws";
