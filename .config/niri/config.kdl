@@ -101,6 +101,11 @@ screenshot-path "~/Pictures/Screenshots/%Y-%m-%d %H-%M-%S.png"
 
 // The bar, launcher, notifications and lock screen: ~/.config/noctalia/config.toml
 spawn-at-startup "noctalia"
+spawn-at-startup "google-chrome-stable"
+spawn-at-startup "slack"
+spawn-at-startup "alacritty"
+spawn-at-startup "steam"
+spawn-at-startup "vrcx"
 
 // Like Cmd+Tab
 recent-windows {
