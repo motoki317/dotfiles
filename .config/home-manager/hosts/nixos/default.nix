@@ -122,11 +122,13 @@
   # Development
   virtualisation.docker.enable = true;
   programs.nix-ld.enable = true;
+  systemd.tmpfiles.rules = [ "L+ /bin/bash - - - - /run/current-system/sw/bin/bash" ]; # many scripts start with it
 
   security.sudo.wheelNeedsPassword = false; # so that an agent can set up this machine over SSH
   users.users.${username} = {
     isNormalUser = true;
     uid = 1000;
+    linger = true; # noctiluca runs also while nobody is logged in
     extraGroups = [ "wheel" "networkmanager" "docker" "kvm" ];
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOrK+gXkF713zdpFXgdWsDUnZGgoNg+zLekBQO441AU8 toki-mbp"
