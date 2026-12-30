@@ -1,0 +1,217 @@
+// niri with the look and the keys of OmniWM on the Mac.
+// niri applies this file when you save it. Options: https://niri-wm.github.io/niri/Configuration%3A-Introduction.html
+// Mod+Shift+/ shows the keys. `niri validate` checks this file.
+
+input {
+    // The Option key of the Mac. "Super" also works; only Super+Tab then does what Mod+Tab does.
+    mod-key "Alt"
+
+    keyboard {
+        xkb {
+            layout "jp"
+        }
+        numlock
+    }
+}
+
+// Without a refresh rate, niri takes the highest one instead of the 60 Hz that the monitor prefers.
+// The monitor has one of these names, which `niri msg outputs` shows.
+output "DP-1" { mode "2560x1440"; }
+output "DP-2" { mode "2560x1440"; }
+output "DP-3" { mode "2560x1440"; }
+output "DP-4" { mode "2560x1440"; }
+
+layout {
+    gaps 0
+    center-focused-column "never"
+    default-column-width { proportion 0.5; }
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    focus-ring {
+        off
+    }
+    // Not a visible shadow: it lies exactly behind the window and fills the corners that Chrome
+    // and VS Code round by themselves.
+    shadow {
+        on
+        softness 0
+        spread 0
+        offset x=0 y=0
+        draw-behind-window true
+        color "#202020"
+        inactive-color "#202020"
+    }
+}
+
+animations {
+    off
+}
+
+// Ask windows to draw no title bar and no rounded corners of their own.
+prefer-no-csd
+
+window-rule {
+    geometry-corner-radius 0
+    clip-to-geometry true
+}
+
+// Fixed workspaces as on the Mac. The bar hides the empty ones.
+workspace "1"
+workspace "2"
+workspace "3"
+workspace "4"
+workspace "5"
+workspace "6"
+workspace "7"
+workspace "8"
+workspace "9"
+
+window-rule {
+    match app-id=r#"^com\.obsproject\.Studio$"#
+    open-on-workspace "9"
+}
+
+window-rule {
+    match app-id=r#"^dev\.noctalia\.Noctalia$"#
+    open-floating true
+    default-column-width { fixed 1080; }
+    default-window-height { fixed 920; }
+}
+
+window-rule {
+    match app-id="^quake$"
+    open-floating true
+    default-column-width { proportion 0.5; }
+    default-window-height { proportion 0.5; }
+}
+
+hotkey-overlay {
+    hide-not-bound
+}
+
+// Without it, a click on a Noctalia notification cannot focus the window.
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
+screenshot-path "~/Pictures/Screenshots/%Y-%m-%d %H-%M-%S.png"
+
+// The bar, launcher, notifications and lock screen: ~/.config/noctalia/config.toml
+spawn-at-startup "noctalia"
+
+// Like Cmd+Tab
+recent-windows {
+    open-delay-ms 0
+    binds {
+        Super+Tab { next-window; }
+        Super+Shift+Tab { previous-window; }
+    }
+}
+
+binds {
+    // Apps
+    Mod+Shift+Return hotkey-overlay-title="Terminal" { spawn "alacritty"; }
+    // The key to the left of 1: Esc on the HHKB, Hankaku/Zenkaku on other JP keyboards.
+    // The window closes, and tmux keeps the session.
+    Mod+Escape hotkey-overlay-title="Terminal over the windows, on and off" { spawn-sh "pkill -f '^alacritty --class quake' || exec alacritty --class quake -e tmux new-session -A -s quake"; }
+    Mod+Zenkaku_Hankaku hotkey-overlay-title=null { spawn-sh "pkill -f '^alacritty --class quake' || exec alacritty --class quake -e tmux new-session -A -s quake"; }
+    Super+Space hotkey-overlay-title="Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Ctrl+Mod+Space hotkey-overlay-title=null { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Super+B hotkey-overlay-title="Browser" { spawn "google-chrome-stable"; }
+    Super+E hotkey-overlay-title="Files" { spawn "nautilus"; }
+    Super+S hotkey-overlay-title="Sound, network, Bluetooth" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
+
+    // System
+    Super+Q hotkey-overlay-title="Close the window" repeat=false { close-window; }
+    Ctrl+Super+Q hotkey-overlay-title="Lock the screen" { spawn "noctalia" "msg" "session" "lock"; }
+    Super+Shift+S hotkey-overlay-title="Screenshot of a part" { screenshot; }
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+    Super+Shift+E hotkey-overlay-title="Log out" { quit; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    // The way out when an app, such as a remote desktop, takes all keys.
+    Mod+Shift+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+
+    // Workspaces
+    Mod+1 { focus-workspace "1"; }
+    Mod+2 { focus-workspace "2"; }
+    Mod+3 { focus-workspace "3"; }
+    Mod+4 { focus-workspace "4"; }
+    Mod+5 { focus-workspace "5"; }
+    Mod+6 { focus-workspace "6"; }
+    Mod+7 { focus-workspace "7"; }
+    Mod+8 { focus-workspace "8"; }
+    Mod+9 { focus-workspace "9"; }
+    Mod+Shift+1 { move-window-to-workspace "1"; }
+    Mod+Shift+2 { move-window-to-workspace "2"; }
+    Mod+Shift+3 { move-window-to-workspace "3"; }
+    Mod+Shift+4 { move-window-to-workspace "4"; }
+    Mod+Shift+5 { move-window-to-workspace "5"; }
+    Mod+Shift+6 { move-window-to-workspace "6"; }
+    Mod+Shift+7 { move-window-to-workspace "7"; }
+    Mod+Shift+8 { move-window-to-workspace "8"; }
+    Mod+Shift+9 { move-window-to-workspace "9"; }
+    Ctrl+Mod+Tab { focus-workspace-previous; }
+    Ctrl+Mod+Shift+K { move-window-to-workspace-up; }
+    Ctrl+Mod+Shift+J { move-window-to-workspace-down; }
+    Ctrl+Mod+Shift+Page_Up { move-column-to-workspace-up; }
+    Ctrl+Mod+Shift+Page_Down { move-column-to-workspace-down; }
+
+    // Focus
+    Mod+H { focus-column-left; }
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+    Mod+L { focus-column-right; }
+    Mod+Tab { focus-window-previous; }
+    Mod+Shift+Tab { focus-monitor-next; }
+    Mod+Home { focus-column-first; }
+    Mod+End { focus-column-last; }
+    Ctrl+Mod+1 { focus-column 1; }
+    Ctrl+Mod+2 { focus-column 2; }
+    Ctrl+Mod+3 { focus-column 3; }
+    Ctrl+Mod+4 { focus-column 4; }
+    Ctrl+Mod+5 { focus-column 5; }
+    Ctrl+Mod+6 { focus-column 6; }
+    Ctrl+Mod+7 { focus-column 7; }
+    Ctrl+Mod+8 { focus-column 8; }
+    Ctrl+Mod+9 { focus-column 9; }
+    Mod+Shift+WheelScrollDown { focus-column-right; }
+    Mod+Shift+WheelScrollUp { focus-column-left; }
+
+    // Move
+    Mod+Shift+H { consume-or-expel-window-left; }
+    Mod+Shift+J { move-window-down; }
+    Mod+Shift+K { move-window-up; }
+    Mod+Shift+L { consume-or-expel-window-right; }
+    Ctrl+Mod+Shift+H { move-column-left; }
+    Ctrl+Mod+Shift+L { move-column-right; }
+    Ctrl+Mod+Home { move-column-to-first; }
+    Ctrl+Mod+End { move-column-to-last; }
+    Mod+T { toggle-column-tabbed-display; }
+
+    // Size. asciicircum (^) is the key to the right of minus, where the US layout has equal.
+    Mod+Minus { set-column-width "-5%"; }
+    Mod+asciicircum { set-column-width "+5%"; }
+    Mod+Shift+Minus { set-window-height "-5%"; }
+    Mod+Shift+asciicircum { set-window-height "+5%"; }
+    Mod+Period { switch-preset-column-width; }
+    Mod+Comma { switch-preset-column-width-back; }
+    Ctrl+Mod+F { expand-column-to-available-width; }
+    Ctrl+Mod+R { reset-window-height; }
+    Mod+Shift+F { maximize-column; }
+    Mod+Return { fullscreen-window; }
+    Mod+Shift+O repeat=false { toggle-overview; }
+
+    // Media keys
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
+    XF86AudioMute allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "noctalia" "msg" "mic-mute"; }
+    XF86AudioPlay allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
+    XF86AudioPrev allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
+    XF86AudioNext allow-when-locked=true { spawn "noctalia" "msg" "media" "next"; }
+}

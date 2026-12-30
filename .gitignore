@@ -50,6 +50,10 @@
 /.config/home-manager/result
 !/.config/lazygit
 !/.config/lazygit/**
+!/.config/niri
+!/.config/niri/**
+!/.config/noctalia
+!/.config/noctalia/config.toml
 !/.config/nvim
 !/.config/nvim/**
 

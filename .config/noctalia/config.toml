@@ -1,0 +1,32 @@
+# The part of the settings that belongs to the dotfiles. Noctalia's own settings window writes
+# elsewhere and wins over this file: https://docs.noctalia.dev/noctalia/v5.8.0/configuration/
+
+[shell]
+corner_radius_scale = 0
+polkit_agent = true # niri has no other agent that asks for an administrator password
+setup_wizard_enabled = false
+
+[shell.animation]
+enabled = false
+
+[shell.panel]
+floating_layer = "top" # on the default layer, the panels cover the mozc candidates
+floating_offset = 0
+
+[theme]
+mode = "dark"
+
+[bar.default]
+position = "top"
+thickness = 24
+margin_ends = 0
+padding = 8
+radius = 0
+concave_edge_corners = false
+shadow = false
+start = ["workspaces", "active_window"]
+center = ["clock"]
+end = ["media", "tray", "notifications", "network", "bluetooth", "volume", "control-center", "session"]
+
+[widget.workspaces]
+hide_when_empty = true
