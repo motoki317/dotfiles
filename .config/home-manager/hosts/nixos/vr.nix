@@ -81,6 +81,10 @@ in
           # Dim individual windows without making them transparent. Drop when
           # https://github.com/wayvr-org/wayvr has a brightness slider.
           ./wayvr-brightness.patch
+          # What the panels below need: a button that moves a panel between the watch and its own place, both
+          # remembered after a restart; opacity together with the fade by angle; batteries, "…" and line height
+          # in custom panels; their icons on the watch. Upstream takes no code written by an LLM.
+          ./wayvr-panels.patch
         ];
       });
     })

@@ -1,0 +1,618 @@
+diff --git a/wayvr/src/assets/gui/watch.xml b/wayvr/src/assets/gui/watch.xml
+index bff72b3..7e8c426 100644
+--- a/wayvr/src/assets/gui/watch.xml
++++ b/wayvr/src/assets/gui/watch.xml
+@@ -43,7 +43,7 @@
+   </template>
+   <template name="Panel">
+     <Button macro="button_style" id="overlay_${idx}" tooltip_str="${title}" _press="::OverlayToggle ${name}">
+-      <sprite width="38" height="38" src_builtin="@/edit/panel.svg" />
++      <sprite width="38" height="38" src="${icon}" />
+     </Button>
+   </template>
+   <template name="Mirror">
+diff --git a/wayvr/src/backend/task.rs b/wayvr/src/backend/task.rs
+index aeace49..2e2098e 100644
+--- a/wayvr/src/backend/task.rs
++++ b/wayvr/src/backend/task.rs
+@@ -133,6 +133,7 @@ pub enum OverlayTask {
+     ToggleSet(usize),
+     SwitchSet(Option<usize>),
+     ToggleOverlay(OverlaySelector, ToggleMode),
++    ToggleWatch(Arc<str>, glam::Vec2),
+     ResetOverlay(OverlaySelector),
+     ResizeOverlay(OverlaySelector, [u32; 2]),
+     DeleteActiveSet,
+diff --git a/wayvr/src/gui/panel/button.rs b/wayvr/src/gui/panel/button.rs
+index 564339d..388f22b 100644
+--- a/wayvr/src/gui/panel/button.rs
++++ b/wayvr/src/gui/panel/button.rs
+@@ -370,8 +370,23 @@ pub(super) fn setup_custom_button<S: 'static>(
+                         Ok(EventResult::Consumed)
+                     })
+                 }
+-                "::OverlayToggle" => {
+-                    let arg: Arc<str> = args.collect::<Vec<_>>().join(" ").into();
++                "::OverlayToggle" | "::OverlayToggleWatch" => {
++                    let mut words = args.collect::<Vec<_>>();
++                    let side = if command == "::OverlayToggleWatch" {
++                        Some(match words.pop().unwrap_or_default() {
++                            "top" => glam::Vec2::Y,
++                            "bottom" => glam::Vec2::NEG_Y,
++                            "left" => glam::Vec2::NEG_X,
++                            "right" => glam::Vec2::X,
++                            arg => {
++                                log_cmd_invalid_arg(parser_state, TAG, name, command, arg);
++                                return;
++                            }
++                        })
++                    } else {
++                        None
++                    };
++                    let arg: Arc<str> = words.join(" ").into();
+                     if arg.is_empty() {
+                         log_cmd_missing_arg(parser_state, TAG, name, command);
+                         return;
+@@ -382,11 +397,14 @@ pub(super) fn setup_custom_button<S: 'static>(
+                             return Ok(EventResult::Pass);
+                         }
+ 
+-                        app.tasks
+-                            .enqueue(TaskType::Overlay(OverlayTask::ToggleOverlay(
++                        let task = match side {
++                            Some(side) => OverlayTask::ToggleWatch(arg.clone(), side),
++                            None => OverlayTask::ToggleOverlay(
+                                 OverlaySelector::Name(arg.clone()),
+                                 ToggleMode::Toggle,
+-                            )));
++                            ),
++                        };
++                        app.tasks.enqueue(TaskType::Overlay(task));
+                         Ok(EventResult::Consumed)
+                     })
+                 }
+diff --git a/wayvr/src/gui/panel/label.rs b/wayvr/src/gui/panel/label.rs
+index 3ea3283..82c3d5d 100644
+--- a/wayvr/src/gui/panel/label.rs
++++ b/wayvr/src/gui/panel/label.rs
+@@ -82,6 +82,7 @@ pub(super) fn setup_custom_label<S: 'static>(
+                     .and_then(|s| s.parse().ok())
+                     .unwrap_or(BAT_LOW_THRESHOLD),
+                 device,
++                unit: attribs.get_value("_unit") == Some("1"),
+             };
+             Box::new(move |common, data, app, _| {
+                 battery_on_tick(&state, common, data, app);
+@@ -207,6 +208,8 @@ struct BatteryLabelState {
+     normal_color: WguiColor,
+     charging_color: WguiColor,
+     low_threshold: u32,
++    /// Show "%" also where the watch, which is narrow, leaves it out
++    unit: bool,
+ }
+ 
+ fn battery_on_tick(
+@@ -223,7 +226,11 @@ fn battery_on_tick(
+     {
+         let soc = (soc * 100.).min(99.) as u32;
+         let num_devices = app.input_state.devices.len();
+-        let suffix = if num_devices > 3 { "" } else { "%" };
++        let suffix = if num_devices > 3 && !state.unit {
++            ""
++        } else {
++            "%"
++        };
+         let text = format!("{soc}{suffix}");
+         let color = if device.charging {
+             state.charging_color
+diff --git a/wayvr/src/ipc/window_state.rs b/wayvr/src/ipc/window_state.rs
+index f4088d4..22cfa1f 100644
+--- a/wayvr/src/ipc/window_state.rs
++++ b/wayvr/src/ipc/window_state.rs
+@@ -51,7 +51,7 @@ pub fn set_field(
+             if !(0.1..=1.0).contains(&value) {
+                 log::warn!("Alpha {value} is out of range, clamping to 0.1..1.0");
+             }
+-            state.alpha = value.clamp(0.1, 1.0);
++            state.set_opacity(value.clamp(0.1, 1.0));
+             config.dirty = true;
+         }
+         (WlxWindowStateField::Grabbable, WlxWindowStateValue::Bool(value)) => {
+diff --git a/wayvr/src/overlays/custom.rs b/wayvr/src/overlays/custom.rs
+index 7810e07..d98129c 100644
+--- a/wayvr/src/overlays/custom.rs
++++ b/wayvr/src/overlays/custom.rs
+@@ -1,6 +1,10 @@
+ use glam::{Affine3A, Quat, Vec3, vec3};
+ use std::{sync::Arc, time::Duration};
+-use wgui::{assets::AssetPathRc, globals::expand_env_vars};
++use wgui::{
++    assets::{AssetPathRc, AssetPathRef},
++    globals::expand_env_vars,
++    parser::ParseDocumentParams,
++};
+ use wlx_common::{
+     config_io::get_gui_root,
+     overlays::{BackendAttrib, BackendAttribValue},
+@@ -9,7 +13,7 @@ use wlx_common::{
+ 
+ use crate::{
+     gui::{
+-        panel::{GuiPanel, NewGuiPanelParams, apply_custom_command},
++        panel::{GuiPanel, NewGuiPanelParams, apply_custom_command, device_list::DeviceList},
+         timer::GuiTimer,
+     },
+     state::AppState,
+@@ -19,8 +23,6 @@ use crate::{
+     },
+ };
+ 
+-struct CustomPanelState;
+-
+ pub fn create_custom(app: &mut AppState, name: Arc<str>) -> Option<OverlayWindowConfig> {
+     let mut params = NewGuiPanelParams {
+         external_xml: true,
+@@ -53,7 +55,7 @@ pub fn create_custom(app: &mut AppState, name: Arc<str>) -> Option<OverlayWindow
+         params.external_dir = Some(AssetPathRc::File(root.as_path().into()));
+     }
+ 
+-    let mut panel = GuiPanel::new_from_template(app, path, CustomPanelState, params)
++    let mut panel = GuiPanel::new_from_template(app, path, DeviceList, params)
+         .inspect_err(|e| log::warn!("Error creating '{name}': {e:?}"))
+         .ok()?;
+ 
+@@ -72,6 +74,8 @@ pub fn create_custom(app: &mut AppState, name: Arc<str>) -> Option<OverlayWindow
+             .insert(BackendAttrib::Icon, BackendAttribValue::Icon(icon.into()));
+     }
+ 
++    update_devices(&mut panel, app, path);
++
+     panel
+         .update_layout(app)
+         .inspect_err(|e| log::warn!("Error layouting '{name}': {e:?}"))
+@@ -85,15 +89,17 @@ pub fn create_custom(app: &mut AppState, name: Arc<str>) -> Option<OverlayWindow
+ 
+     panel.on_notify = Some(Box::new({
+         let name = name.clone();
++        let path = path.to_owned();
+         move |panel, app, event_data| {
+-            let OverlayEventData::CustomCommand { element, command } = event_data else {
+-                return Ok(());
+-            };
+-
+-            if let Err(e) = apply_custom_command(panel, app, &element, &command) {
+-                log::warn!("Could not apply {command:?} on {name}/{element}: {e:?}");
++            match event_data {
++                OverlayEventData::DevicesChanged => update_devices(panel, app, &path),
++                OverlayEventData::CustomCommand { element, command } => {
++                    if let Err(e) = apply_custom_command(panel, app, &element, &command) {
++                        log::warn!("Could not apply {command:?} on {name}/{element}: {e:?}");
++                    }
++                }
++                _ => {}
+             }
+-
+             Ok(())
+         }
+     }));
+@@ -114,3 +120,21 @@ pub fn create_custom(app: &mut AppState, name: Arc<str>) -> Option<OverlayWindow
+         ..OverlayWindowConfig::from_backend(Box::new(panel))
+     })
+ }
++
++fn update_devices(panel: &mut GuiPanel<DeviceList>, app: &mut AppState, path: &str) {
++    let params = ParseDocumentParams {
++        path: AssetPathRef::File(path),
++        extra: panel.doc_extra.as_ref(),
++    };
++    match panel.state.on_notify(
++        app,
++        &mut panel.layout,
++        &mut panel.parser_state,
++        &OverlayEventData::DevicesChanged,
++        &params,
++    ) {
++        Ok(true) => panel.process_custom_elems(app),
++        Ok(false) => {}
++        Err(e) => log::warn!("Could not populate devices in {path}: {e:?}"),
++    }
++}
+diff --git a/wayvr/src/overlays/edit/mod.rs b/wayvr/src/overlays/edit/mod.rs
+index 3c6cb55..1e531fa 100644
+--- a/wayvr/src/overlays/edit/mod.rs
++++ b/wayvr/src/overlays/edit/mod.rs
+@@ -588,7 +588,7 @@ fn reset_panel(
+     let c = panel
+         .parser_state
+         .fetch_component_as::<ComponentSlider>("alpha_slider")?;
+-    c.set_value_primary(&mut com, state.alpha);
++    c.set_value_primary(&mut com, state.opacity());
+ 
+     let c = panel
+         .parser_state
+@@ -708,7 +708,7 @@ const fn cb_assign_lerp(_app: &mut AppState, owc: &mut OverlayWindowConfig, lerp
+ 
+ const fn cb_assign_alpha(_app: &mut AppState, owc: &mut OverlayWindowConfig, alpha: f32) {
+     owc.dirty = true;
+-    owc.active_state.as_mut().unwrap().alpha = alpha;
++    owc.active_state.as_mut().unwrap().set_opacity(alpha);
+ }
+ 
+ const fn cb_assign_brightness(_app: &mut AppState, owc: &mut OverlayWindowConfig, brightness: f32) {
+@@ -745,7 +745,9 @@ const fn cb_assign_angle_fade(
+     owc: &mut OverlayWindowConfig,
+     angle_fade: bool,
+ ) {
+-    owc.active_state.as_mut().unwrap().angle_fade = angle_fade;
++    let state = owc.active_state.as_mut().unwrap();
++    state.set_opacity(state.opacity());
++    state.angle_fade = angle_fade;
+ }
+ 
+ const fn cb_assign_block_input(
+diff --git a/wayvr/src/windowing/manager.rs b/wayvr/src/windowing/manager.rs
+index 223c1b6..79dff1e 100644
+--- a/wayvr/src/windowing/manager.rs
++++ b/wayvr/src/windowing/manager.rs
+@@ -6,7 +6,7 @@ use std::{
+ };
+ 
+ use anyhow::Context;
+-use glam::{Affine3A, Vec3, Vec3A};
++use glam::{Affine3A, Vec2, Vec3, Vec3A};
+ use slotmap::{Key, SecondaryMap, SlotMap};
+ use wgui::{i18n::Translation, log::LogErr};
+ use wlx_common::{
+@@ -38,13 +38,33 @@ use crate::{
+         backend::{OverlayEventData, OverlayMeta},
+         set::OverlayWindowSet,
+         snap_upright,
+-        window::{OverlayCategory, OverlayWindowData, save_transform, spawn_transform_from_parent},
++        window::{
++            OverlayCategory, OverlayWindowConfig, OverlayWindowData, save_transform,
++            spawn_transform_from_parent,
++        },
+     },
+ };
+ 
+ pub const MAX_OVERLAY_SETS: usize = 6;
+ pub const GLOBAL_SET: &str = "global";
+ 
++/// Keys of the inactive placement of a panel in the hidden map: free, on the watch.
++/// NUL cannot occur in a panel path.
++fn placement_keys(name: &str) -> [Arc<str>; 2] {
++    ["detached", "watch"].map(|side| format!("{name}\0@{side}").into())
++}
++
++fn normalized_size(panel: &mut OverlayWindowConfig) -> anyhow::Result<Vec2> {
++    let extent = panel
++        .backend
++        .frame_meta()
++        .context("Missing panel extent")?
++        .extent;
++    let size = glam::UVec2::from_array(extent).as_vec2();
++    anyhow::ensure!(size.min_element() > 0., "Empty panel");
++    Ok(size / size.max_element())
++}
++
+ fn launch_autostart_apps(app: &mut AppState) {
+     if app.session.no_autostart {
+         log::info!("Not starting apps due to --no-autostart");
+@@ -237,6 +257,8 @@ where
+                 if let Some(o) = self.mut_by_selector(&sel) {
+                     let was_active = o.config.is_active();
+                     o.config.activate(app, true);
++                    let name = o.config.name.clone();
++                    self.forget_placement(&name);
+                     if !was_active {
+                         self.visible_overlays_changed(app)?;
+                     }
+@@ -293,6 +315,7 @@ where
+                 }
+                 self.visible_overlays_changed(app)?;
+             }
++            OverlayTask::ToggleWatch(name, side) => self.toggle_watch(app, &name, side)?,
+             OverlayTask::ToggleEditMode => {
+                 self.set_edit_mode(!self.edit_mode, app)?;
+             }
+@@ -592,6 +615,54 @@ where
+         );
+     }
+ 
++    fn toggle_watch(&mut self, app: &mut AppState, name: &str, side: Vec2) -> anyhow::Result<()> {
++        let Some(id) = self.lookup(name) else {
++            log::warn!("Overlay not found for task: {name}");
++            return Ok(());
++        };
++        let hidden = &mut self.global_set.hidden_overlays;
++        let [detached, attached] = placement_keys(name);
++        let panel = &mut self.overlays[id].config;
++        if panel.category != OverlayCategory::Panel || !panel.is_active() {
++            return Ok(());
++        }
++        let (key, next) = if let Some(state) = hidden.arc_rm(&detached) {
++            (attached, state)
++        } else if let Some(state) = hidden.arc_rm(&attached) {
++            (detached, state)
++        } else {
++            let panel_size = normalized_size(panel)?;
++            let watch = &mut self.overlays[self.watch_id].config;
++            let watch_size = normalized_size(watch)?;
++            let state = watch.active_state.as_ref().unwrap_or(&watch.default_state);
++            let edge = side.perp().abs();
++            let scale = watch_size.dot(edge) / panel_size.dot(edge);
++            let offset = side * (watch_size + panel_size * scale) * 0.5;
++            let transform = state
++                .saved_transform
++                .unwrap_or(watch.default_state.transform)
++                * Affine3A::from_translation(offset.extend(0.))
++                * Affine3A::from_scale(Vec3::splat(scale));
++            (
++                detached,
++                OverlayWindowState {
++                    saved_transform: Some(transform),
++                    positioning: state.positioning,
++                    block_input: state.block_input,
++                    grabbable: true,
++                    interactable: true,
++                    angle_fade: true,
++                    ..Default::default()
++                },
++            )
++        };
++        let panel = &mut self.overlays[id].config;
++        hidden.arc_set(key, panel.active_state.replace(next).unwrap());
++        panel.global = true;
++        panel.reset(app, false);
++        Ok(())
++    }
++
+     fn recreate_keyboard(&mut self, app: &mut AppState) -> anyhow::Result<()> {
+         let old_id = self.keyboard_id;
+ 
+@@ -745,6 +816,12 @@ impl<T> OverlayWindowManager<T> {
+         app.session.config.attribs.arc_set(name.clone(), attrs);
+     }
+ 
++    fn forget_placement(&mut self, name: &str) {
++        for key in placement_keys(name) {
++            self.global_set.hidden_overlays.arc_rm(&key);
++        }
++    }
++
+     fn on_overlay_dropped(
+         &mut self,
+         app: &mut AppState,
+@@ -752,6 +829,7 @@ impl<T> OverlayWindowManager<T> {
+         overlay: &OverlayWindowData<T>,
+     ) {
+         let name = &overlay.config.name;
++        self.forget_placement(name);
+         Self::save_window_size(app, overlay, name);
+         let remember_position =
+             overlay.config.category == OverlayCategory::WayVR && overlay.config.can_persist();
+@@ -1141,7 +1219,11 @@ impl<T> OverlayWindowManager<T> {
+                     log::debug!("global set: loaded state for {name}");
+                     overlays.insert(id, o.clone());
+                     if let Some(ov) = self.mut_by_id(id)
+-                        && ov.config.active_state.is_some()
++                        && (ov.config.is_active()
++                            || !matches!(
++                                ov.config.category,
++                                OverlayCategory::Internal | OverlayCategory::Dashboard
++                            ))
+                     {
+                         ov.config.global = true;
+                         ov.config.active_state = Some(o.clone());
+@@ -1155,6 +1237,12 @@ impl<T> OverlayWindowManager<T> {
+                 }
+             }
+ 
++            for name in global_s.hidden_overlays.keys() {
++                if let Some(id) = self.lookup(name) {
++                    self.overlays[id].config.global = true;
++                }
++            }
++
+             let hidden_overlays: AStrMap<_> = global_s
+                 .hidden_overlays
+                 .iter()
+@@ -1763,11 +1851,13 @@ impl<T> OverlayWindowManager<T> {
+ 
+     #[allow(clippy::unnecessary_wraps)]
+     pub fn devices_changed(&mut self, app: &mut AppState) -> anyhow::Result<()> {
+-        if let Some(watch) = self.mut_by_id(self.watch_id) {
+-            let _ = watch
+-                .config
+-                .backend
+-                .notify(app, OverlayEventData::DevicesChanged);
++        for (id, overlay) in &mut self.overlays {
++            if id == self.watch_id || overlay.config.category == OverlayCategory::Panel {
++                let _ = overlay
++                    .config
++                    .backend
++                    .notify(app, OverlayEventData::DevicesChanged);
++            }
+         }
+ 
+         Ok(())
+diff --git a/wayvr/src/windowing/window.rs b/wayvr/src/windowing/window.rs
+index 500a21f..4ea2df4 100644
+--- a/wayvr/src/windowing/window.rs
++++ b/wayvr/src/windowing/window.rs
+@@ -347,9 +347,8 @@ impl OverlayWindowConfig {
+         let range = (app.session.config.watch_view_angle_max
+             - app.session.config.watch_view_angle_min)
+             .max(0.01);
+-        state.alpha = (dot - app.session.config.watch_view_angle_min) / range;
+-        state.alpha += 0.1;
+-        state.alpha = state.alpha.clamp(0., 1.);
++        let fade = (dot - app.session.config.watch_view_angle_min) / range + 0.1;
++        state.alpha = state.max_alpha * fade.clamp(0., 1.);
+     }
+ 
+     /// Returns true if changes were saved.
+diff --git a/wgui/src/parser/style.rs b/wgui/src/parser/style.rs
+index ef85b22..cb72d5b 100644
+--- a/wgui/src/parser/style.rs
++++ b/wgui/src/parser/style.rs
+@@ -91,6 +91,16 @@ pub fn parse_text_style(ctx: &ParserContext<'_>, attribs: &[AttribPair], tag_nam
+ 						ctx.print_invalid_attrib(tag_name, key, value);
+ 					}
+ 				},
++				"line_height" => {
++					if let Ok(ratio) = value.parse::<f32>()
++						&& ratio.is_finite()
++						&& ratio > 0.
++					{
++						style.line_height = Some(ratio);
++					} else {
++						ctx.print_invalid_attrib(tag_name, key, value);
++					}
++				}
+ 				"size" => {
+ 					if let Ok(size) = value.parse::<f32>() {
+ 						style.size = Some(size);
+diff --git a/wgui/src/parser/widget_label.rs b/wgui/src/parser/widget_label.rs
+index e0802e8..ed03ee2 100644
+--- a/wgui/src/parser/widget_label.rs
++++ b/wgui/src/parser/widget_label.rs
+@@ -25,11 +25,11 @@ pub fn parse_widget_label<'a>(
+ 	for pair in attribs {
+ 		let (key, value) = (pair.attrib.as_ref(), pair.value.as_ref());
+ 		match key {
++			"ellipsis" => {
++				ctx.parse_check_bool(tag_name, key, value, &mut params.ellipsis);
++			}
+ 			"wrap" => {
+-				let mut b = false;
+-				if ctx.parse_check_bool(tag_name, key, value, &mut b) {
+-					params.style.wrap = b;
+-				}
++				ctx.parse_check_bool(tag_name, key, value, &mut params.style.wrap);
+ 			}
+ 			"text" => {
+ 				if !value.is_empty() {
+diff --git a/wgui/src/renderer_vk/text/mod.rs b/wgui/src/renderer_vk/text/mod.rs
+index 4366026..0d7f468 100644
+--- a/wgui/src/renderer_vk/text/mod.rs
++++ b/wgui/src/renderer_vk/text/mod.rs
+@@ -100,7 +100,10 @@ impl From<&TextStyle> for Metrics {
+ 		Self {
+ 			font_size,
+ 			line_height: style
+-				.size
++				.line_height
++				.map(|ratio| font_size * ratio)
++				.filter(|height| height.is_finite() && *height > 0.)
++				.or(style.size)
+ 				.unwrap_or_else(|| (font_size * DEFAULT_LINE_HEIGHT_RATIO).round()),
+ 		}
+ 	}
+diff --git a/wgui/src/widget/label.rs b/wgui/src/widget/label.rs
+index 42d20a3..72b749c 100644
+--- a/wgui/src/widget/label.rs
++++ b/wgui/src/widget/label.rs
+@@ -1,6 +1,8 @@
+ use std::{cell::RefCell, rc::Rc};
+ 
+-use cosmic_text::{Attrs, AttrsList, BorrowedWithFontSystem, Buffer, Metrics, Shaping, Wrap};
++use cosmic_text::{
++	Attrs, AttrsList, BorrowedWithFontSystem, Buffer, Ellipsize, EllipsizeHeightLimit, Metrics, Shaping, Wrap,
++};
+ use slotmap::Key;
+ use taffy::AvailableSpace;
+ 
+@@ -23,6 +25,7 @@ pub struct WidgetLabelParams {
+ 	pub content: Translation,
+ 	pub style: TextStyle,
+ 	pub parent_color: ParentColor,
++	pub ellipsis: bool,
+ }
+ 
+ const DEFAULT_COLOR: WguiColor = WguiColorName::OnBackground.to_wgui_color();
+@@ -157,6 +160,11 @@ impl WidgetObj for WidgetLabel {
+ 		let boundary = drawing::Boundary::construct_relative(state.transform_stack);
+ 
+ 		WidgetLabel::with_buffer(&self.buffer, state.globals, |mut buffer| {
++			if self.params.ellipsis {
++				// The layout rounds the box to whole pixels, which must not cost a line.
++				let lines = ((boundary.size.y + 1.0) / buffer.metrics().line_height) as usize;
++				buffer.set_ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(lines.max(1))));
++			}
+ 			buffer.set_size(Some(boundary.size.x), Some(boundary.size.y));
+ 		});
+ 
+@@ -181,7 +189,7 @@ impl WidgetObj for WidgetLabel {
+ 		known_dimensions: taffy::Size<Option<f32>>,
+ 		available_space: taffy::Size<taffy::AvailableSpace>,
+ 	) -> taffy::Size<f32> {
+-		// Set width constraint
++		let can_shrink = self.params.ellipsis && available_space.width == AvailableSpace::MinContent;
+ 		let width_constraint = known_dimensions.width.or(match available_space.width {
+ 			AvailableSpace::MinContent => Some(0.0),
+ 			AvailableSpace::MaxContent => None,
+@@ -189,14 +197,15 @@ impl WidgetObj for WidgetLabel {
+ 		});
+ 
+ 		WidgetLabel::with_buffer(&self.buffer, globals, |mut buffer| {
++			buffer.set_ellipsize(Ellipsize::None);
+ 			buffer.set_size(width_constraint, None);
+-			// Determine measured size of text
++
+ 			let (width, total_lines) = buffer.layout_runs().fold((0.0, 0usize), |(width, total_lines), run| {
+ 				(run.line_w.max(width), total_lines + 1)
+ 			});
+ 			let height = total_lines as f32 * buffer.metrics().line_height;
+ 			taffy::Size {
+-				width: width + 1.0, /* f32 aliasing fix */
++				width: if can_shrink { 0.0 } else { width + 1.0 }, // Allow for subpixel rounding.
+ 				height,
+ 			}
+ 		})
+diff --git a/wlx-common/src/windowing.rs b/wlx-common/src/windowing.rs
+index da1ec71..de0cdb9 100644
+--- a/wlx-common/src/windowing.rs
++++ b/wlx-common/src/windowing.rs
+@@ -91,6 +91,7 @@ pub struct OverlayWindowState {
+ 	#[serde(skip_serializing, skip_deserializing)]
+ 	pub transform: Affine3A,
+ 	pub alpha: f32,
++	pub max_alpha: f32,
+ 	pub brightness: f32,
+ 	pub grabbable: bool,
+ 	pub interactable: bool,
+@@ -110,6 +111,7 @@ impl Default for OverlayWindowState {
+ 			grabbable: false,
+ 			interactable: false,
+ 			alpha: 1.0,
++			max_alpha: 1.0,
+ 			brightness: 1.0,
+ 			positioning: Positioning::Floating,
+ 			curvature: None,
+@@ -123,8 +125,24 @@ impl Default for OverlayWindowState {
+ 	}
+ }
+ 
++impl OverlayWindowState {
++	pub const fn opacity(&self) -> f32 {
++		if self.angle_fade {
++			self.max_alpha
++		} else {
++			self.alpha
++		}
++	}
++
++	pub const fn set_opacity(&mut self, alpha: f32) {
++		self.alpha = alpha;
++		self.max_alpha = alpha;
++	}
++}
++
+ #[test]
+-fn old_window_state_defaults_to_full_brightness() {
++fn old_window_state_defaults_to_full_brightness_and_max_alpha() {
+ 	let state: OverlayWindowState = serde_json::from_str(r#"{"alpha":0.5}"#).unwrap();
+ 	assert_eq!(state.brightness, 1.0);
++	assert_eq!(state.max_alpha, 1.0);
+ }
