@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   programs.steam = {
     enable = true;
@@ -23,6 +23,17 @@
     openFirewall = true;
     package = pkgs.wivrn.override { cudaSupport = true; }; # NVENC
     steam.importOXRRuntimes = true;
+    # The driver of SteamVR for the trackers. It is not in the file below, because the settings page
+    # of WiVRn's dashboard would switch it off there when it saves something else.
+    monadoEnvironment.WIVRN_USE_STEAMVR_LH = "1";
+  };
+  environment.etc."wivrn/config.json".text = builtins.toJSON {
+    application = [ (lib.getExe pkgs.wayvr) ]; # starts when the headset connects
+  };
+  # The server gives its environment to what the headset starts, so it waits for the desktop's.
+  systemd.user.services.wivrn = {
+    after = [ "graphical-session.target" ];
+    wantedBy = [ "graphical-session.target" ];
   };
 
   environment.systemPackages = with pkgs; [
