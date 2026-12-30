@@ -6,15 +6,21 @@
   ...
 }:
 let
+  # The editor takes fonts only from its FHS environment, and of a variable font it finds no regular weight.
+  # Without this one, the panel of the VRChat SDK shows boxes for Japanese.
+  unityFont = pkgs.noto-fonts-cjk-sans-static;
+  unityhub = pkgs.unityhub.override { extraPkgs = _: [ unityFont ]; };
+
   # ALCOM looks for the Hub only at the paths of other distributions, and it starts the editor itself, which
   # needs the FHS environment of the Hub. Inside that environment, both work. Delete this when nixpkgs starts
   # the editor there (https://github.com/NixOS/nixpkgs/pull/592312) and ALCOM searches PATH for the Hub
   # (https://github.com/vrc-get/vrc-get/issues/1926).
   hubInFhs = pkgs.unityhub.override {
     extraPkgs = _: [
+      unityFont
       (pkgs.runCommand "unity-hub" { } ''
         mkdir -p $out/bin
-        ln -s ${lib.getExe' pkgs.unityhub "unityhub"} $out/bin/unity-hub
+        ln -s ${lib.getExe' unityhub "unityhub"} $out/bin/unity-hub
       '')
     ];
   };
