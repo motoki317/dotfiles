@@ -5,6 +5,31 @@
   username,
   ...
 }:
+let
+  # ALCOM looks for the Hub only at the paths of other distributions, and it starts the editor itself, which
+  # needs the FHS environment of the Hub. Inside that environment, both work. Delete this when nixpkgs starts
+  # the editor there (https://github.com/NixOS/nixpkgs/pull/592312) and ALCOM searches PATH for the Hub
+  # (https://github.com/vrc-get/vrc-get/issues/1926).
+  hubInFhs = pkgs.unityhub.override {
+    extraPkgs = _: [
+      (pkgs.runCommand "unity-hub" { } ''
+        mkdir -p $out/bin
+        ln -s ${lib.getExe' pkgs.unityhub "unityhub"} $out/bin/unity-hub
+      '')
+    ];
+  };
+  # Without the override, the editor would close together with what started ALCOM.
+  fhsEnv = hubInFhs.fhsEnv.override { dieWithParent = false; };
+  alcom = pkgs.symlinkJoin {
+    name = "alcom";
+    paths = [ pkgs.alcom ];
+    nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+    postBuild = ''
+      rm $out/bin/ALCOM
+      makeWrapper ${lib.getExe fhsEnv} $out/bin/ALCOM --add-flags ${lib.getExe pkgs.alcom}
+    '';
+  };
+in
 {
   programs.steam = {
     enable = true;
