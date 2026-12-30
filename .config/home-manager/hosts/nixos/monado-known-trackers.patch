@@ -1,33 +1,29 @@
-Subject: [PATCH] fix(steamvr_lh): reserve known tracker slots
+Subject: [PATCH] fix(steamvr_lh): let known trackers and dongles appear later
 
 Clients enumerate devices and cache their inputs only once. A paired
-tracker powered on after discovery therefore needs its identity and
-input layout published before the driver appears.
+tracker that is off, or whose dongle is unplugged, at that time
+therefore needs its identity and input layout published before the
+driver reports it.
 
-Activation calls back into the host, so teardown must wait for it
-without holding the device lock across driver calls.
+Valve's driver looks for USB devices only in Init, so new dongles need
+Cleanup and Init. HMDs and controllers keep display and skeleton state
+that a second Activate cannot renew, so only sessions with nothing but
+trackers do this.
+
+Driver calls can call back into the host, so teardown must wait for
+them without holding the device lock.
 ---
- src/xrt/drivers/steamvr_lh/device.cpp         |  48 ++++--
- src/xrt/drivers/steamvr_lh/device.hpp         |   6 +
- .../drivers/steamvr_lh/interfaces/context.hpp |   6 +-
- src/xrt/drivers/steamvr_lh/steamvr_lh.cpp     | 146 ++++++++++++++----
- 4 files changed, 157 insertions(+), 49 deletions(-)
+ src/xrt/drivers/steamvr_lh/device.cpp             |  64 +++++--
+ src/xrt/drivers/steamvr_lh/device.hpp             |  11 +-
+ src/xrt/drivers/steamvr_lh/interfaces/context.hpp |  15 +-
+ src/xrt/drivers/steamvr_lh/steamvr_lh.cpp         | 219 ++++++++++++++++++----
+ 4 files changed, 255 insertions(+), 54 deletions(-)
 
 diff --git a/src/xrt/drivers/steamvr_lh/device.cpp b/src/xrt/drivers/steamvr_lh/device.cpp
-index 08a0d62..7064bd7 100644
+index 08a0d62..b744427 100644
 --- a/src/xrt/drivers/steamvr_lh/device.cpp
 +++ b/src/xrt/drivers/steamvr_lh/device.cpp
-@@ -291,7 +291,8 @@ HmdDevice::HmdDevice(const DeviceBuilder &builder) : Device(builder)
- #undef SETUP_MEMBER_FUNC
- }
- 
--ControllerDevice::ControllerDevice(vr::PropertyContainerHandle_t handle, const DeviceBuilder &builder) : Device(builder)
-+ControllerDevice::ControllerDevice(vr::PropertyContainerHandle_t handle, const DeviceBuilder &builder)
-+    : Device(builder), from_config(builder.driver == nullptr)
- {
- 	this->device_type = XRT_DEVICE_TYPE_UNKNOWN;
- 	this->container_handle = handle;
-@@ -339,27 +340,20 @@ Device::Device(const DeviceBuilder &builder) : xrt_device({}), ctx(builder.ctx),
+@@ -339,27 +339,20 @@ Device::Device(const DeviceBuilder &builder) : xrt_device({}), ctx(builder.ctx),
  		auto *dev = static_cast<Device *>(xdev);
  		auto &ctx = dev->ctx;
  
@@ -62,10 +58,22 @@ index 08a0d62..7064bd7 100644
  
  			if (ctx->hmd == dev) {
  				ctx->hmd = nullptr;
-@@ -377,6 +371,20 @@ Device::Device(const DeviceBuilder &builder) : xrt_device({}), ctx(builder.ctx),
+@@ -377,6 +370,32 @@ Device::Device(const DeviceBuilder &builder) : xrt_device({}), ctx(builder.ctx),
  	init_chaperone(builder.steam_install);
  }
  
++void
++ControllerDevice::detach_locked()
++{
++	clear_handles_locked();
++	driver = nullptr;
++	haptic_handle = 0;
++	provides_battery_status = false;
++	charging = false;
++	charge = 1.0f;
++	m_relation_history_clear(relation_hist);
++}
++
 +void
 +Device::clear_handles_locked()
 +{
@@ -83,7 +91,21 @@ index 08a0d62..7064bd7 100644
  // NOTE: No operations that would force inputs_vec or finger_inputs_vec to reallocate (such as insertion)
  // should be done after this function is called, otherwise the pointers in inputs_map/finger_inputs_map
  // would be invalidated.
-@@ -794,6 +802,7 @@ Device::get_pose(uint64_t at_timestamp_ns, xrt_space_relation *out_relation)
+@@ -668,10 +687,11 @@ Device::get_input_from_name(const std::string_view name)
+ void
+ ControllerDevice::set_haptic_handle(vr::VRInputComponentHandle_t handle)
+ {
+-	// this should only be set once
+-	assert(output == nullptr);
+ 	DEV_DEBUG("setting haptic handle for %" PRIu64, handle);
+ 	haptic_handle = handle;
++	if (!ctx->in_setup || output)
++		return;
++
+ 	xrt_output_name name;
+ 	switch (this->name) {
+ 	case XRT_DEVICE_VIVE_WAND: {
+@@ -794,6 +814,7 @@ Device::get_pose(uint64_t at_timestamp_ns, xrt_space_relation *out_relation)
  xrt_result_t
  Device::get_battery_status(bool *out_present, bool *out_charging, float *out_charge)
  {
@@ -91,12 +113,21 @@ index 08a0d62..7064bd7 100644
  	*out_present = this->provides_battery_status;
  	*out_charging = this->charging;
  	*out_charge = this->charge;
-@@ -1485,6 +1494,13 @@ HmdDevice::handle_property_write(const vr::PropertyWrite_t &prop)
+@@ -913,6 +934,8 @@ ControllerDevice::set_output(xrt_output_name name, const xrt_output_value *value
+ 	vr::VREvent_HapticVibration_t event;
+ 	event.containerHandle = container_handle;
+ 	event.componentHandle = haptic_handle;
++	if (!event.componentHandle)
++		return XRT_SUCCESS;
+ 	event.fDurationSeconds = (float)vib.duration_ns / 1e9f;
+ 	// 0.0f in OpenXR means let the driver determine a frequency, but
+ 	// in OpenVR means no haptic, so let's set a reasonable default.
+@@ -1485,6 +1508,13 @@ HmdDevice::handle_property_write(const vr::PropertyWrite_t &prop)
  vr::ETrackedPropertyError
  ControllerDevice::handle_property_write(const vr::PropertyWrite_t &prop)
  {
-+	// A late Activate repeats the properties that clients already read from the reserved tracker.
-+	if (from_config && !ctx->in_setup &&
++	// Clients retain the original identity and input array across activations.
++	if (!ctx->in_setup &&
 +	    (prop.prop == vr::Prop_InputProfilePath_String || prop.prop == vr::Prop_ControllerRoleHint_Int32 ||
 +	     prop.prop == vr::Prop_ManufacturerName_String || prop.prop == vr::Prop_ModelNumber_String)) {
 +		return handle_generic_property_write(prop);
@@ -105,17 +136,17 @@ index 08a0d62..7064bd7 100644
  	switch (prop.prop) {
  	case vr::Prop_InputProfilePath_String: {
  		std::string_view profile =
-@@ -1502,7 +1518,7 @@ ControllerDevice::handle_property_write(const vr::PropertyWrite_t &prop)
+@@ -1502,7 +1532,7 @@ ControllerDevice::handle_property_write(const vr::PropertyWrite_t &prop)
  		using namespace std::literals::string_view_literals;
  		vr::PropertyWrite_t fixedProp = prop;
  		const std::string_view name = {static_cast<char *>(prop.pvBuffer), prop.unBufferSize};
 -		if (name == "SlimeVR Virtual Tracker\0"sv) {
-+		if (!from_config && name == "SlimeVR Virtual Tracker\0"sv) {
++		if (driver && name == "SlimeVR Virtual Tracker\0"sv) {
  			static const InputClass input_class = {
  			    XRT_DEVICE_VIVE_TRACKER, {XRT_INPUT_GENERIC_TRACKER_POSE}, {}};
  			this->name = input_class.name;
 diff --git a/src/xrt/drivers/steamvr_lh/device.hpp b/src/xrt/drivers/steamvr_lh/device.hpp
-index f0d9ab6..632722d 100644
+index f0d9ab6..b29df5a 100644
 --- a/src/xrt/drivers/steamvr_lh/device.hpp
 +++ b/src/xrt/drivers/steamvr_lh/device.hpp
 @@ -66,6 +66,8 @@ public:
@@ -127,29 +158,52 @@ index f0d9ab6..632722d 100644
  public:
  	m_relation_history *relation_hist;
  
-@@ -132,6 +134,8 @@ protected:
+@@ -130,9 +132,11 @@ protected:
+ 	virtual vr::ETrackedPropertyError
+ 	handle_property_write(const vr::PropertyWrite_t &prop);
  
- private:
+-private:
  	vr::ITrackedDeviceServerDriver *driver;
 +	void
 +	clear_handles_locked();
  
++private:
  	void
  	init_chaperone(const std::string &steam_install);
-@@ -233,6 +237,8 @@ private:
+ };
+@@ -233,6 +237,9 @@ private:
  class ControllerDevice : public Device
  {
  public:
-+	const bool from_config;
++	void
++	detach_locked();
 +
  	ControllerDevice(vr::PropertyContainerHandle_t container_handle, const DeviceBuilder &builder);
  
  	xrt_result_t
+@@ -270,7 +277,7 @@ protected:
+ 	generate_palm_pose_offset(std::span<const vr::VRBoneTransform_t> bones, xrt_hand hand);
+ 
+ private:
+-	vr::VRInputComponentHandle_t haptic_handle{0};
++	std::atomic<vr::VRInputComponentHandle_t> haptic_handle{0};
+ 	size_t latest_haptic_event{0};
+ 	std::unique_ptr<xrt_output> output{nullptr};
+ 	bool has_hand_tracking{false};
 diff --git a/src/xrt/drivers/steamvr_lh/interfaces/context.hpp b/src/xrt/drivers/steamvr_lh/interfaces/context.hpp
-index a069426..33245d4 100644
+index a069426..8ea60e8 100644
 --- a/src/xrt/drivers/steamvr_lh/interfaces/context.hpp
 +++ b/src/xrt/drivers/steamvr_lh/interfaces/context.hpp
-@@ -115,12 +115,16 @@ public:
+@@ -56,7 +56,7 @@ public:
+ 	 */
+ 	struct
+ 	{
+-		vr::VRInputComponentHandle_t next_handle;
++		vr::VRInputComponentHandle_t next_handle{0};
+ 		std::unordered_map<vr::VRInputComponentHandle_t, xrt_input *> handle_to_input;
+ 		std::unordered_map<vr::VRInputComponentHandle_t, Vec2Components *> vec2_inputs;
+ 		std::unordered_map<xrt_input *, std::unique_ptr<Vec2Components>> vec2_input_to_components;
+@@ -115,15 +115,24 @@ public:
  	const u_logging_level log_level;
  
  	void
@@ -163,12 +217,21 @@ index a069426..33245d4 100644
  	extend_discover();
  
  private:
++	bool
++	restart_lighthouse();
++
++	bool trackers_only{true};
++	bool cleaning_up{false};
 +	bool shutting_down{false};
  	std::condition_variable discover_cv;
  	std::chrono::steady_clock::time_point discover_end_time;
- 	//! Devices published to `hmd`/`controller` that the driver has not finished activating (`devices_mut`).
+-	//! Devices published to `hmd`/`controller` that the driver has not finished activating (`devices_mut`).
++	//! Activations and provider restarts that shutdown must wait for (`devices_mut`).
+ 	size_t devices_in_setup{0};
+ 	std::atomic<bool> frame_thread_run;
+ 	std::binary_semaphore frame_thread_event{0};
 diff --git a/src/xrt/drivers/steamvr_lh/steamvr_lh.cpp b/src/xrt/drivers/steamvr_lh/steamvr_lh.cpp
-index 54ab099..baa6a69 100644
+index 54ab099..d7a7dbf 100644
 --- a/src/xrt/drivers/steamvr_lh/steamvr_lh.cpp
 +++ b/src/xrt/drivers/steamvr_lh/steamvr_lh.cpp
 @@ -15,6 +15,7 @@
@@ -179,7 +242,120 @@ index 54ab099..baa6a69 100644
  
  #include "vive/vive_bindings.h"
  
-@@ -328,25 +329,25 @@ Context::setup_controller(const char *serial, vr::ITrackedDeviceServerDriver *dr
+@@ -27,6 +28,7 @@
+ #include "steamvr_lh_interface.h"
+ #include "device.hpp"
+ 
++#include <set>
+ #include <cstring>
+ #include <dlfcn.h>
+ #include <memory>
+@@ -135,6 +137,66 @@ find_steamvr_install()
+ #define CTX_TRACE(...) U_LOG_IFL_T(log_level, __VA_ARGS__)
+ #define CTX_DEBUG(...) U_LOG_IFL_D(log_level, __VA_ARGS__)
+ 
++// Lighthouse enumerates USB devices only in Init. HID instance IDs change even on the same port.
++static std::set<std::string>
++watchman_dongles()
++{
++	std::set<std::string> dongles;
++	std::error_code ec;
++	for (std::filesystem::directory_iterator it("/sys/bus/hid/devices", ec), end; it != end; it.increment(ec)) {
++		auto name = it->path().filename().string();
++		unsigned vid, pid, instance;
++		if (std::sscanf(name.c_str(), "0003:%x:%x.%x", &vid, &pid, &instance) == 3 && vid == VALVE_VID &&
++		    (pid == VIVE_WATCHMAN_DONGLE || pid == VIVE_WATCHMAN_DONGLE_GEN2))
++			dongles.insert(name);
++	}
++	return dongles;
++}
++
++bool
++Context::restart_lighthouse()
++{
++	std::unique_lock lk(devices_mut);
++	if (in_setup || devices_in_setup || shutting_down || !trackers_only)
++		return false;
++
++	// Keep the slots alive without blocking callbacks from Deactivate or Cleanup.
++	++devices_in_setup;
++	cleaning_up = true;
++	lk.unlock();
++	CTX_INFO("New dongles found, restarting the lighthouse driver...");
++	for (auto *device : controller) {
++		if (device && device->driver)
++			device->driver->Deactivate();
++	}
++	auto *provider = providers.front();
++	provider->Cleanup();
++
++	auto detach = [&] {
++		for (auto *device : controller) {
++			if (device)
++				device->detach_locked();
++		}
++	};
++	lk.lock();
++	detach();
++	cleaning_up = false;
++	lk.unlock();
++	auto err = provider->Init(this);
++	lk.lock();
++	if (err != vr::VRInitError_None) {
++		CTX_ERR("Lighthouse restart failed: error %u", err);
++		shutting_down = true;
++		discover_cv.wait(lk, [this] { return devices_in_setup == 1; });
++		detach();
++		providers.clear();
++		frame_thread_run = false;
++	}
++	--devices_in_setup;
++	discover_cv.notify_all();
++	return true;
++}
++
+ /**
+  * Since only the devices will live after our get_devices function is called, we make our Context
+  * a shared ptr that is owned by the devices that exist, so that it is also cleaned up by the
+@@ -152,6 +214,7 @@ Context::create(const std::string &steam_install,
+ 	std::strncpy(c->name, "SteamVR Lighthouse Tracking", XRT_TRACKING_NAME_LEN);
+ 	c->type = XRT_TRACKING_TYPE_LIGHTHOUSE;
+ 	c->initial_offset = XRT_POSE_IDENTITY;
++	auto dongles = watchman_dongles();
+ 	for (vr::IServerTrackedDeviceProvider *const &driver : c->providers) {
+ 		vr::EVRInitError err = driver->Init(c.get());
+ 		if (err != vr::VRInitError_None) {
+@@ -159,7 +222,9 @@ Context::create(const std::string &steam_install,
+ 			return nullptr;
+ 		}
+ 	}
+-	c->frame_thread = std::thread([ctx = c.get()] {
++	c->frame_thread = std::thread([ctx = c.get(), at_init = std::move(dongles)]() mutable {
++		auto seen = at_init;
++		auto poll = std::chrono::steady_clock::now(), settled = poll;
+ 		while (ctx->frame_thread_run.load()) {
+ 			using namespace std::chrono_literals;
+ 			// SteamVR calls `RunFrame()` approximately every 10.1ms
+@@ -167,6 +232,18 @@ Context::create(const std::string &steam_install,
+ 			    std::chrono::steady_clock::now() + 10ms;
+ 			for (vr::IServerTrackedDeviceProvider *const &provider : ctx->providers)
+ 				provider->RunFrame();
++			if (next >= poll && !debug_get_bool_option_lh_load_slimevr()) {
++				poll = next + 1s;
++				auto current = watchman_dongles();
++				if (current != seen) {
++					seen = std::move(current);
++					// A hub can take several seconds to enumerate all its dongles.
++					settled = next + 4s;
++				} else if (next >= settled && !std::ranges::includes(at_init, seen) &&
++				           ctx->restart_lighthouse()) {
++					at_init = seen;
++				}
++			}
+ 			ctx->frame_thread_event.try_acquire_until(next);
+ 		}
+ 	});
+@@ -328,25 +405,25 @@ Context::setup_controller(const char *serial, vr::ITrackedDeviceServerDriver *dr
  	{
  		std::lock_guard lk(this->devices_mut);
  
@@ -216,26 +392,20 @@ index 54ab099..baa6a69 100644
  	}
  
  	// Never call into the driver with `devices_mut` held: it takes its own locks here, and calls back into
-@@ -354,6 +355,18 @@ Context::setup_controller(const char *serial, vr::ITrackedDeviceServerDriver *dr
+@@ -354,6 +431,12 @@ Context::setup_controller(const char *serial, vr::ITrackedDeviceServerDriver *dr
  	vr::EVRInitError err = driver->Activate(device_idx + 1);
  	if (err != vr::VRInitError_None) {
  		CTX_ERR("Activating controller failed: error %u", err);
 +		std::lock_guard lk(this->devices_mut);
-+		device->clear_handles_locked();
++		device->detach_locked();
 +		if (in_setup) {
 +			controller[device_idx] = nullptr;
 +			delete device;
-+		} else {
-+			device->driver = nullptr;
-+			device->provides_battery_status = false;
-+			device->charging = false;
-+			device->charge = 1.0f;
-+			m_relation_history_clear(device->relation_hist);
 +		}
  		return false;
  	}
  
-@@ -378,10 +391,8 @@ Context::setup_controller(const char *serial, vr::ITrackedDeviceServerDriver *dr
+@@ -378,10 +461,8 @@ Context::setup_controller(const char *serial, vr::ITrackedDeviceServerDriver *dr
  }
  
  void
@@ -247,7 +417,7 @@ index 54ab099..baa6a69 100644
  	this->discover_end_time =
  	    std::chrono::steady_clock::now() + std::chrono::milliseconds(debug_get_num_option_lh_discover_wait_ms());
  
-@@ -399,6 +410,14 @@ Context::wait_for_discover()
+@@ -399,6 +480,14 @@ Context::wait_for_discover()
  	}
  }
  
@@ -262,7 +432,7 @@ index 54ab099..baa6a69 100644
  void
  Context::extend_discover()
  {
-@@ -419,17 +438,17 @@ Context::TrackedDeviceAdded(const char *pchDeviceSerialNumber,
+@@ -419,17 +508,20 @@ Context::TrackedDeviceAdded(const char *pchDeviceSerialNumber,
  	{
  		std::lock_guard lk(this->devices_mut);
  
@@ -270,7 +440,10 @@ index 54ab099..baa6a69 100644
 -			// devices appearing after setup are not added to xrt_system_devices and would be leaked on
 -			// exit
 -			CTX_WARN("Cannot add device after setup; consider increasing LH_DISCOVER_WAIT_MS");
-+		if (shutting_down || (!in_setup && eDeviceClass != vr::TrackedDeviceClass_GenericTracker)) {
++		if (shutting_down || cleaning_up)
++			return false;
++
++		if (!in_setup && eDeviceClass != vr::TrackedDeviceClass_GenericTracker) {
 +			CTX_WARN("Cannot add device %s after setup; consider increasing LH_DISCOVER_WAIT_MS",
 +			         pchDeviceSerialNumber);
  			return false;
@@ -287,9 +460,12 @@ index 54ab099..baa6a69 100644
  		this->devices_in_setup++;
  	}
  
-@@ -465,8 +484,8 @@ Context::TrackedDeviceAdded(const char *pchDeviceSerialNumber,
+@@ -464,9 +556,11 @@ Context::TrackedDeviceAdded(const char *pchDeviceSerialNumber,
+ 
  	{
  		std::lock_guard lk(this->devices_mut);
++		if (added && eDeviceClass != vr::TrackedDeviceClass_GenericTracker)
++			trackers_only = false;
  		this->devices_in_setup--;
 +		this->discover_cv.notify_all();
  	}
@@ -297,7 +473,7 @@ index 54ab099..baa6a69 100644
  
  	return added;
  }
-@@ -492,8 +511,7 @@ Context::TrackedDevicePoseUpdated(uint32_t unWhichDevice, const vr::DriverPose_t
+@@ -492,8 +586,7 @@ Context::TrackedDevicePoseUpdated(uint32_t unWhichDevice, const vr::DriverPose_t
  		dev = static_cast<Device *>(this->controller[unWhichDevice - 1]);
  	}
  
@@ -307,7 +483,7 @@ index 54ab099..baa6a69 100644
  		return;
  	}
  
-@@ -667,7 +685,10 @@ Context::update_component_common_locked(vr::VRInputComponentHandle_t handle,
+@@ -667,7 +760,10 @@ Context::update_component_common_locked(vr::VRInputComponentHandle_t handle,
  	xrt_input *input{nullptr};
  
  	if (handle != vr::k_ulInvalidInputComponentHandle) {
@@ -319,7 +495,7 @@ index 54ab099..baa6a69 100644
  		std::chrono::duration<double, std::chrono::seconds::period> offset_dur(offset);
  		std::chrono::duration offset = (now + offset_dur).time_since_epoch();
  		int64_t timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(offset).count();
-@@ -769,9 +790,7 @@ Context::UpdateScalarComponent(vr::VRInputComponentHandle_t ulComponent, float f
+@@ -769,9 +865,7 @@ Context::UpdateScalarComponent(vr::VRInputComponentHandle_t ulComponent, float f
  {
  	std::lock_guard lk(this->devices_mut);
  
@@ -330,28 +506,17 @@ index 54ab099..baa6a69 100644
  		if (XRT_GET_INPUT_TYPE(input->name) == XRT_INPUT_TYPE_VEC2_MINUS_ONE_TO_ONE) {
  			std::unique_ptr<Vec2Components> &components = this->input.vec2_input_to_components.at(input);
  			if (components->x == ulComponent) {
-@@ -817,7 +836,9 @@ Context::CreateHapticComponent(vr::PropertyContainerHandle_t ulContainer,
- 	auto *device = static_cast<ControllerDevice *>(d);
- 	vr::VRInputComponentHandle_t handle = device->new_input_handle_locked();
- 	this->input.handle_to_input[handle] = nullptr;
--	device->set_haptic_handle(handle);
-+	if (!device->from_config) {
-+		device->set_haptic_handle(handle);
-+	}
- 	*pHandle = handle;
- 
- 	return vr::VRInputError_None;
-@@ -847,6 +868,9 @@ Context::CreateSkeletonComponent(vr::PropertyContainerHandle_t ulContainer,
+@@ -847,6 +941,9 @@ Context::CreateSkeletonComponent(vr::PropertyContainerHandle_t ulContainer,
  	std::lock_guard lk(this->devices_mut);
  
  	auto *device = static_cast<ControllerDevice *>(prop_container_to_device(ulContainer));
-+	if (!device || device->from_config) {
++	if (!device || !in_setup) {
 +		return vr::VRInputError_InvalidSkeleton;
 +	}
  	path.remove_prefix(skeleton_pfx.size());
  	xrt_hand hand;
  	if (path == "left") {
-@@ -948,7 +972,7 @@ Context::WritePropertyBatch(vr::PropertyContainerHandle_t ulContainerHandle,
+@@ -948,7 +1045,7 @@ Context::WritePropertyBatch(vr::PropertyContainerHandle_t ulContainerHandle,
  	std::lock_guard lk(this->devices_mut);
  
  	Device *device = prop_container_to_device(ulContainerHandle);
@@ -360,7 +525,7 @@ index 54ab099..baa6a69 100644
  		return vr::TrackedProp_InvalidContainer;
  	if (!pBatch)
  		return vr::TrackedProp_InvalidOperation; // not verified vs steamvr
-@@ -984,6 +1008,7 @@ Context::prop_container_to_device(vr::PropertyContainerHandle_t handle)
+@@ -984,6 +1081,7 @@ Context::prop_container_to_device(vr::PropertyContainerHandle_t handle)
  vr::PropertyContainerHandle_t
  Context::TrackedDeviceToPropertyContainer(vr::TrackedDeviceIndex_t nDevice)
  {
@@ -368,7 +533,7 @@ index 54ab099..baa6a69 100644
  	size_t container = nDevice + 1;
  	if (nDevice == 0 && this->hmd) {
  		return container;
-@@ -1002,6 +1027,62 @@ Context::Log(const char *pchLogMessage)
+@@ -1002,6 +1100,62 @@ Context::Log(const char *pchLogMessage)
  }
  // NOLINTEND(bugprone-easily-swappable-parameters)
  
@@ -431,7 +596,7 @@ index 54ab099..baa6a69 100644
  extern "C" enum xrt_result
  steamvr_lh_create_devices(struct xrt_prober *xp, struct xrt_system_devices *xsysd)
  {
-@@ -1069,7 +1150,8 @@ steamvr_lh_create_devices(struct xrt_prober *xp, struct xrt_system_devices *xsys
+@@ -1069,7 +1223,8 @@ steamvr_lh_create_devices(struct xrt_prober *xp, struct xrt_system_devices *xsys
  
  	U_LOG_IFL_I(level, "Lighthouse initialization complete, giving time to setup connected devices...");
  	// RunFrame needs to be called to detect controllers
@@ -441,7 +606,7 @@ index 54ab099..baa6a69 100644
  	U_LOG_IFL_I(level, "Device search time complete.");
  
  	if (xsysd == NULL) {
-@@ -1077,7 +1159,7 @@ steamvr_lh_create_devices(struct xrt_prober *xp, struct xrt_system_devices *xsys
+@@ -1077,7 +1232,7 @@ steamvr_lh_create_devices(struct xrt_prober *xp, struct xrt_system_devices *xsys
  		return xrt_result::XRT_ERROR_DEVICE_CREATION_FAILED;
  	}
  

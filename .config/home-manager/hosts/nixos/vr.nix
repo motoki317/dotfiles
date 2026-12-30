@@ -72,8 +72,8 @@ in
         };
       }).overrideAttrs
         (old: {
-          # Lets trackers be turned on after the headset has connected. Delete it when WiVRn's Monado adds
-          # them by itself: https://gitlab.freedesktop.org/monado/monado/-/work_items/617
+          # Lets trackers be turned on, and their dongles be plugged in, after the headset has connected. Delete
+          # it when WiVRn's Monado adds them by itself: https://gitlab.freedesktop.org/monado/monado/-/work_items/617
           monado = old.monado.overrideAttrs (monado: {
             postPatch = monado.postPatch + "patch -p1 < ${./monado-known-trackers.patch}";
           });
