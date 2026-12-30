@@ -119,6 +119,8 @@ spawn-at-startup "alacritty"
 // Steam ends when its parent process ends, and niri's own ends at once. "true" keeps the shell.
 spawn-sh-at-startup "steam; true"
 spawn-at-startup "vrcx"
+// The mouse forgets its DPI when it is switched off. Solaar sets it again, but only while it runs.
+spawn-at-startup "solaar" "--window=hide"
 
 // Like Cmd+Tab
 recent-windows {
