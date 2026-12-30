@@ -5,6 +5,7 @@
     inputs.disko.nixosModules.disko
     inputs.home-manager.nixosModules.home-manager
     ./disk.nix
+    ./installer.nix
     ./niri.nix
     ./plasma.nix
     ./apps.nix
