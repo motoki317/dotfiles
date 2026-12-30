@@ -79,8 +79,27 @@ window-rule {
     open-on-workspace "9"
 }
 
+// The layout at login. The script at "spawn-at-startup" puts the columns in order.
+window-rule {
+    match at-startup=true app-id="^slack$"
+    match at-startup=true app-id="^google-chrome$"
+    match at-startup=true app-id="^Alacritty$"
+    open-on-workspace "1"
+}
+window-rule {
+    match app-id="^slack$"
+    default-column-width { proportion 0.33333; }
+}
+window-rule {
+    match at-startup=true app-id="^google-chrome$"
+    match app-id="^steam$"
+    match app-id="^discord$"
+    match app-id="^VRCX$"
+    default-column-width { proportion 0.66667; }
+}
 window-rule {
     match app-id="^steam$"
+    match app-id="^discord$"
     match app-id="^VRCX$"
     match app-id="^steam_app_438100$" // VRChat
     open-on-workspace "2"
@@ -118,7 +137,30 @@ spawn-at-startup "slack"
 spawn-at-startup "alacritty"
 // Steam ends when its parent process ends, and niri's own ends at once. "true" keeps the shell.
 spawn-sh-at-startup "steam; true"
+spawn-at-startup "discord"
 spawn-at-startup "vrcx"
+// The apps open in any order, so put each new window in its place for the first minutes.
+spawn-sh-at-startup r#"
+order='["slack", "google-chrome", "Alacritty", "steam", "discord", "VRCX"]'
+timeout 180 niri msg --json event-stream | jq --unbuffered -nr --argjson order "$order" '
+  foreach (inputs | .WindowsChanged.windows[]?, .WindowOpenedOrChanged.window
+           | select(.app_id | IN($order[]))) as $w
+    ({}; {new: (.seen[$w.id | tostring] | not), seen: (.seen + {($w.id | tostring): true})};
+     select(.new and ($w.is_floating | not)) | $w.id)
+' | while read -r id; do
+  index=$(niri msg --json windows | jq --argjson order "$order" --argjson id "$id" '
+    (.[] | select(.id == $id)) as $new
+    | [.[] | select(.id != $id and .workspace_id == $new.workspace_id and (.is_floating | not))
+       | select(.app_id as $app | $order | (index($app) // 99) <= index($new.app_id))
+       | .layout.pos_in_scrolling_layout[0]] | unique | length + 1')
+  workspace=$(niri msg --json workspaces | jq '.[] | select(.is_focused).idx')
+  window=$(niri msg --json focused-window | jq '.id // empty')
+  niri msg action focus-window --id "$id"
+  niri msg action move-column-to-index "$index"
+  niri msg action focus-workspace "$workspace"
+  [ -z "$window" ] || niri msg action focus-window --id "$window"
+done
+"#
 // Put the VRChat SDK panel beside the Unity editor. A window rule comes too early:
 // niri applies "open-floating" before Unity has set the title.
 spawn-sh-at-startup r#"
