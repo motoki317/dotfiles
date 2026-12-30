@@ -29,9 +29,15 @@
     openFirewall = true;
     package = pkgs.wivrn.override {
       cudaSupport = true; # NVENC
-      # Lets the WayVR panel below change VRChat's resolution while it runs. Delete it when WiVRn has
-      # Monado's own way: https://gitlab.freedesktop.org/monado/monado/-/merge_requests/2882
-      xrizer = pkgs.xrizer.overrideAttrs { patches = [ ./xrizer-resolution.patch ]; };
+      xrizer = pkgs.xrizer.overrideAttrs {
+        patches = [
+          # Lets the WayVR panel below change VRChat's resolution while it runs. Delete it when WiVRn has
+          # Monado's own way: https://gitlab.freedesktop.org/monado/monado/-/merge_requests/2882
+          ./xrizer-resolution.patch
+          # Games took the tracker on the headset, which only motoc needs, for a body part.
+          ./xrizer-head-tracker.patch
+        ];
+      };
     };
     steam = {
       importOXRRuntimes = true;
