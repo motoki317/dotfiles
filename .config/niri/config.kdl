@@ -93,12 +93,6 @@ window-rule {
     default-window-height { fixed 920; }
 }
 
-// The VRChat SDK panel has a fixed width, so niri would let it float over the editor.
-window-rule {
-    match app-id="^Unity$" title="^VRChat SDK$"
-    open-floating false
-}
-
 window-rule {
     match app-id="^quake$"
     open-floating true
@@ -125,6 +119,16 @@ spawn-at-startup "alacritty"
 // Steam ends when its parent process ends, and niri's own ends at once. "true" keeps the shell.
 spawn-sh-at-startup "steam; true"
 spawn-at-startup "vrcx"
+// Put the VRChat SDK panel beside the Unity editor. A window rule comes too early:
+// niri applies "open-floating" before Unity has set the title.
+spawn-sh-at-startup r#"
+niri msg --json event-stream | jq --unbuffered -nr '
+  foreach (inputs | .WindowsChanged.windows[]?, .WindowOpenedOrChanged.window
+           | select(.app_id == "Unity" and .title == "VRChat SDK")) as $w
+    ({}; {new: (.seen[$w.id | tostring] | not), seen: (.seen + {($w.id | tostring): true})};
+     select(.new and $w.is_floating) | $w.id)
+' | while read -r id; do niri msg action move-window-to-tiling --id "$id"; done
+"#
 // The mouse forgets its DPI when it is switched off. Solaar sets it again, but only while it runs.
 spawn-at-startup "solaar" "--window=hide"
 
