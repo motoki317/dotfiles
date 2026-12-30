@@ -61,7 +61,18 @@
   boot.kernelModules = [ "ntsync" ];
 
   environment.etc."wivrn/config.json".text = builtins.toJSON {
-    application = [ (lib.getExe pkgs.wayvr) ]; # starts when the headset connects
+    # Starts when the headset connects.
+    application = [
+      (pkgs.writeShellScript "wivrn-session" ''
+        # Keeps the trackers aligned with the headset, by the last calibration. motoc ends when it does
+        # not find the tracker on the headset, so it is started again for as long as WayVR runs.
+        while kill -0 $$; do
+          ${lib.getExe pkgs.motoc} continue
+          sleep 10
+        done &
+        exec ${lib.getExe pkgs.wayvr}
+      '')
+    ];
   };
   home-manager.users.${username}.xdg.configFile = {
     "wayvr/theme/gui/resolution.xml".source = ./wayvr-resolution.xml;
