@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   programs.steam = {
     enable = true;
@@ -22,7 +27,11 @@
     enable = true;
     openFirewall = true;
     package = pkgs.wivrn.override { cudaSupport = true; }; # NVENC
-    steam.importOXRRuntimes = true;
+    steam = {
+      importOXRRuntimes = true;
+      # What the headset starts gets this Steam. The default one lacks the Proton builds above.
+      package = config.programs.steam.package;
+    };
     # The driver of SteamVR for the trackers. It is not in the file below, because the settings page
     # of WiVRn's dashboard would switch it off there when it saves something else.
     monadoEnvironment.WIVRN_USE_STEAMVR_LH = "1";
