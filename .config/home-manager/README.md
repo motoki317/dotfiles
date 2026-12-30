@@ -29,6 +29,10 @@ Put anything that interactive shells need on `PATH` in `programs.zsh.initContent
 
 Homebrew follows this rule: `macos.nix` runs `eval "$(/opt/homebrew/bin/brew shellenv)"` in `initContent`. Keep macOS-only settings in `macos.nix`, not in `common.nix`.
 
+## GUI apps on macOS
+
+Install them with `brew install --cask <name>`, which puts them in `/Applications`. Home Manager links its apps only in `~/Applications/Home Manager Apps`, where they are hard to find.
+
 ## Known problems
 
 ### A flake input breaks `home-manager switch` on macOS (nixpkgs 26.11 and later)
