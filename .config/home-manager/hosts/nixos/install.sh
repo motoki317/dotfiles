@@ -40,7 +40,9 @@ check_empty() {
   signatures=$(wipefs --no-act "$disk")
   [[ $devices == "${disk#/dev/}" ]] || die "$disk has partitions, maybe from a finished install, or is in use"
   [[ -z $signatures ]] || die "$disk has a file system or a partition table"
-  cmp --quiet --bytes=$((1024 * mib)) "$disk" /dev/zero || die "$disk has data at its start"
+  # Windows writes a disk signature into bytes 440 to 443 of an empty disk.
+  cmp --quiet --bytes=440 "$disk" /dev/zero || die "$disk has data at its start"
+  cmp --quiet --bytes=$((1024 * mib - 444)) --ignore-initial=444:0 "$disk" /dev/zero || die "$disk has data at its start"
   cmp --quiet --bytes=$((16 * mib)) --ignore-initial=$((bytes - 16 * mib)):0 "$disk" /dev/zero || die "$disk has data at its end"
 }
 
