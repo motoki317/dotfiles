@@ -123,6 +123,7 @@
   virtualisation.docker.enable = true;
   programs.nix-ld.enable = true;
 
+  security.sudo.wheelNeedsPassword = false; # so that an agent can set up this machine over SSH
   users.users.${username} = {
     isNormalUser = true;
     uid = 1000;
