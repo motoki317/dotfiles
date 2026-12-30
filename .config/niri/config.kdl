@@ -12,6 +12,11 @@ input {
         }
         numlock
     }
+
+    mouse {
+        accel-profile "adaptive"
+        accel-speed 0.3 // from -1 to 1
+    }
 }
 
 // Without a refresh rate, niri takes the highest one instead of the 60 Hz that the monitor prefers.
