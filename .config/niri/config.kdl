@@ -93,6 +93,12 @@ window-rule {
     default-window-height { fixed 920; }
 }
 
+// The VRChat SDK panel has a fixed width, so niri would let it float over the editor.
+window-rule {
+    match app-id="^Unity$" title="^VRChat SDK$"
+    open-floating false
+}
+
 window-rule {
     match app-id="^quake$"
     open-floating true
