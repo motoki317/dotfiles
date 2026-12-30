@@ -1,0 +1,182 @@
+Show whether CPU or GPU time limits the game in VR without counting overlay frames.
+
+--- a/src/xrt/compositor/multi/comp_multi_compositor.c
++++ b/src/xrt/compositor/multi/comp_multi_compositor.c
+@@ -25,6 +25,7 @@
+ 
+ #include "multi/comp_multi_private.h"
+ 
++#include <limits.h>
+ #include <math.h>
+ #include <stdio.h>
+ #include <assert.h>
+@@ -253,6 +254,19 @@
+ 		os_cond_signal(&mc->msc->wake_cond);
+ }
+ 
++static void
++mark_gpu_done(struct multi_compositor *mc, int64_t frame_id, int64_t now_ns)
++{
++	os_mutex_lock(&mc->msc->list_and_timing_lock);
++	u_pa_mark_gpu_done(mc->upa, frame_id, now_ns);
++	if (!mc->xsi.is_overlay) {
++		mc->stats.gpu_ns += now_ns - mc->gpu_start_ns;
++		mc->stats.gpu_frames++;
++		mc->gpu_start_ns = now_ns;
++	}
++	os_mutex_unlock(&mc->msc->list_and_timing_lock);
++}
++
+ static void *
+ run_func(void *ptr)
+ {
+@@ -316,9 +330,7 @@
+ 		// Sample time outside of lock.
+ 		int64_t now_ns = os_monotonic_get_ns();
+ 
+-		os_mutex_lock(&mc->msc->list_and_timing_lock);
+-		u_pa_mark_gpu_done(mc->upa, frame_id, now_ns);
+-		os_mutex_unlock(&mc->msc->list_and_timing_lock);
++		mark_gpu_done(mc, frame_id, now_ns);
+ 
+ 		// Wait for the delivery slot.
+ 		wait_for_scheduled_free(mc);
+@@ -517,6 +529,57 @@
+ 	return XRT_SUCCESS;
+ }
+ 
++static void
++write_frame_stats(const struct multi_frame_stats *s)
++{
++	const char *dir = getenv("XDG_RUNTIME_DIR");
++	if (dir == NULL || dir[0] != '/') {
++		return;
++	}
++
++	char path[PATH_MAX];
++	char tmp[PATH_MAX];
++	int len = snprintf(path, sizeof(path), "%s/monado-frame-stats", dir);
++	if (len < 0 || (size_t)len + sizeof(".XXXXXX") > sizeof(tmp)) {
++		return;
++	}
++	memcpy(tmp, path, len);
++	strcpy(tmp + len, ".XXXXXX");
++	int fd = mkstemp(tmp);
++	if (fd < 0) {
++		return;
++	}
++
++	int ret = dprintf(fd, "%.1f %.1f %.1f %.1f\n", s->frames / time_ns_to_s(s->predict_ns - s->start_ns),
++	                  s->display_hz_sum / s->frames, time_ns_to_ms_f(s->cpu_ns) / s->frames,
++	                  s->gpu_frames ? time_ns_to_ms_f(s->gpu_ns) / s->gpu_frames : 0.0);
++	if (close(fd) != 0 || ret < 0 || rename(tmp, path) != 0) {
++		unlink(tmp);
++	}
++}
++
++static struct multi_frame_stats
++predict_stats_locked(struct multi_compositor *mc, int64_t now_ns)
++{
++	struct multi_frame_stats *s = &mc->stats;
++	struct multi_frame_stats sample = {0};
++	if (s->woke_ns == 0 || now_ns - s->predict_ns > U_TIME_1S_IN_NS) {
++		*s = (struct multi_frame_stats){.start_ns = now_ns, .predict_ns = now_ns};
++		return sample;
++	}
++
++	s->predict_ns = now_ns;
++	s->frames++;
++	s->cpu_ns += now_ns - s->woke_ns;
++	// The app's predicted period can span several display refreshes.
++	s->display_hz_sum += 1.0 / time_ns_to_s(mc->msc->last_timings.predicted_display_period_ns);
++	if (now_ns - s->start_ns >= U_TIME_1S_IN_NS / 2) {
++		sample = *s;
++		*s = (struct multi_frame_stats){.start_ns = now_ns, .predict_ns = now_ns};
++	}
++	return sample;
++}
++
+ static xrt_result_t
+ multi_compositor_predict_frame(struct xrt_compositor *xc,
+                                int64_t *out_frame_id,
+@@ -539,8 +602,16 @@
+ 	    out_predicted_display_time_ns,    //
+ 	    out_predicted_display_period_ns); //
+ 
++	struct multi_frame_stats sample = {0};
++	if (!mc->xsi.is_overlay) {
++		sample = predict_stats_locked(mc, now_ns);
++	}
+ 	os_mutex_unlock(&mc->msc->list_and_timing_lock);
+ 
++	if (sample.frames > 0) {
++		write_frame_stats(&sample);
++	}
++
+ 	*out_predicted_gpu_time_ns = 0;
+ 
+ 	return XRT_SUCCESS;
+@@ -562,6 +633,9 @@
+ 	case XRT_COMPOSITOR_FRAME_POINT_WOKE:
+ 		os_mutex_lock(&mc->msc->list_and_timing_lock);
+ 		u_pa_mark_point(mc->upa, frame_id, U_TIMING_POINT_WAKE_UP, now_ns);
++		if (!mc->xsi.is_overlay) {
++			mc->stats.woke_ns = now_ns;
++		}
+ 		os_mutex_unlock(&mc->msc->list_and_timing_lock);
+ 		break;
+ 	default: assert(false);
+@@ -660,6 +734,11 @@
+ 	 */
+ 	wait_for_wait_thread(mc);
+ 
++	// Only now has the waiter recorded the previous frame's completion.
++	if (!mc->xsi.is_overlay && now_ns > mc->gpu_start_ns) {
++		mc->gpu_start_ns = now_ns;
++	}
++
+ 	assert(mc->progress.layer_count == 0);
+ 	U_ZERO(&mc->progress);
+ 
+@@ -825,9 +904,7 @@
+ 		// Assume that the app side compositor waited.
+ 		int64_t now_ns = os_monotonic_get_ns();
+ 
+-		os_mutex_lock(&mc->msc->list_and_timing_lock);
+-		u_pa_mark_gpu_done(mc->upa, frame_id, now_ns);
+-		os_mutex_unlock(&mc->msc->list_and_timing_lock);
++		mark_gpu_done(mc, frame_id, now_ns);
+ 
+ 		wait_for_scheduled_free(mc);
+ 	}
+--- a/src/xrt/compositor/multi/comp_multi_private.h
++++ b/src/xrt/compositor/multi/comp_multi_private.h
+@@ -91,6 +91,18 @@
+ 	bool active;
+ };
+ 
++struct multi_frame_stats
++{
++	int64_t start_ns;
++	int64_t predict_ns;
++	int64_t woke_ns;
++	int64_t cpu_ns;
++	double display_hz_sum;
++	uint32_t frames;
++	int64_t gpu_ns;
++	uint32_t gpu_frames;
++};
++
+ /*!
+  * A single compositor for feeding the layers from one session/app into
+  * the multi-client-capable system compositor.
+@@ -191,6 +203,9 @@
+ 	struct u_pacing_app *upa;
+ 
+ 	float current_refresh_rate_hz;
++
++	struct multi_frame_stats stats;
++	int64_t gpu_start_ns;
+ };
+ 
+ /*!
