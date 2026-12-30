@@ -1,0 +1,5 @@
+# On the Japanese keyboard "+" needs Shift, and the default binding is only Ctrl and "+".
+[[keyboard.bindings]]
+key = "+"
+mods = "Control|Shift"
+action = "IncreaseFontSize"
