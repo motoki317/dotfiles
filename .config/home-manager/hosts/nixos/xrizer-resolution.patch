@@ -1,0 +1,197 @@
+diff --git a/fakexr/src/lib.rs b/fakexr/src/lib.rs
+index 3021e72..ea59c23 100644
+--- a/fakexr/src/lib.rs
++++ b/fakexr/src/lib.rs
+@@ -306,7 +306,7 @@ pub unsafe extern "system" fn get_instance_proc_addr(
+                     (EnumerateViewConfigurations),
+                     (EnumerateEnvironmentBlendModes),
+                     (GetViewConfigurationProperties),
+-                    (EnumerateViewConfigurationViews),
++                    EnumerateViewConfigurationViews,
+                     BeginFrame,
+                     EndFrame,
+                     WaitFrame,
+@@ -1632,6 +1632,37 @@ extern "system" fn destroy_swapchain(swapchain: xr::Swapchain) -> xr::Result {
+     destroy_handle(swapchain)
+ }
+ 
++extern "system" fn enumerate_view_configuration_views(
++    _: xr::Instance,
++    _: xr::SystemId,
++    _: xr::ViewConfigurationType,
++    capacity: u32,
++    count: *mut u32,
++    views: *mut xr::ViewConfigurationView,
++) -> xr::Result {
++    unsafe { count.write(2) };
++    if capacity == 1 {
++        return xr::Result::ERROR_SIZE_INSUFFICIENT;
++    }
++    if capacity >= 2 {
++        for i in 0..2 {
++            unsafe {
++                views.add(i).write(xr::ViewConfigurationView {
++                    ty: xr::ViewConfigurationView::TYPE,
++                    next: std::ptr::null_mut(),
++                    recommended_image_rect_width: 1000,
++                    recommended_image_rect_height: 1200,
++                    max_image_rect_width: 1100,
++                    max_image_rect_height: 1400,
++                    recommended_swapchain_sample_count: 1,
++                    max_swapchain_sample_count: 1,
++                });
++            }
++        }
++    }
++    xr::Result::SUCCESS
++}
++
+ extern "system" fn enumerate_swapchain_formats(
+     _session: xr::Session,
+     capacity: u32,
+diff --git a/src/graphics_backends/vulkan.rs b/src/graphics_backends/vulkan.rs
+index 16f69ad..1215089 100644
+--- a/src/graphics_backends/vulkan.rs
++++ b/src/graphics_backends/vulkan.rs
+@@ -127,6 +127,7 @@ impl GraphicsBackend for VulkanData {
+             overlay_pipeline: Default::default(),
+         }) {
+             unsafe {
++                self.device.queue_wait_idle(self.queue).unwrap();
+                 self.device.destroy_command_pool(data.pool, None);
+             }
+         }
+diff --git a/src/lib.rs b/src/lib.rs
+index 663f147..24052c8 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -21,6 +21,7 @@ mod error_dialog;
+ use clientcore::ClientCore;
+ use openvr as vr;
+ use std::ffi::{CStr, c_char, c_void};
++use std::path::PathBuf;
+ use std::sync::OnceLock;
+ use std::sync::{
+     Arc,
+@@ -99,6 +100,14 @@ macro_rules! atomic_float {
+ atomic_float!(AtomicF32, f32, AtomicU32);
+ atomic_float!(AtomicF64, f64, AtomicU64);
+ 
++fn state_dir() -> Option<PathBuf> {
++    std::env::var_os("XDG_STATE_HOME")
++        .filter(|path| !path.is_empty())
++        .map(PathBuf::from)
++        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))
++        .map(|dir| dir.join("xrizer"))
++}
++
+ fn init_logging() {
+     static ONCE: std::sync::Once = std::sync::Once::new();
+ 
+@@ -109,8 +118,6 @@ fn init_logging() {
+ 
+         #[cfg(not(test))]
+         {
+-            use std::path::Path;
+-
+             struct ComboWriter(std::fs::File, std::io::Stderr);
+ 
+             impl std::io::Write for ComboWriter {
+@@ -125,11 +132,7 @@ fn init_logging() {
+                 }
+             }
+ 
+-            let state_dir = std::env::var("XDG_STATE_HOME")
+-                .or_else(|_| std::env::var("HOME").map(|h| h + "/.local/state"));
+-
+-            if let Ok(state) = state_dir {
+-                let path = Path::new(&state).join("xrizer");
++            if let Some(path) = state_dir() {
+                 let mut setup = || {
+                     let path = path.join("xrizer.txt");
+                     match std::fs::File::create(path) {
+diff --git a/src/system.rs b/src/system.rs
+index 548eed9..cf4c701 100644
+--- a/src/system.rs
++++ b/src/system.rs
+@@ -154,6 +154,7 @@ pub struct System {
+     openxr: Arc<RealOpenXrData>, // We don't need to test session restarting.
+     input: Injected<Input<crate::compositor::Compositor>>,
+     overlay: Injected<OverlayMan>,
++    resolution_file: Option<std::path::PathBuf>,
+     vtables: Vtables,
+     views: Mutex<ViewCache>,
+ }
+@@ -168,6 +169,7 @@ impl System {
+             openxr,
+             input: injector.inject(),
+             overlay: injector.inject(),
++            resolution_file: crate::state_dir().map(|dir| dir.join("resolution_percent")),
+             vtables: Default::default(),
+             views: Mutex::default(),
+         }
+@@ -205,12 +207,22 @@ impl vr::IVRSystem026_Interface for System {
+             )
+             .unwrap();
+ 
++        let eye = &views[0];
++        let percent = self
++            .resolution_file
++            .as_ref()
++            .and_then(|path| std::fs::read_to_string(path).ok())
++            .and_then(|s| s.trim().parse::<u32>().ok())
++            .filter(|p| (25..=150).contains(p))
++            .unwrap_or(100);
++        let scale = (percent as f64 / 100.0).sqrt();
++        let side = |size: u32, max| ((size as f64 * scale).round() as u32).min(max);
+         if !width.is_null() {
+-            unsafe { *width = views[0].recommended_image_rect_width };
++            unsafe { *width = side(eye.recommended_image_rect_width, eye.max_image_rect_width) };
+         }
+ 
+         if !height.is_null() {
+-            unsafe { *height = views[0].recommended_image_rect_height };
++            unsafe { *height = side(eye.recommended_image_rect_height, eye.max_image_rect_height) };
+         }
+     }
+     fn GetProjectionMatrix(&self, eye: vr::EVREye, near_z: f32, far_z: f32) -> vr::HmdMatrix44_t {
+@@ -1056,6 +1068,39 @@ mod tests {
+     use std::ffi::CStr;
+     use vr::IVRSystem022_Interface;
+ 
++    #[test]
++    fn live_resolution() {
++        let injector = Injector::default();
++        let xr = Arc::new(OpenXrData::new(&injector).unwrap());
++        let mut system = System::new(xr, &injector);
++        let dir = std::env::temp_dir().join(format!("xrizer-{}", std::process::id()));
++        std::fs::create_dir(&dir).unwrap();
++        let path = dir.join("resolution_percent");
++        system.resolution_file = Some(path.clone());
++        let size = || {
++            let (mut w, mut h) = (0, 0);
++            system.GetRecommendedRenderTargetSize(&mut w, &mut h);
++            (w, h)
++        };
++        assert_eq!(size(), (1000, 1200));
++        for (value, expected) in [
++            ("25\n", (500, 600)),
++            ("81", (900, 1080)),
++            ("150", (1100, 1400)),
++        ] {
++            std::fs::write(&path, value).unwrap();
++            assert_eq!(size(), expected);
++        }
++        for value in ["100", "", "abc", "50.5", "24", "151"] {
++            std::fs::write(&path, value).unwrap();
++            assert_eq!(size(), (1000, 1200));
++        }
++        std::fs::remove_file(&path).unwrap();
++        std::fs::create_dir(&path).unwrap();
++        assert_eq!(size(), (1000, 1200));
++        std::fs::remove_dir_all(dir).unwrap();
++    }
++
+     #[test]
+     fn unity_required_properties() {
+         let xr = Arc::new(OpenXrData::new(&Injector::default()).unwrap());

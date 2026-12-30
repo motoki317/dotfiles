@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  username,
   ...
 }:
 {
@@ -26,7 +27,12 @@
   services.wivrn = {
     enable = true;
     openFirewall = true;
-    package = pkgs.wivrn.override { cudaSupport = true; }; # NVENC
+    package = pkgs.wivrn.override {
+      cudaSupport = true; # NVENC
+      # Lets the WayVR panel below change VRChat's resolution while it runs. Delete it when WiVRn has
+      # Monado's own way: https://gitlab.freedesktop.org/monado/monado/-/merge_requests/2882
+      xrizer = pkgs.xrizer.overrideAttrs { patches = [ ./xrizer-resolution.patch ]; };
+    };
     steam = {
       importOXRRuntimes = true;
       # What the headset starts gets this Steam. The default one lacks the Proton builds above.
@@ -42,6 +48,10 @@
 
   environment.etc."wivrn/config.json".text = builtins.toJSON {
     application = [ (lib.getExe pkgs.wayvr) ]; # starts when the headset connects
+  };
+  home-manager.users.${username}.xdg.configFile = {
+    "wayvr/theme/gui/resolution.xml".source = ./wayvr-resolution.xml;
+    "wayvr/conf.d/resolution.yaml".text = "custom_panels: [resolution]";
   };
   # The server gives its environment to what the headset starts, so it waits for the desktop's.
   systemd.user.services.wivrn = {

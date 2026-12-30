@@ -1,0 +1,22 @@
+<layout version="2">
+  <!-- xrizer-resolution.patch reads the file. mv, so that it never reads a half-written one. -->
+  <template name="Percent">
+    <Button text="${percent}" width="72" height="64" border="2" round="8"
+      _press="::ShellExec cd ~/.local/state/xrizer &amp;&amp; echo ${percent} >resolution_percent.new &amp;&amp; mv resolution_percent.new resolution_percent" />
+  </template>
+
+  <elements>
+    <rectangle flex_direction="column" align_items="center" gap="8" padding="12" color="background" border="2" border_color="outline" round="10">
+      <label text="VRChat resolution, % of the pixels" size="18" color="on_background" />
+      <div gap="8">
+        <Percent percent="40" />
+        <Percent percent="55" />
+        <Percent percent="70" />
+        <Percent percent="85" />
+        <Percent percent="100" />
+        <Percent percent="125" />
+        <Percent percent="150" />
+      </div>
+    </rectangle>
+  </elements>
+</layout>
