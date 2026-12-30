@@ -217,6 +217,9 @@ class Desktop:
                 raise ValueError('no window or password field')
             if self.guard()['id'] != window['id']:
                 raise ValueError('focus changed')
+            # An X11 app looks up a key in the key map of the moment, so it can read one of wtype as another.
+            if 'xwayland-satellite' in os.readlink(f'/proc/{window["pid"]}/exe'):
+                raise ValueError('X11 window: only the pointer works, so paste the text with its menu')
             args = ['--', value]
             if action == 'key':
                 *mods, key = value.split('+')

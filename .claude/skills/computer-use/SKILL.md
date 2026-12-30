@@ -59,6 +59,7 @@ desktop-control $id stop
 
 - `act` and `look` print the path of a picture: read it. Points are pixels of that last picture. After a focus or move step, look before you click.
 - Steps: `click`, `double_click`, `right_click`, `move` `[x,y]`; `scroll` `[x,y,notches]`, down is positive; `type`; `key`; `wait` in ms; `focus_window` id; `focus_workspace` index or name; `move_window` `[id, workspace]`.
+- X11 apps, such as Steam, take only the pointer: `type` and `key` refuse them. To enter text there, first ask the user, because it replaces their clipboard. Focus a Wayland window, run `WAYLAND_DISPLAY=wayland-1 nix shell nixpkgs#wl-clipboard -c wl-copy '日本語'`, focus the app, and click Paste in its right-click menu.
 - When it ends before you are done, do not start it again. Tell the user the reason that it printed, and ask.
 - It refuses to type into a password field that it recognizes, and many apps do not tell it. So look where the focus is before you type.
 - It misses input of the user that falls within 0.05 s of your own click.
