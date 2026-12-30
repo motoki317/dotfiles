@@ -64,8 +64,8 @@ in
   };
 
   # WiVRn's virtual devices rank at 1700 (output) and 2700 (microphone). Bluetooth earphones worn under the
-  # headset keep the sound, but never become the microphone by themselves: that would switch them to the
-  # low sound quality of a call.
+  # headset keep the sound, but become the microphone only when there is no other: recording switches them to
+  # the low sound quality of a call.
   services.pipewire.wireplumber.extraConfig."50-bluetooth-output-first" = {
     "monitor.bluez.rules" = [
       {
