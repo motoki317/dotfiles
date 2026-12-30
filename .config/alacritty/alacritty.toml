@@ -1,3 +1,6 @@
+[font]
+size = 14
+
 # On the Japanese keyboard "+" needs Shift, and the default binding is only Ctrl and "+".
 [[keyboard.bindings]]
 key = "+"
