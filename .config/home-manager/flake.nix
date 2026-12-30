@@ -8,6 +8,10 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    disko = {
+      url = "github:nix-community/disko/latest";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     ha = {
       url = "github:kawarimidoll/ha";
       flake = false;
@@ -28,6 +32,14 @@
           inherit inputs;
           username = "moto";
           homeDirectory = "/home/moto";
+        };
+      };
+      # The same desktop after its move from Windows
+      nixosConfigurations."moto-ws" = nixpkgs.lib.nixosSystem {
+        modules = [ ./hosts/nixos ];
+        specialArgs = {
+          inherit inputs;
+          username = "moto";
         };
       };
       # Work MacBook Pro
