@@ -9,6 +9,7 @@
     ./niri.nix
     ./plasma.nix
     ./apps.nix
+    ./remote.nix
     ./vr.nix
   ];
 

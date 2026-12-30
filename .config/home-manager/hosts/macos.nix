@@ -26,7 +26,10 @@ in
   # tmux clipboard tool consumed by common/tmux.nix
   _module.args.clipboardCommand = "pbcopy";
 
-  home.packages = import ../common/packages.nix { inherit pkgs inputs; } ++ [ noctiluca ];
+  home.packages = import ../common/packages.nix { inherit pkgs inputs; } ++ [
+    noctiluca
+    pkgs.moonlight-qt # the desktop of moto-ws: hosts/nixos/remote.nix
+  ];
 
   # For commands over ssh, which read no ~/.zshrc: Claude Code and FreeHand install themselves here.
   home.sessionPath = [ "$HOME/.local/bin" ];
