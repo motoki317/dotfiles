@@ -27,18 +27,26 @@
   services.wivrn = {
     enable = true;
     openFirewall = true;
-    package = pkgs.wivrn.override {
-      cudaSupport = true; # NVENC
-      xrizer = pkgs.xrizer.overrideAttrs {
-        patches = [
-          # Lets the WayVR panel below change VRChat's resolution while it runs. Delete it when WiVRn has
-          # Monado's own way: https://gitlab.freedesktop.org/monado/monado/-/merge_requests/2882
-          ./xrizer-resolution.patch
-          # Games took the tracker on the headset, which only motoc needs, for a body part.
-          ./xrizer-head-tracker.patch
-        ];
-      };
-    };
+    package =
+      (pkgs.wivrn.override {
+        cudaSupport = true; # NVENC
+        xrizer = pkgs.xrizer.overrideAttrs {
+          patches = [
+            # Lets the WayVR panel below change VRChat's resolution while it runs. Delete it when WiVRn
+            # has Monado's own way: https://gitlab.freedesktop.org/monado/monado/-/merge_requests/2882
+            ./xrizer-resolution.patch
+            # Games took the tracker on the headset, which only motoc needs, for a body part.
+            ./xrizer-head-tracker.patch
+          ];
+        };
+      }).overrideAttrs
+        (old: {
+          # Lets trackers be turned on after the headset has connected. Delete it when WiVRn's Monado adds
+          # them by itself: https://gitlab.freedesktop.org/monado/monado/-/work_items/617
+          monado = old.monado.overrideAttrs (monado: {
+            postPatch = monado.postPatch + "patch -p1 < ${./monado-known-trackers.patch}";
+          });
+        });
     steam = {
       importOXRRuntimes = true;
       # What the headset starts gets this Steam. The default one lacks the Proton builds above.
