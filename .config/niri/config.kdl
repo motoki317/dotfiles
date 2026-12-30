@@ -1,4 +1,4 @@
-// niri with the look and the keys of OmniWM on the Mac.
+// niri with the look and the keys of OmniWM on the Mac, but with the arrow keys instead of HJKL.
 // niri applies this file when you save it. Options: https://niri-wm.github.io/niri/Configuration%3A-Introduction.html
 // Mod+Shift+/ shows the keys. `niri validate` checks this file.
 
@@ -156,16 +156,16 @@ binds {
     Mod+Shift+8 { move-window-to-workspace "8"; }
     Mod+Shift+9 { move-window-to-workspace "9"; }
     Ctrl+Mod+Tab { focus-workspace-previous; }
-    Ctrl+Mod+Shift+K { move-window-to-workspace-up; }
-    Ctrl+Mod+Shift+J { move-window-to-workspace-down; }
+    Ctrl+Mod+Shift+Up { move-window-to-workspace-up; }
+    Ctrl+Mod+Shift+Down { move-window-to-workspace-down; }
     Ctrl+Mod+Shift+Page_Up { move-column-to-workspace-up; }
     Ctrl+Mod+Shift+Page_Down { move-column-to-workspace-down; }
 
     // Focus
-    Mod+H { focus-column-left; }
-    Mod+J { focus-window-down; }
-    Mod+K { focus-window-up; }
-    Mod+L { focus-column-right; }
+    Mod+Left { focus-column-left; }
+    Mod+Down { focus-window-down; }
+    Mod+Up { focus-window-up; }
+    Mod+Right { focus-column-right; }
     Mod+Tab { focus-window-previous; }
     Mod+Shift+Tab { focus-monitor-next; }
     Mod+Home { focus-column-first; }
@@ -183,12 +183,12 @@ binds {
     Mod+Shift+WheelScrollUp { focus-column-left; }
 
     // Move
-    Mod+Shift+H { consume-or-expel-window-left; }
-    Mod+Shift+J { move-window-down; }
-    Mod+Shift+K { move-window-up; }
-    Mod+Shift+L { consume-or-expel-window-right; }
-    Ctrl+Mod+Shift+H { move-column-left; }
-    Ctrl+Mod+Shift+L { move-column-right; }
+    Mod+Shift+Left { consume-or-expel-window-left; }
+    Mod+Shift+Down { move-window-down; }
+    Mod+Shift+Up { move-window-up; }
+    Mod+Shift+Right { consume-or-expel-window-right; }
+    Ctrl+Mod+Shift+Left { move-column-left; }
+    Ctrl+Mod+Shift+Right { move-column-right; }
     Ctrl+Mod+Home { move-column-to-first; }
     Ctrl+Mod+End { move-column-to-last; }
     Mod+T { toggle-column-tabbed-display; }
