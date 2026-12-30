@@ -1,6 +1,6 @@
 ---
 name: computer-use
-description: See and operate any desktop app on moto-ws like a person — start it, look, click, type, scroll — on a hidden desktop, or on the user's own desktop when they ask for that. Use to check or operate something on a screen. Not for web pages (agent-browser) or for Unity.
+description: See and operate any desktop app on moto-ws like a person — start it, look, click, type, scroll — on a hidden desktop, or on the user's own desktop when they ask for that. Use to check or operate something on a screen. Also for web pages that need the user's own Chrome, with its profiles and logins; other web pages: agent-browser. Not for Unity.
 ---
 
 # computer-use
@@ -60,6 +60,7 @@ desktop-control $id stop
 - `act` and `look` print the path of a picture: read it. Points are pixels of that last picture. After a focus or move step, look before you click.
 - Steps: `click`, `double_click`, `right_click`, `move` `[x,y]`; `scroll` `[x,y,notches]`, down is positive; `type`; `key`; `wait` in ms; `focus_window` id; `focus_workspace` index or name; `move_window` `[id, workspace]`.
 - X11 apps, such as Steam, take only the pointer: `type` and `key` refuse them. To enter text there, first ask the user, because it replaces their clipboard. Focus a Wayland window, run `WAYLAND_DISPLAY=wayland-1 nix shell nixpkgs#wl-clipboard -c wl-copy '日本語'`, focus the app, and click Paste in its right-click menu.
+- The user's Chrome: `google-chrome-stable --profile-directory=<folder> --new-window <url>` opens a page in that profile, with its logins. The folder is the last part of "Profile Path" in `chrome://version`, `Default` for the first one. Leave the other tabs as they are, and close only what you opened.
 - When it ends before you are done, do not start it again. Tell the user the reason that it printed, and ask.
 - It refuses to type into a password field that it recognizes, and many apps do not tell it. So look where the focus is before you type.
 - It misses input of the user that falls within 0.05 s of your own click.
