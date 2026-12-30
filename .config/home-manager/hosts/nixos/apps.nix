@@ -35,6 +35,9 @@ in
     (google-chrome.override { inherit commandLineArgs; })
     osu-lazer-bin
     r2modman
+    (slack.overrideAttrs {
+      postFixup = "wrapProgram $out/bin/slack --add-flags '${commandLineArgs}'";
+    })
     sublime-merge
     sublime4
     (vscode.override { inherit commandLineArgs; })
