@@ -55,6 +55,21 @@ in
     ];
   };
 
+  nixpkgs.overlays = [
+    (_: prev: {
+      wayvr = prev.wayvr.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          # Ask for supersampling only on WayVR layers, not on games it starts.
+          # Drop when https://github.com/wayvr-org/wayvr supports XR_FB_composition_layer_settings.
+          ./wayvr-sampling.patch
+          # Dim individual windows without making them transparent. Drop when
+          # https://github.com/wayvr-org/wayvr has a brightness slider.
+          ./wayvr-brightness.patch
+        ];
+      });
+    })
+  ];
+
   services.wivrn = {
     enable = true;
     openFirewall = true;
@@ -72,12 +87,18 @@ in
         };
       }).overrideAttrs
         (old: {
+          # Pass the requested sample count to the shader until WiVRn integrates it:
+          # https://github.com/WiVRn/WiVRn/pull/1033
+          patches = (old.patches or [ ]) ++ [ ./wivrn-sampling.patch ];
           monado = old.monado.overrideAttrs (monado: {
             postPatch = monado.postPatch + ''
               # Lets trackers be turned on, and their dongles be plugged in, after the headset has connected. Delete
               # it when WiVRn's Monado adds them by itself: https://gitlab.freedesktop.org/monado/monado/-/work_items/617
               patch -p1 < ${./monado-known-trackers.patch}
               patch -p1 < ${./monado-frame-stats.patch}
+              # Supersample overlays, leaving projection layers alone. Drop when WiVRn ships
+              # https://gitlab.freedesktop.org/monado/monado/-/merge_requests/2992
+              patch -p1 < ${./monado-sampling.patch}
             '';
           });
         });

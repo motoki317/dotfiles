@@ -1,0 +1,301 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f242117..df21d8d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -458,7 +458,7 @@ option(XRT_FEATURE_OPENXR_LAYER_EQUIRECT2 "Enable XR_KHR_composition_layer_equir
+ option(XRT_FEATURE_OPENXR_LAYER_EQUIRECT1 "Enable XR_KHR_composition_layer_equirect" OFF)
+ option(XRT_FEATURE_OPENXR_LAYER_FB_ALPHA_BLEND "Enable XR_FB_composition_layer_alpha_blend" OFF)
+ option(XRT_FEATURE_OPENXR_LAYER_FB_IMAGE_LAYOUT "Enable XR_FB_composition_layer_image_layout" OFF)
+-option(XRT_FEATURE_OPENXR_LAYER_FB_SETTINGS "Enable XR_FB_composition_layer_settings" OFF)
++option(XRT_FEATURE_OPENXR_LAYER_FB_SETTINGS "Enable XR_FB_composition_layer_settings" ON)
+ option(XRT_FEATURE_OPENXR_LAYER_FB_DEPTH_TEST "Enable XR_FB_composition_layer_depth_test" OFF)
+ option(XRT_FEATURE_OPENXR_LAYER_FB_PASSTHROUGH "Enable XR_FB_passthrough" OFF)
+ 
+diff --git a/src/xrt/auxiliary/render/render_interface.h b/src/xrt/auxiliary/render/render_interface.h
+index b665be4..4da1adb 100644
+--- a/src/xrt/auxiliary/render/render_interface.h
++++ b/src/xrt/auxiliary/render/render_interface.h
+@@ -1276,7 +1276,7 @@ struct render_compute_layer_ubo_data
+ 			uint32_t layer_type;
+ 			uint32_t unpremultiplied_alpha;
+ 			uint32_t inverted_alpha;
+-			uint32_t _padding0;
++			uint32_t sample_count;
+ 		} layer_data;
+ 
+ 		/*!
+diff --git a/src/xrt/auxiliary/render/shaders/CMakeLists.txt b/src/xrt/auxiliary/render/shaders/CMakeLists.txt
+index 03b7809..074134b 100644
+--- a/src/xrt/auxiliary/render/shaders/CMakeLists.txt
++++ b/src/xrt/auxiliary/render/shaders/CMakeLists.txt
+@@ -57,7 +57,7 @@ add_custom_target(render_shader_specialization DEPENDS ${SHADER_SPECIALIZATION_H
+ spirv_shaders(
+ 	SHADER_HEADERS
+ 	SPIRV_VERSION
+-	1.0 # Currently targeting Vulkan 1.0
++	1.3 # Currently targeting Vulkan 1.1
+ 	SOURCES
+ 	${SHADERS}
+ 	DEPENDS
+diff --git a/src/xrt/auxiliary/render/shaders/layer.comp b/src/xrt/auxiliary/render/shaders/layer.comp
+index d2b1a62..988c63b 100644
+--- a/src/xrt/auxiliary/render/shaders/layer.comp
++++ b/src/xrt/auxiliary/render/shaders/layer.comp
+@@ -6,6 +6,8 @@
+ 
+ #version 460
+ #extension GL_GOOGLE_include_directive : require
++#extension GL_KHR_shader_subgroup_ballot : require
++#extension GL_KHR_shader_subgroup_shuffle : require
+ 
+ #include "srgb.inc.glsl"
+ #include "hsv.inc.glsl"
+@@ -20,9 +22,7 @@ struct layer_data
+ 	uint layer_type;
+ 	uint unpremultiplied_alpha;
+ 	uint inverted_alpha;
+-
+-	// This struct is used in an array, gets padded to vec4.
+-	uint _padding0;
++	uint sample_count;
+ };
+ 
+ struct image_info
+@@ -117,6 +117,99 @@ layout(set = 0, binding = 3, std140) uniform restrict Config
+ 	Layer layers[RENDER_MAX_LAYERS];
+ } ubo;
+ 
++const vec2 sample_offsets[] = {
++	// Trivial:
++	vec2(.0, .0),
++
++	// 2x MSAA:
++	vec2(+.25, +.25),
++	vec2(-.25, -.25),
++
++	// 4x MSAA:
++	vec2(-.125, -.372),
++	vec2(+.375, -.125),
++	vec2(-.375, +.125),
++	vec2(+.125, +.375),
++
++	// 8x MSAA:
++	vec2(+.0625, -.1875),
++	vec2(-.0625, +.1875),
++	vec2(+.3125, +.0625),
++	vec2(-.1875, -.3125),
++	vec2(-.3125, +.3125),
++	vec2(-.4375, -.0625),
++	vec2(+.1875, +.4375),
++	vec2(+.3375, -.4375),
++
++	// 16x MSAA:
++	vec2(-.375, -.375),
++	vec2(-.125, -.375),
++	vec2(+.125, -.375),
++	vec2(+.375, -.375),
++	vec2(-.375, -.125),
++	vec2(-.125, -.125),
++	vec2(+.125, -.125),
++	vec2(+.375, -.125),
++	vec2(-.375, +.125),
++	vec2(-.125, +.125),
++	vec2(+.125, +.125),
++	vec2(+.375, +.125),
++	vec2(-.375, +.375),
++	vec2(-.125, +.375),
++	vec2(+.125, +.375),
++	vec2(+.375, +.375)
++};
++
++vec4 sample_source_texture(vec2 uv, uint layer)
++{
++	uint source_image_index = LAYER.image_info.color_image_index;
++	uint sample_count = LAYER.layer_data.sample_count;
++
++	if (sample_count == 1) {
++		return texture(source[source_image_index], uv);
++	}
++
++	// All invocations are laid out in 2x2 quads, so flipping one bit of the
++	// index gives the neighbour on one axis.
++	//   x 1 2 3 4 5 6 7 8
++	//  y+----------------
++	//  1| 0 1 4 5 8 9 C D
++	//  2| 2 3 6 7 A B E F
++
++	uint peer_x = gl_SubgroupInvocationID ^ 1;
++	uint peer_y = gl_SubgroupInvocationID ^ 2;
++	vec4 colour = vec4(.0);
++
++	// Check if both neighbours have reached a valid uv coordinate
++	uvec4 active_peers = subgroupBallot(true);
++	bool peers_valid = subgroupBallotBitExtract(active_peers, peer_x) && subgroupBallotBitExtract(active_peers, peer_y);
++
++	// Derivative of uv on each axis, x in the first column. Outside of the
++	// branch, because a neighbour can lack its own neighbour and not enter it.
++	mat2 diff = mat2(subgroupShuffle(uv, peer_x) - uv, subgroupShuffle(uv, peer_y) - uv);
++
++	if (peers_valid) {
++		// Handle non-continuous wrapping uvs for cylinder and equirect layers
++		// TODO: this will probably need some more work
++		vec2 extent = abs(LAYER.post_transform.zw);
++		for (uint axis = 0; axis < 2; axis++) {
++			vec2 d = diff[axis];
++			diff[axis] = mix(d, d - extent * sign(d), greaterThan(abs(d), extent / 2));
++		}
++
++		// Accumulate requested number of samples and average them out
++		for (uint sample_idx = 0; sample_idx < sample_count; sample_idx++) {
++			colour += texture(source[source_image_index], uv + diff * sample_offsets[sample_idx + sample_count - 1]);
++		}
++		colour /= sample_count;
++	} else {
++		// A neighbour is inactive, fallback to a single sample
++		colour = texture(source[source_image_index], uv);
++	}
++
++	return colour;
++}
++
+ vec4 apply_chroma_key(vec4 color, uint layer)
+ {
+ 	float curve = LAYER.chroma_key.curve;
+@@ -166,10 +259,25 @@ float invert_alpha(float alpha, uint layer)
+ 	return alpha;
+ }
+ 
+-vec2 position_to_view_uv(ivec2 extent, uint ix, uint iy)
++ivec2 invocation_to_position()
++{
++	uint quad_idx = gl_LocalInvocationIndex / 4;
++	uint local_idx = gl_LocalInvocationIndex % 4;
++
++	uvec3 n_quads = gl_WorkGroupSize / 2;
++	uvec3 base = gl_WorkGroupID * gl_WorkGroupSize;
++
++	// Lay out local invocations so every group of 4 invocations forms a 2x2 quad.
++	uint ix = base.x + (quad_idx % n_quads.x) * 2 + local_idx % 2;
++	uint iy = base.y + (quad_idx / n_quads.x) * 2 + local_idx / 2;
++
++	return ivec2(ix, iy);
++}
++
++vec2 position_to_view_uv(ivec2 extent, ivec2 px)
+ {
+ 	// Turn the index into floating point.
+-	vec2 xy = vec2(float(ix), float(iy));
++	vec2 xy = vec2(px);
+ 
+ 	// The inverse of the extent of a view image is the pixel size in [0 .. 1] space.
+ 	vec2 extent_pixel_size = vec2(1.0 / float(extent.x), 1.0 / float(extent.y));
+@@ -302,12 +410,10 @@ vec4 do_cylinder(vec2 view_uv, uint layer)
+ 
+ 		vec2 uv_sub = fma(sample_point, LAYER.post_transform.zw, LAYER.post_transform.xy);
+ 
+-		uint index = LAYER.image_info.color_image_index;
+ #ifdef DEBUG
+-		out_color += texture(source[index], uv_sub) / 2.f;
++		out_color += sample_source_texture(uv_sub, layer) / 2.f;
+ #else
+-
+-		out_color = texture(source[index], uv_sub);
++		out_color = sample_source_texture(uv_sub, layer);
+ #endif
+ 	} else {
+ 		out_color += vec4(0.f);
+@@ -401,12 +507,10 @@ vec4 do_equirect2(vec2 view_uv, uint layer)
+ 
+ 		vec2 uv_sub = fma(sample_point, LAYER.post_transform.zw, LAYER.post_transform.xy);
+ 
+-		uint index = LAYER.image_info.color_image_index;
+ #ifdef DEBUG
+-		out_color += texture(source[index], uv_sub) / 2.0;
++		out_color += sample_source_texture(uv_sub, layer) / 2.0;
+ #else
+-
+-		out_color = texture(source[index], uv_sub);
++		out_color = sample_source_texture(uv_sub, layer);
+ #endif
+ 	} else {
+ 		out_color += vec4(0.f);
+@@ -487,8 +591,6 @@ vec3 get_direction(vec2 uv)
+ 
+ vec4 do_quad(vec2 view_uv, uint layer)
+ {
+-	uint source_image_index = LAYER.image_info.color_image_index;
+-
+ 	// center point of the plane in view space.
+ 	vec3 quad_position = LAYER.quad_position.xyz;
+ 
+@@ -550,7 +652,7 @@ vec4 do_quad(vec2 view_uv, uint layer)
+ 			// sample on the desired subimage, not the entire texture
+ 			plane_uv = fma(plane_uv, LAYER.post_transform.zw, LAYER.post_transform.xy);
+ 
+-			colour = texture(source[source_image_index], plane_uv);
++			colour = sample_source_texture(plane_uv, layer);
+ 		} else {
+ 			// intersection on infinite plane outside of plane bounds
+ 			colour = vec4(0.0, 0.0, 0.0, 0.0);
+@@ -633,17 +735,16 @@ vec4 do_layers(vec2 view_uv)
+ 
+ void main()
+ {
+-	uint ix = gl_GlobalInvocationID.x;
+-	uint iy = gl_GlobalInvocationID.y;
++	ivec2 px = invocation_to_position();
+ 
+ 	ivec2 offset = ivec2(ubo.view.xy);
+ 	ivec2 extent = ivec2(ubo.view.zw);
+ 
+-	if (ix >= extent.x || iy >= extent.y) {
++	if (px.x >= extent.x || px.y >= extent.y) {
+ 		return;
+ 	}
+ 
+-	vec2 view_uv = position_to_view_uv(extent, ix, iy);
++	vec2 view_uv = position_to_view_uv(extent, px);
+ 
+ 	vec4 colour = do_layers(view_uv);
+ 
+@@ -652,5 +753,5 @@ void main()
+ 		colour.rgb = from_linear_to_srgb(colour.rgb);
+ 	}
+ 
+-	imageStore(target, ivec2(offset.x + ix, offset.y + iy), colour);
++	imageStore(target, offset + px, colour);
+ }
+diff --git a/src/xrt/compositor/util/comp_render_cs.c b/src/xrt/compositor/util/comp_render_cs.c
+index b68def9..fcf98f6 100644
+--- a/src/xrt/compositor/util/comp_render_cs.c
++++ b/src/xrt/compositor/util/comp_render_cs.c
+@@ -731,6 +731,7 @@ comp_render_cs_layer(struct render_compute *render,
+ 		ubo_data->layers[cur_layer].layer_data.layer_type = cs_layer_type;
+ 		ubo_data->layers[cur_layer].layer_data.unpremultiplied_alpha = is_layer_unpremultiplied(data);
+ 		ubo_data->layers[cur_layer].layer_data.inverted_alpha = is_layer_alpha_inverted(data);
++		ubo_data->layers[cur_layer].layer_data.sample_count = select_layer_sample_count(data);
+ 
+ 		apply_bias_and_scale_from_layer(data, &ubo_data->layers[cur_layer].color_scale,
+ 		                                &ubo_data->layers[cur_layer].color_bias);
+diff --git a/src/xrt/compositor/util/comp_render_helpers.h b/src/xrt/compositor/util/comp_render_helpers.h
+index 25b4d8c..2ac0a4f 100644
+--- a/src/xrt/compositor/util/comp_render_helpers.h
++++ b/src/xrt/compositor/util/comp_render_helpers.h
+@@ -159,6 +159,17 @@ apply_bias_and_scale_from_layer(const struct xrt_layer_data *data,
+ 	}
+ }
+ 
++static inline uint32_t
++select_layer_sample_count(const struct xrt_layer_data *data)
++{
++	if (data->flags & XRT_COMPOSITION_LAYER_PROCESSING_QUALITY_SUPER_SAMPLING_BIT_FB) {
++		return 8;
++	} else if (data->flags & XRT_COMPOSITION_LAYER_PROCESSING_NORMAL_SUPER_SAMPLING_BIT_FB) {
++		return 4;
++	}
++
++	return 1;
++}
+ 
+ /*
+  *

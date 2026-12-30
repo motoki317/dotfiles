@@ -1,0 +1,233 @@
+diff --git a/wayvr/src/assets/gui/edit.xml b/wayvr/src/assets/gui/edit.xml
+index 173feb1..1e76b9c 100644
+--- a/wayvr/src/assets/gui/edit.xml
++++ b/wayvr/src/assets/gui/edit.xml
+@@ -101,10 +101,12 @@
+                   <label align="center" translation="EDIT_MODE.MOUSE.WRONG_SCREEN_SELECTION_HELP" />
+                 </div>
+               </div>
+-              <div id="tab_alpha" display="none" height="100" padding="8" gap="8" justify_content="center" align_items="center">
++              <div id="tab_alpha" display="none" flex_direction="column" height="100" padding="8" gap="8" justify_content="center" align_items="center">
+                 <div width="100%" padding="8" gap="8" justify_content="center" align_items="center">
+                   <label translation="EDIT_MODE.OPACITY" />
+                   <Slider id="alpha_slider" width="200" height="16" min_value="0.1" max_value="1" value="1" step="0.05" />
++                  <label translation="EDIT_MODE.BRIGHTNESS" />
++                  <Slider id="brightness_slider" width="200" height="16" min_value="0.2" max_value="1" value="1" step="0.05" />
+                 </div>
+                 <div width="100%" padding="8" gap="8" justify_content="center" align_items="center">
+                   <CheckBox id="additive_box" translation="EDIT_MODE.BLENDING_ADDITIVE" tooltip="EDIT_MODE.ALPHA_BLEND_MODE" tooltip_side="bottom" />
+diff --git a/wayvr/src/assets/lang/en.csv b/wayvr/src/assets/lang/en.csv
+index 088d936..8f6de23 100644
+--- a/wayvr/src/assets/lang/en.csv
++++ b/wayvr/src/assets/lang/en.csv
+@@ -39,6 +39,7 @@ EDIT_MODE.ANGLE_FADE,Angle fade,Fade based on viewing angle
+ EDIT_MODE.ANGLE_FADE_HELP,Fade when not facing HMD,Automatically fades the window when it is not facing the HMD
+ EDIT_MODE.BLENDING_ADDITIVE,Additive blending,Additive blending mode for overlays
+ EDIT_MODE.BLOCK_INPUT,Block game input,Block games form receiving controller input while pointing at the window
++EDIT_MODE.BRIGHTNESS,Brightness,Title. Adjust brightness of the window
+ EDIT_MODE.CURVATURE,Curvature,Adjust the curvature of the window panel
+ EDIT_MODE.DELETE,Long press to remove from current set,Button tooltip to remove this window from the current set. “Set” was previously translated as “${DEFINITIONS.SET}”
+ EDIT_MODE.DISABLE_GRAB,Disable grab,Tooltip on a button that disable grabbing/movement on this this window
+diff --git a/wayvr/src/assets/lang/en.json b/wayvr/src/assets/lang/en.json
+index cbccf6a..def0682 100644
+--- a/wayvr/src/assets/lang/en.json
++++ b/wayvr/src/assets/lang/en.json
+@@ -49,6 +49,7 @@
+ 		"ANGLE_FADE_HELP": "Fade when not facing HMD",
+ 		"BLENDING_ADDITIVE": "Additive blending",
+ 		"BLOCK_INPUT": "Block game input",
++		"BRIGHTNESS": "Brightness",
+ 		"CURVATURE": "Curvature",
+ 		"DELETE": "Long press to remove from current set",
+ 		"DISABLE_GRAB": "Disable grab",
+diff --git a/wayvr/src/assets/lang/ja.json b/wayvr/src/assets/lang/ja.json
+index b5dcfe5..51587a9 100644
+--- a/wayvr/src/assets/lang/ja.json
++++ b/wayvr/src/assets/lang/ja.json
+@@ -31,6 +31,7 @@
+ 		"ANGLE_FADE_HELP": "HMDに向いていない時にフェードアウト",
+ 		"BLENDING_ADDITIVE": "加算合成",
+ 		"BLOCK_INPUT": "ゲームへの入力を遮断",
++		"BRIGHTNESS": "明るさ",
+ 		"CURVATURE": "曲率",
+ 		"DELETE": "長押しで現在のセットから削除",
+ 		"DISABLE_GRAB": "掴むのを無効化",
+diff --git a/wayvr/src/backend/openvr/overlay.rs b/wayvr/src/backend/openvr/overlay.rs
+index 0a7ed6b..446681a 100644
+--- a/wayvr/src/backend/openvr/overlay.rs
++++ b/wayvr/src/backend/openvr/overlay.rs
+@@ -118,6 +118,7 @@ impl OverlayWindowData<OpenVrOverlayData> {
+                 self.upload_curvature(overlay);
+ 
+                 self.upload_transform(universe, overlay);
++                self.upload_color(overlay);
+                 self.upload_alpha(overlay);
+                 self.config.dirty = false;
+             }
+@@ -176,12 +177,17 @@ impl OverlayWindowData<OpenVrOverlayData> {
+             log::debug!("{}: No overlay handle", self.config.name);
+             return;
+         };
++        let brightness = self
++            .config
++            .active_state
++            .as_ref()
++            .map_or(1.0, |state| state.brightness);
+         if let Err(e) = overlay.set_tint(
+             handle,
+             ovr_overlay::ColorTint {
+-                r: self.data.color.x,
+-                g: self.data.color.y,
+-                b: self.data.color.z,
++                r: self.data.color.x * brightness,
++                g: self.data.color.y * brightness,
++                b: self.data.color.z * brightness,
+                 a: self.data.color.w,
+             },
+         ) {
+diff --git a/wayvr/src/backend/openxr/overlay.rs b/wayvr/src/backend/openxr/overlay.rs
+index 88ea578..28e4991 100644
+--- a/wayvr/src/backend/openxr/overlay.rs
++++ b/wayvr/src/backend/openxr/overlay.rs
+@@ -132,6 +132,13 @@ impl OverlayWindowData<OpenXrOverlayData> {
+             self.data.layer_alpha_blend_fb = None;
+         }
+ 
++        try_update_color_scale_bias(
++            xr,
++            &mut self.data.color_bias_khr,
++            state.alpha,
++            state.brightness,
++        );
++
+         if let Some(curvature) = state.curvature {
+             let radius = scale_x / (2.0 * PI * curvature);
+             let quat = helpers::transform_to_norm_quat(&transform);
+@@ -140,8 +147,6 @@ impl OverlayWindowData<OpenXrOverlayData> {
+             let posef = helpers::translation_rotation_to_posef(center_point, quat);
+             let angle = 2.0 * (scale_x / (2.0 * radius));
+ 
+-            try_update_color_scale_bias(xr, &mut self.data.color_bias_khr, state.alpha);
+-
+             for sub_image in sub_images {
+                 let mut cylinder = xr::CompositionLayerCylinderKHR::new()
+                     .layer_flags(flags)
+@@ -170,7 +175,6 @@ impl OverlayWindowData<OpenXrOverlayData> {
+             }
+         } else {
+             let posef = helpers::transform_to_posef(&transform);
+-            try_update_color_scale_bias(xr, &mut self.data.color_bias_khr, state.alpha);
+ 
+             for sub_image in sub_images {
+                 let mut quad = xr::CompositionLayerQuad::new()
+@@ -226,12 +230,8 @@ fn try_update_color_scale_bias(
+     xr_state: &XrState,
+     color_bias_khr: &mut Option<Box<xr::sys::CompositionLayerColorScaleBiasKHR>>,
+     alpha: f32,
++    brightness: f32,
+ ) {
+-    if let Some(item) = color_bias_khr.as_mut() {
+-        item.color_scale.a = alpha;
+-        return;
+-    }
+-
+     if xr_state
+         .instance
+         .exts()
+@@ -240,16 +240,19 @@ fn try_update_color_scale_bias(
+     {
+         return;
+     }
+-    let new_item = Box::new(xr::sys::CompositionLayerColorScaleBiasKHR {
+-        ty: xr::StructureType::COMPOSITION_LAYER_COLOR_SCALE_BIAS_KHR,
+-        next: std::ptr::null(),
+-        color_bias: Default::default(),
+-        color_scale: xr::Color4f {
+-            r: 1.0,
+-            g: 1.0,
+-            b: 1.0,
+-            a: alpha,
+-        },
++    let item = color_bias_khr.get_or_insert_with(|| {
++        Box::new(xr::sys::CompositionLayerColorScaleBiasKHR {
++            ty: xr::StructureType::COMPOSITION_LAYER_COLOR_SCALE_BIAS_KHR,
++            next: std::ptr::null(),
++            color_bias: Default::default(),
++            color_scale: Default::default(),
++        })
+     });
+-    *color_bias_khr = Some(new_item);
++    let linear = brightness.powf(2.2);
++    item.color_scale = xr::Color4f {
++        r: linear,
++        g: linear,
++        b: linear,
++        a: alpha,
++    };
+ }
+diff --git a/wayvr/src/overlays/edit/mod.rs b/wayvr/src/overlays/edit/mod.rs
+index 42906b3..3c6cb55 100644
+--- a/wayvr/src/overlays/edit/mod.rs
++++ b/wayvr/src/overlays/edit/mod.rs
+@@ -559,6 +559,7 @@ fn make_edit_panel(app: &mut AppState) -> anyhow::Result<EditModeWrapPanel> {
+     )?;
+     set_up_slider(&mut panel, "lerp_slider", cb_assign_lerp)?;
+     set_up_slider(&mut panel, "alpha_slider", cb_assign_alpha)?;
++    set_up_slider(&mut panel, "brightness_slider", cb_assign_brightness)?;
+     set_up_slider(&mut panel, "curve_slider", cb_assign_curve)?;
+ 
+     Ok(panel)
+@@ -589,6 +590,11 @@ fn reset_panel(
+         .fetch_component_as::<ComponentSlider>("alpha_slider")?;
+     c.set_value_primary(&mut com, state.alpha);
+ 
++    let c = panel
++        .parser_state
++        .fetch_component_as::<ComponentSlider>("brightness_slider")?;
++    c.set_value_primary(&mut com, state.brightness);
++
+     let c = panel
+         .parser_state
+         .fetch_component_as::<ComponentSlider>("curve_slider")?;
+@@ -705,6 +711,11 @@ const fn cb_assign_alpha(_app: &mut AppState, owc: &mut OverlayWindowConfig, alp
+     owc.active_state.as_mut().unwrap().alpha = alpha;
+ }
+ 
++const fn cb_assign_brightness(_app: &mut AppState, owc: &mut OverlayWindowConfig, brightness: f32) {
++    owc.dirty = true;
++    owc.active_state.as_mut().unwrap().brightness = brightness;
++}
++
+ fn cb_assign_curve(_app: &mut AppState, owc: &mut OverlayWindowConfig, curvature: f32) {
+     owc.dirty = true;
+     owc.active_state.as_mut().unwrap().curvature = if curvature < 0.005 {
+diff --git a/wlx-common/src/windowing.rs b/wlx-common/src/windowing.rs
+index b954242..da1ec71 100644
+--- a/wlx-common/src/windowing.rs
++++ b/wlx-common/src/windowing.rs
+@@ -91,6 +91,7 @@ pub struct OverlayWindowState {
+ 	#[serde(skip_serializing, skip_deserializing)]
+ 	pub transform: Affine3A,
+ 	pub alpha: f32,
++	pub brightness: f32,
+ 	pub grabbable: bool,
+ 	pub interactable: bool,
+ 	pub positioning: Positioning,
+@@ -109,6 +110,7 @@ impl Default for OverlayWindowState {
+ 			grabbable: false,
+ 			interactable: false,
+ 			alpha: 1.0,
++			brightness: 1.0,
+ 			positioning: Positioning::Floating,
+ 			curvature: None,
+ 			transform: Affine3A::IDENTITY,
+@@ -120,3 +122,9 @@ impl Default for OverlayWindowState {
+ 		}
+ 	}
+ }
++
++#[test]
++fn old_window_state_defaults_to_full_brightness() {
++	let state: OverlayWindowState = serde_json::from_str(r#"{"alpha":0.5}"#).unwrap();
++	assert_eq!(state.brightness, 1.0);
++}

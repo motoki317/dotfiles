@@ -1,0 +1,67 @@
+diff --git a/wayvr/src/backend/openxr/helpers.rs b/wayvr/src/backend/openxr/helpers.rs
+index 7ba7f2f..8586ac9 100644
+--- a/wayvr/src/backend/openxr/helpers.rs
++++ b/wayvr/src/backend/openxr/helpers.rs
+@@ -82,6 +82,11 @@ pub(super) fn init_xr() -> Result<(xr::Instance, xr::SystemId, ExtraExts), anyho
+     } else {
+         log::warn!("Missing EXT_composition_layer_equirect2 extension.");
+     }
++    if available_extensions.fb_composition_layer_settings {
++        enabled_extensions.fb_composition_layer_settings = true;
++    } else {
++        log::warn!("Missing XR_FB_composition_layer_settings extension.");
++    }
+     if available_extensions.khr_composition_layer_color_scale_bias {
+         enabled_extensions.khr_composition_layer_color_scale_bias = true;
+     } else {
+diff --git a/wayvr/src/backend/openxr/mod.rs b/wayvr/src/backend/openxr/mod.rs
+index 1f43c7d..8b6f772 100644
+--- a/wayvr/src/backend/openxr/mod.rs
++++ b/wayvr/src/backend/openxr/mod.rs
+@@ -166,6 +166,7 @@ pub fn openxr_run(args: &Args, params: RunParams) -> Result<(), BackendError> {
+     let mut event_storage = xr::EventDataBuffer::new();
+ 
+     let mut next_device_update = Instant::now();
++    let mut layer_settings = Vec::new();
+     let mut due_tasks = VecDeque::with_capacity(4);
+ 
+     let mut fps_counter: VecDeque<Instant> = VecDeque::new();
+@@ -509,6 +510,38 @@ pub fn openxr_run(args: &Args, params: RunParams) -> Result<(), BackendError> {
+         // Begin layer submit
+         layers.sort_by(|a, b| b.0.total_cmp(&a.0));
+ 
++        if xr_state
++            .instance
++            .exts()
++            .fb_composition_layer_settings
++            .is_some()
++        {
++            // Each layer has its own next chain, which must live until xrEndFrame.
++            while layer_settings.len() < layers.len() {
++                layer_settings.push(Box::new(xr::sys::CompositionLayerSettingsFB {
++                    ty: xr::sys::CompositionLayerSettingsFB::TYPE,
++                    next: std::ptr::null(),
++                    layer_flags: xr::sys::CompositionLayerSettingsFlagsFB::QUALITY_SUPER_SAMPLING,
++                }));
++            }
++            for ((_, layer), settings) in layers.iter_mut().zip(&mut layer_settings) {
++                unsafe {
++                    match layer {
++                        CompositionLayer::Quad(quad) => {
++                            let raw = helpers::next_chain_insert!(std::mem::take(quad), settings);
++                            *quad = xr::CompositionLayerQuad::from_raw(raw);
++                        }
++                        CompositionLayer::Cylinder(cylinder) => {
++                            let raw =
++                                helpers::next_chain_insert!(std::mem::take(cylinder), settings);
++                            *cylinder = xr::CompositionLayerCylinderKHR::from_raw(raw);
++                        }
++                        CompositionLayer::Equirect2(_) => {}
++                    }
++                }
++            }
++        }
++
+         let frame_ref = layers
+             .iter()
+             .map(|f| match f.1 {
