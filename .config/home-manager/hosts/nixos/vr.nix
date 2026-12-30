@@ -34,6 +34,7 @@
   systemd.user.services.wivrn = {
     after = [ "graphical-session.target" ];
     wantedBy = [ "graphical-session.target" ];
+    serviceConfig.TimeoutStopSec = 10; # its wrapper hangs after the server has ended, and delays the shutdown
   };
 
   environment.systemPackages = with pkgs; [

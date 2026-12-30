@@ -40,6 +40,9 @@
       Description = "Poll Gmail of account %i every 30 seconds";
       BindsTo = [ "noctiluca.service" ];
       After = [ "noctiluca.service" ];
+      # Timers start before the services by default. After= then makes a cycle, which systemd breaks by
+      # not stopping the agent at shutdown.
+      DefaultDependencies = false;
     };
     Timer = {
       OnCalendar = "*:*:0/30";
