@@ -1,0 +1,105 @@
+<layout version="2">
+  <vars><var key="_panel_icon" value="@/players.svg" /></vars>
+  <macro name="group" color="on_background(opacity-0.025)" round="16" padding="14" />
+  <template name="Line"><rectangle width="100%" height="1" color="on_background(opacity-0.15)" /></template>
+  <template name="Event">
+    <div height="29" gap="12" align_items="center">
+      <div width="88" justify_content="space_between" align_items="center" flex_shrink="0">
+        <label id="${id}_time" size="20" color="on_background_variant" />
+        <sprite id="${id}_icon" width="24" height="24" />
+      </div>
+      <div flex_grow="1" min_width="0" gap="10" align_items="center">
+        <div max_width="${name}" min_width="0" flex_shrink="0">
+          <label id="${id}_friend" size="22" weight="bold" color="secondary" ellipsis="1" />
+          <label id="${id}_other" size="22" color="on_background" ellipsis="1" />
+        </div>
+        <div flex_grow="1" min_width="0"><label id="${id}_detail" size="20" color="on_background_variant" ellipsis="1" /></div>
+        <label id="${id}_access" size="18" color="on_background_variant" flex_shrink="0" />
+      </div>
+    </div>
+  </template>
+  <template name="Device">
+    <div flex_direction="column" gap="4" align_items="center" min_width="60">
+      <sprite src_builtin="@/watch/${icon}.svg" width="26" height="26" color="on_background" />
+      <label _source="battery" _device="${idx}" _unit="1" size="22" weight="bold" _low_color="danger" _normal_color="on_background" _charging_color="tertiary" />
+    </div>
+  </template>
+  <template name="Hmd"><Device idx="${idx}" icon="hmd" /></template>
+  <template name="LeftHand"><Device idx="${idx}" icon="controller_l" /></template>
+  <template name="RightHand"><Device idx="${idx}" icon="controller_r" /></template>
+  <template name="Tracker"><Device idx="${idx}" icon="track" /></template>
+  <template name="Time">
+    <div gap="8" align_items="center">
+      <sprite src="@/${icon}.svg" width="24" height="24" color="on_background_variant" />
+      <label id="${id}" size="20" color="on_background_variant" />
+    </div>
+  </template>
+  <elements>
+    <rectangle width="580" flex_direction="column" gap="8" padding="14" color="background" border="1" border_color="on_background(opacity-0.12)" round="24">
+      <rectangle macro="group" flex_direction="column" gap="10">
+        <div gap="14" align_items="center">
+          <sprite src="@/globe.svg" width="32" height="32" color="on_background" flex_shrink="0" />
+          <div flex_direction="column" gap="6" flex_grow="1" min_width="0">
+            <label id="world" size="26" weight="bold" color="on_background" ellipsis="1" />
+            <Time id="stay" icon="hourglass" />
+          </div>
+          <Button _press="::OverlayToggleWatch vrchat bottom" width="44" height="44" round="12" border="0" color="on_background(opacity-0.12)" align_items="center" justify_content="center" flex_shrink="0"><sprite src="@/popout.svg" width="26" height="26" color="on_background" /></Button>
+        </div>
+        <Line />
+        <div gap="12">
+          <div width="88" gap="8" align_items="center" align_self="start" flex_shrink="0">
+            <sprite src="@/players.svg" width="28" height="28" color="on_background" />
+            <label id="players" size="28" weight="bold" color="on_background" />
+          </div>
+          <div flex_direction="column" gap="8" flex_grow="1" min_width="0">
+            <div gap="8">
+              <sprite src="@/friends.svg" width="26" height="26" color="secondary" flex_shrink="0" />
+              <label id="friends" size="26" weight="bold" color="secondary" flex_shrink="0" />
+              <div flex_grow="1" min_width="0" margin_left="4" margin_top="2"><label id="friends_names" wrap="1" line_height="1.35" size="22" weight="bold" max_height="60" color="secondary" ellipsis="1" /></div>
+            </div>
+            <label id="players_names" wrap="1" line_height="1.35" size="22" max_height="60" color="on_background" ellipsis="1" />
+          </div>
+        </div>
+        <Line />
+        <div flex_direction="column">
+          <Event id="here0" name="404" />
+          <Event id="here1" name="404" />
+          <Event id="here2" name="404" />
+          <Event id="here3" name="404" />
+          <Event id="here4" name="404" />
+          <Event id="here5" name="404" />
+          <Event id="here6" name="404" />
+          <Event id="here7" name="404" />
+        </div>
+      </rectangle>
+      <rectangle macro="group" flex_direction="column" gap="6">
+        <div gap="8" align_items="center">
+          <sprite src="@/friends.svg" width="22" height="22" color="secondary" />
+          <label text="フレンド" size="20" weight="bold" color="on_background_variant" />
+        </div>
+        <div flex_direction="column">
+          <Event id="away0" name="190" />
+          <Event id="away1" name="190" />
+          <Event id="away2" name="190" />
+          <Event id="away3" name="190" />
+          <Event id="away4" name="190" />
+          <Event id="away5" name="190" />
+          <Event id="away6" name="190" />
+          <Event id="away7" name="190" />
+        </div>
+      </rectangle>
+      <rectangle macro="group" flex_direction="column" gap="12">
+        <div id="devices_root" gap="8" flex_wrap="wrap" justify_content="space_between"></div>
+        <Line />
+        <div gap="20" align_items="center">
+          <Time id="game" icon="game" /><Time id="pc" icon="pc" />
+          <div flex_grow="1" />
+          <div gap="10" align_items="center">
+            <label _source="clock" _display="%m/%d" size="20" color="on_background_variant" />
+            <label _source="clock" _display="time" size="24" weight="bold" color="on_background" />
+          </div>
+        </div>
+      </rectangle>
+    </rectangle>
+  </elements>
+</layout>

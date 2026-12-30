@@ -35,6 +35,14 @@ let
       makeWrapper ${lib.getExe fhsEnv} $out/bin/ALCOM --add-flags ${lib.getExe pkgs.alcom}
     '';
   };
+
+  wayvrBackgrounds = {
+    gray-100 = "#18181b";
+    gray-85 = "#18181bd9";
+    gray-70 = "#18181bb3";
+    gray-45 = "#18181b73";
+    navy-85 = "#0f172ad9";
+  };
 in
 {
   programs.steam = {
@@ -145,36 +153,33 @@ in
           ${lib.getExe pkgs.motoc} continue
           sleep 10
         done &
-        # SteamVR and XSOverlay show these numbers on Windows, WayVR has no source for them.
-        statistics() {
-          idle_before=0 all_before=0
-          ${lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi"} \
-            --query-gpu=utilization.gpu,power.draw --format=csv,noheader,nounits --loop=1 |
-            while IFS=', ' read -r gpu watt; do
-              game="No game"
-              if read -r fps hz cpu_ms gpu_ms <"$XDG_RUNTIME_DIR/monado-frame-stats"; then
-                rm "$XDG_RUNTIME_DIR/monado-frame-stats"
-                game="$fps / ''${hz%.*} fps   CPU $cpu_ms ms   GPU $gpu_ms ms"
-              fi 2>/dev/null
-              read -r _ user nice system idle iowait irq softirq _ </proc/stat
-              idle=$((idle + iowait)) all=$((user + nice + system + idle + irq + softirq))
-              cpu=$((100 - 100 * (idle - idle_before) / (all - all_before)))
-              idle_before=$idle all_before=$all
-              echo "panel-modify performance game set-text '$game'"
-              echo "panel-modify performance pc set-text 'PC: GPU $gpu %, ''${watt%.*} W   CPU $cpu %'"
-            done
-        }
-        # wayvrctl fails until WayVR is up.
-        while sleep 1; do
-          statistics | ${lib.getExe' pkgs.wayvr "wayvrctl"} batch
-        done &
+        for panel in vrchat status; do
+          while sleep 1 && kill -0 $$; do
+            ${lib.getExe pkgs.python3} -Es ${./wayvr-panels}/$panel.py $$ \
+              ${lib.getExe' pkgs.wayvr "wayvrctl"} \
+              ${lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi"}
+          done &
+        done
         exec ${lib.getExe pkgs.wayvr}
       '')
     ];
   };
   home-manager.users.${username}.xdg.configFile = {
-    "wayvr/theme/gui/performance.xml".source = ./wayvr-performance.xml;
-    "wayvr/conf.d/performance.yaml".text = "custom_panels: [performance]";
+    "wayvr/theme/gui/vrchat".source = ./wayvr-panels/vrchat;
+    "wayvr/theme/gui/status".source = ./wayvr-panels/status;
+    "wayvr/theme/gui/resolution.xml".source = ./wayvr-resolution.xml;
+    # The last two digits of a color are its opacity.
+    "wayvr/palettes".source = pkgs.linkFarm "wayvr-palettes" (
+      lib.mapAttrs' (
+        name: background:
+        lib.nameValuePair "${name}.json" (
+          pkgs.writeText "${name}.json" (
+            builtins.toJSON (lib.importJSON ./wayvr-panels/palette.json // { inherit background; })
+          )
+        )
+      ) wayvrBackgrounds
+    );
+    "wayvr/conf.d/panels.yaml".text = "custom_panels: [vrchat, status, resolution]";
   };
   # The server gives its environment to what the headset starts, so it waits for the desktop's.
   systemd.user.services.wivrn = {

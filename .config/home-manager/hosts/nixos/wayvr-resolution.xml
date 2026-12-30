@@ -7,9 +7,6 @@
 
   <elements>
     <rectangle flex_direction="column" align_items="center" gap="8" padding="12" color="background" border="2" border_color="outline" round="10">
-      <!-- vr.nix writes these two. -->
-      <label id="game" text="" size="28" color="on_background" />
-      <label id="pc" text="" size="18" color="on_background" />
       <label text="VRChat resolution, % of the pixels" size="18" color="on_background" />
       <div gap="8">
         <Percent percent="40" />
