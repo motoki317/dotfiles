@@ -33,6 +33,7 @@ in
     (discord.override { inherit commandLineArgs; })
     gimp
     (google-chrome.override { inherit commandLineArgs; })
+    opencloud-desktop
     osu-lazer-bin
     r2modman
     (slack.overrideAttrs {
