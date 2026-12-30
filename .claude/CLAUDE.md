@@ -48,7 +48,8 @@ People must understand and maintain everything that you leave. The best change i
 - Build nothing for a need that nobody has yet. Use the first of these that meets a need: existing code, a platform feature, an installed library, a mature new library, new code.
 - Keep each fact or rule in one place. If your edit adds or changes a duplicate, merge the copies in the same change, as `~/.claude/refs/single-source-of-truth.md` describes. Copies that change independently are not duplicates.
 - Before you add a second workaround for the same problem, stop and propose the solution that upstream or mature projects use.
-- In a doc, a prompt, or a UI, use a real example, a standard diagram, or a clear layout instead of words when it shows the point.
+- In a doc or a prompt, use a real example or a standard diagram instead of words when it shows the point.
+- A UI explains itself by its layout, never in sentences. Arrange it by contrast, repetition, alignment, and proximity: put what belongs to one thing in one group, such as the number of players with their names. Give each bare name or value an icon or a group that says at a glance what it is.
 - In comments and in the body of commit messages, write only the reason for a choice. In code that you edit, delete each comment that only repeats a name, a value, a default, or the code. If code needs a comment to be clear, change the code. For example, replace a `key: …, value: …` comment with a named attribute such as `{ timeout_seconds = 30 }`.
 - When you add a test, keep it in CI only if it checks an essential rule that callers or users can observe.
 - Never leave these out to make code simpler: validation of untrusted input, error handling that prevents data loss, security, basic accessibility, and explicit requirements.
