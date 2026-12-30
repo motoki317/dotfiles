@@ -11,6 +11,7 @@
     ./apps.nix
     ./remote.nix
     ./vr.nix
+    ./desktop-control.nix
     ./agent-workspace.nix
   ];
 
