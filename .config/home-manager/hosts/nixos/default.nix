@@ -108,6 +108,10 @@
   };
   hardware.bluetooth.enable = true;
   networking.networkmanager.enable = true;
+  # The home router cuts off long DNS answers, and does not answer the retry over TCP that must follow.
+  # Names with many addresses, such as a download server of Steam, then hang.
+  networking.networkmanager.dns = "none";
+  networking.nameservers = [ "1.1.1.1" "1.0.0.1" ];
   services.tailscale.enable = true;
   services.avahi.settings.publish.disable-publishing = false; # so that the MacBook finds moto-ws.local
   services.openssh = {
