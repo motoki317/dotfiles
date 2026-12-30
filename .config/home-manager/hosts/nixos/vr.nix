@@ -72,10 +72,13 @@ in
         };
       }).overrideAttrs
         (old: {
-          # Lets trackers be turned on, and their dongles be plugged in, after the headset has connected. Delete
-          # it when WiVRn's Monado adds them by itself: https://gitlab.freedesktop.org/monado/monado/-/work_items/617
           monado = old.monado.overrideAttrs (monado: {
-            postPatch = monado.postPatch + "patch -p1 < ${./monado-known-trackers.patch}";
+            postPatch = monado.postPatch + ''
+              # Lets trackers be turned on, and their dongles be plugged in, after the headset has connected. Delete
+              # it when WiVRn's Monado adds them by itself: https://gitlab.freedesktop.org/monado/monado/-/work_items/617
+              patch -p1 < ${./monado-known-trackers.patch}
+              patch -p1 < ${./monado-frame-stats.patch}
+            '';
           });
         });
     steam = {
@@ -101,13 +104,36 @@ in
           ${lib.getExe pkgs.motoc} continue
           sleep 10
         done &
+        # SteamVR and XSOverlay show these numbers on Windows, WayVR has no source for them.
+        statistics() {
+          idle_before=0 all_before=0
+          ${lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi"} \
+            --query-gpu=utilization.gpu,power.draw --format=csv,noheader,nounits --loop=1 |
+            while IFS=', ' read -r gpu watt; do
+              game="No game"
+              if read -r fps hz cpu_ms gpu_ms <"$XDG_RUNTIME_DIR/monado-frame-stats"; then
+                rm "$XDG_RUNTIME_DIR/monado-frame-stats"
+                game="$fps / ''${hz%.*} fps   CPU $cpu_ms ms   GPU $gpu_ms ms"
+              fi 2>/dev/null
+              read -r _ user nice system idle iowait irq softirq _ </proc/stat
+              idle=$((idle + iowait)) all=$((user + nice + system + idle + irq + softirq))
+              cpu=$((100 - 100 * (idle - idle_before) / (all - all_before)))
+              idle_before=$idle all_before=$all
+              echo "panel-modify performance game set-text '$game'"
+              echo "panel-modify performance pc set-text 'PC: GPU $gpu %, ''${watt%.*} W   CPU $cpu %'"
+            done
+        }
+        # wayvrctl fails until WayVR is up.
+        while sleep 1; do
+          statistics | ${lib.getExe' pkgs.wayvr "wayvrctl"} batch
+        done &
         exec ${lib.getExe pkgs.wayvr}
       '')
     ];
   };
   home-manager.users.${username}.xdg.configFile = {
-    "wayvr/theme/gui/resolution.xml".source = ./wayvr-resolution.xml;
-    "wayvr/conf.d/resolution.yaml".text = "custom_panels: [resolution]";
+    "wayvr/theme/gui/performance.xml".source = ./wayvr-performance.xml;
+    "wayvr/conf.d/performance.yaml".text = "custom_panels: [performance]";
   };
   # The server gives its environment to what the headset starts, so it waits for the desktop's.
   systemd.user.services.wivrn = {
