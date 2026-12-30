@@ -73,6 +73,23 @@ workspace "6"
 workspace "7"
 workspace "8"
 workspace "9"
+workspace "Claude"
+
+// What Claude does in the background: the view of its hidden desktop, and its own Chrome.
+window-rule {
+    match app-id="^agent-workspace-linux-viewer$"
+    match app-id="^claude-chrome$"
+    open-on-workspace "Claude"
+    open-focused false
+    // agent-browser activates the tab that it uses.
+    on-xdg-activate "ignore"
+    // Without frames, lists that load while scrolling stay empty.
+    offscreen-fps 10
+}
+window-rule {
+    match app-id="^agent-workspace-linux-viewer$"
+    default-column-width { proportion 0.66667; } // in half, it cuts the sides of the hidden desktop
+}
 
 window-rule {
     match app-id=r#"^com\.obsproject\.Studio$"#
@@ -219,6 +236,7 @@ binds {
     Mod+7 { focus-workspace "7"; }
     Mod+8 { focus-workspace "8"; }
     Mod+9 { focus-workspace "9"; }
+    Mod+0 hotkey-overlay-title="What Claude does" { focus-workspace "Claude"; }
     Mod+Shift+1 { move-window-to-workspace "1"; }
     Mod+Shift+2 { move-window-to-workspace "2"; }
     Mod+Shift+3 { move-window-to-workspace "3"; }
