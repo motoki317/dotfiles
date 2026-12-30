@@ -1,0 +1,9 @@
+id = "toki/gpu_power"
+name = "GPU power"
+version = "1.0.0"
+plugin_api = 3
+description = "The power draw of the NVIDIA card, which sysmon does not know."
+
+[[widget]]
+id = "gpu_power"
+entry = "widget.luau"

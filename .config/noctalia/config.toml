@@ -26,7 +26,58 @@ concave_edge_corners = false
 shadow = false
 start = ["workspaces", "active_window"]
 center = ["clock"]
-end = ["media", "tray", "notifications", "network", "bluetooth", "volume", "control-center", "session"]
+end = ["cpu", "cpu_temp", "gpu", "gpu_temp", "gpu_power", "net_rx", "net_tx", "media", "tray", "notifications", "network", "bluetooth", "volume", "control-center", "session"]
 
 [widget.workspaces]
 hide_when_empty = true
+
+[widget.cpu]
+type = "sysmon"
+stat = "cpu_usage"
+visualization = "none"
+label_min_width = 32
+
+[widget.cpu_temp]
+type = "sysmon"
+stat = "cpu_temp"
+visualization = "none"
+show_glyph = false
+
+[widget.gpu]
+type = "sysmon"
+stat = "gpu_usage"
+visualization = "none"
+label_min_width = 32
+
+[widget.gpu_temp]
+type = "sysmon"
+stat = "gpu_temp"
+visualization = "none"
+show_glyph = false
+
+[widget.gpu_power]
+type = "toki/gpu_power:gpu_power"
+
+[widget.net_rx]
+type = "sysmon"
+stat = "net_rx"
+visualization = "none"
+label_min_width = 64
+
+[widget.net_tx]
+type = "sysmon"
+stat = "net_tx"
+visualization = "none"
+label_min_width = 64
+
+[plugins]
+enabled = ["toki/gpu_power"]
+
+[[plugins.source]]
+name = "dotfiles"
+kind = "path"
+location = "~/.config/noctalia/plugins"
+
+[system.monitor]
+net_rx_critical_threshold = 0 # no highlight: streaming to the headset is no alarm
+net_tx_critical_threshold = 0
