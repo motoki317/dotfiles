@@ -1,0 +1,11 @@
+--- a/src/desktop/x11.rs
++++ b/src/desktop/x11.rs
+@@ -613,5 +613,8 @@
+         if text.is_empty() {
+             bail!("text cannot be empty");
+         }
++        if !text.is_ascii() {
++            bail!("apps can drop the characters outside ASCII that xdotool types; paste this text instead");
++        }
+         let output = self
+             .command("xdotool")

@@ -11,6 +11,7 @@
     ./apps.nix
     ./remote.nix
     ./vr.nix
+    ./agent-workspace.nix
   ];
 
   networking.hostName = "moto-ws";
