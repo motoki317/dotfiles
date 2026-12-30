@@ -11,6 +11,16 @@ in
     polkitPolicyOwners = [ username ];
   };
   programs.droidcam.enable = true;
+  # DroidCam loads a virtual sound card, which otherwise ranks above the real outputs and takes the
+  # sound by default.
+  services.pipewire.wireplumber.extraConfig."50-droidcam-last" = {
+    "monitor.alsa.rules" = [
+      {
+        matches = [ { "node.name" = "~alsa_(input|output)\\.platform-snd_aloop.*"; } ];
+        actions.update-props."priority.session" = 100;
+      }
+    ];
+  };
   programs.obs-studio.enable = true;
   programs.thunderbird.enable = true;
   programs.solaar.enable = true;
