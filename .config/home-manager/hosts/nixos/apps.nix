@@ -29,7 +29,7 @@ in
 
   environment.systemPackages = with pkgs; [
     alacritty
-    blender
+    (blender.override { cudaSupport = true; }) # rendering on the graphics card; compiled here
     (discord.override { inherit commandLineArgs; })
     gimp
     (google-chrome.override { inherit commandLineArgs; })
