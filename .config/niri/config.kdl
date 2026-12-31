@@ -226,7 +226,8 @@ binds {
     Super+Shift+E hotkey-overlay-title="Log out" { quit; }
     Mod+Shift+Slash { show-hotkey-overlay; }
     // The way out when an app, such as a remote desktop, takes all keys.
-    Mod+Ctrl+Escape allow-inhibiting=false allow-when-locked=true { spawn "systemctl" "--user" "stop" "desktop-control"; }
+    // Not Mod: the bar of desktop-control shows these keys.
+    Ctrl+Alt+Escape allow-inhibiting=false allow-when-locked=true { spawn "systemctl" "--user" "stop" "desktop-control"; }
     Mod+Shift+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
     // Workspaces

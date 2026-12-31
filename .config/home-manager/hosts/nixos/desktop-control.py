@@ -15,6 +15,7 @@ runtime = Path(os.environ['XDG_RUNTIME_DIR'])
 directory = runtime / 'desktop-control'
 address = str(directory / 'socket')
 status = runtime / 'desktop-control-ended'
+BAR = 'desktop-control'
 request_errors = (ValueError, KeyError, TypeError, AttributeError, IndexError, OSError)
 
 
@@ -40,12 +41,60 @@ def password_field(pid):
     return False
 
 
+def show_bar(reason):
+    from ctypes import CDLL
+    CDLL(os.environ['GTK4_LAYER_SHELL'])  # It works only if it is loaded before libwayland-client.
+    import cairo
+    import gi
+    gi.require_versions({'Gdk': '4.0', 'Gtk': '4.0', 'Gtk4LayerShell': '1.0'})
+    from gi.repository import Gdk, GLib, Gtk, Gtk4LayerShell as Layer, Pango
+
+    Gtk.init()
+    css = Gtk.CssProvider()
+    css.load_from_string('''
+        window { background: #a3161f; color: white; font: 500 20px "Noto Sans CJK JP"; }
+        .bar { padding: 8px 32px; }
+        .key { background: white; color: #1c1c1c; font-weight: 700; padding: 0 12px;
+               border-radius: 6px; box-shadow: inset 0 -4px #c4c4c4; min-height: 36px; }
+    ''')
+    display = Gdk.Display.get_default()
+    Gtk.StyleContext.add_provider_for_display(display, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    hidden = set()
+
+    def drawn(_, window):
+        if window in hidden:
+            hidden.remove(window)
+            if not hidden:
+                print('drawn', flush=True)
+
+    for monitor in display.get_monitors():
+        window = Gtk.Window()
+        Layer.init_for_window(window)
+        Layer.set_namespace(window, BAR)
+        Layer.set_monitor(window, monitor)
+        Layer.set_layer(window, Layer.Layer.OVERLAY)
+        for edge in (Layer.Edge.TOP, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+            Layer.set_anchor(window, edge, True)
+        Layer.auto_exclusive_zone_enable(window)
+        keys = Gtk.Box(spacing=8)
+        keys.append(Gtk.Label(label='停止'))
+        for text in ('Ctrl', '+', 'Alt', '+', 'Esc'):
+            keys.append(Gtk.Label(label=text, css_classes=[] if text == '+' else ['key']))
+        bar = Gtk.Box(spacing=48, halign=Gtk.Align.CENTER, css_classes=['bar'])
+        bar.append(Gtk.Label(label=f'Claude: {reason}', ellipsize=Pango.EllipsizeMode.END))
+        bar.append(keys)
+        window.set_child(bar)
+        window.connect('map', lambda window: window.get_surface().set_input_region(cairo.Region()))
+        window.present()
+        hidden.add(window)
+        window.get_frame_clock().connect('after-paint', drawn, window)
+    GLib.MainLoop().run()
+
+
 class Desktop:
-    reason = last = owner = None
-    idle = pointing = False
+    reason = last = owner = window = bar = None
 
     def __init__(self, display):
-        from protocols.ext_idle_notify_v1 import ExtIdleNotifierV1
         from protocols.wayland import WlOutput, WlSeat
         from protocols.wlr_virtual_pointer_unstable_v1 import (
             ZwlrVirtualPointerManagerV1 as Manager,
@@ -54,12 +103,12 @@ class Desktop:
         self.display = display
         self.signals, write = os.pipe2(os.O_NONBLOCK)
         signal.set_wakeup_fd(write)
-        self.bars, self.pictures, self.outputs = {}, {}, {}
+        self.pictures, self.outputs = {}, {}
         self.registry = display.get_registry()
         devices = {}
 
         def bind(registry, number, name, version):
-            for interface in (WlSeat, WlOutput, ExtIdleNotifierV1, Manager):
+            for interface in (WlSeat, WlOutput, Manager):
                 if name != interface.name:
                     continue
                 device = registry.bind(number, interface, min(version, interface.version))
@@ -70,48 +119,43 @@ class Desktop:
         self.registry.dispatcher['global'] = bind
         display.roundtrip()
         self.seat, self.manager = devices[WlSeat], devices[Manager]
-        self.watch = devices[ExtIdleNotifierV1].get_input_idle_notification(150, self.seat)
-        self.watch.dispatcher['idled'] = lambda _: setattr(self, 'idle', monotonic())
-        self.watch.dispatcher['resumed'] = self.resumed
         display.roundtrip()
         self.registry.dispatcher['global_remove'] = lambda *_: self.stop('device removed')
 
     def output(self, output, name):
-        if self.bars:
+        if self.bar:
             self.stop('output changed')
         self.outputs[name] = output
 
     def stop(self, reason):
         self.reason = self.reason or reason
 
-    def resumed(self, _):
-        self.idle = False
-        if not self.pointing:
-            self.stop('toki took over')
-
     def wait(self, seconds, fd=None):
         deadline = monotonic() + seconds
         wayland = self.display.get_fd()
-        watch = [wayland, self.signals, *self.bars]
-        if fd is not None:
-            watch.append(fd)
+        watch = [f for f in (wayland, self.signals, self.bar, fd) if f is not None]
         while not self.reason:
             ready, _, _ = select(watch, [], [], max(0, deadline - monotonic()))
-            if self.bars.keys() & set(ready):
-                self.stop('Stop (swaynag ended)')
+            if self.bar in ready:
+                self.stop('bar ended')
             if wayland in ready:
                 self.display.dispatch(block=True)
             if not self.reason and (fd in ready or monotonic() >= deadline):
                 return fd in ready
         end(self.reason)
 
-    def run(self, *args, timeout=3):
+    def run(self, *args, timeout=3, check=None):
         self.wait(0)
+        deadline = monotonic() + timeout
         with os.fdopen(os.memfd_create('result'), 'w+b') as out, sp.Popen(args, stdout=out) as child:
             fd = os.pidfd_open(child.pid)
             try:
-                if not self.wait(timeout, fd) or child.wait():
-                    raise ValueError(f'{args[0]} failed or timed out')
+                while not self.wait(.01 if check else timeout, fd):
+                    if monotonic() >= deadline:
+                        raise ValueError(f'{args[0]} timed out')
+                    check()
+                if child.wait():
+                    raise ValueError(f'{args[0]} failed')
                 out.seek(0)
                 return out.read()
             finally:
@@ -130,8 +174,8 @@ class Desktop:
         if self.run('loginctl', 'show-session', 'auto', '-p', 'LockedHint', '--value').strip() != b'no':
             end('screen locked')
         layers = self.msg('layers')
-        if {s['output'] for s in layers if s['namespace'] == 'swaynag'} != self.outputs.keys():
-            end('Stop (missing bar)')
+        if not self.outputs or {s['output'] for s in layers if s['namespace'] == BAR} != self.outputs.keys():
+            end('missing bar')
         if any(layer['keyboard_interactivity'] == 'Exclusive' for layer in layers):
             raise ValueError('exclusive keyboard layer')
         window = self.msg('focused-window')
@@ -139,13 +183,20 @@ class Desktop:
             raise ValueError('secret prompt')
         return window
 
+    def aim(self):
+        window = self.msg('focused-window')
+        if (window and window['id']) != self.window:
+            raise ValueError('the focus moved, perhaps by toki: look at the new picture')
+        return window
+
     def look(self, output=None, region=None):
         from PIL import Image
-        name = output or self.msg('focused-output')['name']
+        focused = self.msg('focused-output')['name']
+        name = output or focused
         layout = self.msg('outputs')[name]['logical']
         if layout['transform'] not in ('Normal', 'Flipped180'):
             raise ValueError('rotated output')
-        self.guard()
+        window = self.guard()
         image = Image.open(io.BytesIO(self.run('grim', '-o', name, '-t', 'ppm', '-')))
         size = image.size
         bounds = (0, 0, *size)
@@ -161,6 +212,8 @@ class Desktop:
         image.save(path, compress_level=1)
         self.pictures[name] = layout, size, image.size, bounds
         self.last = name
+        if name == focused:
+            self.window = window and window['id']
         return str(path)
 
     def position(self, name, layout, x, y, edge=False):
@@ -182,10 +235,9 @@ class Desktop:
         w, h = self.pictures[name][1]
         if layout['transform'] == 'Flipped180':
             y = h - 1 - y
+        self.aim()
         pointer = self.manager.create_virtual_pointer_with_output(self.seat, self.outputs[name])
         self.display.roundtrip()
-        self.wait(0)
-        self.pointing, self.idle = True, False
         t = int(monotonic() * 1000) % 2**32
         pointer.motion_absolute(t, 2 * x + 1, 2 * y + 1, 2 * w, 2 * h)
         if action == 'scroll':
@@ -199,24 +251,18 @@ class Desktop:
         pointer.frame()
         pointer.destroy()
         self.display.roundtrip()
-        self.pointing = False
-        deadline = monotonic() + .2
-        self.wait(.2)
-        if not self.idle or self.idle > deadline:
-            end('toki took over')
 
     def step(self, step):
         (action, value), = step.items()
-        window = self.guard()
+        self.guard()
         if action in ('click', 'double_click', 'right_click', 'move', 'scroll'):
             if not isinstance(value, list) or len(value) != (3 if action == 'scroll' else 2):
                 raise ValueError('expected [x,y] or [x,y,notches]')
             self.point(action, *value)
         elif action in ('key', 'type'):
+            window = self.aim()
             if not window or self.run(sys.executable, __file__, 'password', str(window['pid'])).strip() != b'False':
                 raise ValueError('no window or password field')
-            if self.guard()['id'] != window['id']:
-                raise ValueError('focus changed')
             # An X11 app looks up a key in the key map of the moment, so it can read one of wtype as another.
             if 'xwayland-satellite' in os.readlink(f'/proc/{window["pid"]}/exe'):
                 raise ValueError('X11 window: only the pointer works, so paste the text with its menu')
@@ -228,7 +274,8 @@ class Desktop:
                     raise ValueError('too many modifiers')
                 for mod in mods:
                     args = ['-M', mod, *args, '-m', mod]
-            self.run('wtype', *args, timeout=60)
+            self.aim()
+            self.run('wtype', *args, timeout=60, check=self.aim)
         elif action == 'wait':
             if type(value) is not int or not 0 <= value <= 900000:
                 raise ValueError('invalid wait')
@@ -242,24 +289,28 @@ class Desktop:
             self.pictures.clear()
             self.last = None
             self.run('niri', 'msg', 'action', *args)
+        if action not in ('key', 'type', 'wait', 'move', 'scroll'):
+            window = self.msg('focused-window')
+            self.window = window and window['id']
+            if action == 'focus_window' and self.window != value:
+                raise ValueError('that window did not get the focus')
 
     def request(self, client, command, *args):
-        if client == 'start' and not self.bars:
+        if client == 'start' and not self.bar:
             if not command.strip():
                 end('missing reason')
-            for output in self.outputs:
-                bar = sp.Popen(['swaynag', '-o', output, '-y', 'overlay', '-e', 'top', '-s', 'Stop', '-m', f'Claude: {command}'])
-                self.bars[os.pidfd_open(bar.pid)] = bar
-            self.wait(.5)
-            if not self.idle or not self.bars:
-                end('desktop not idle or no output')
+            bar = sp.Popen([sys.executable, __file__, 'bar', command], stdout=sp.PIPE)
+            self.bar = os.pidfd_open(bar.pid)
+            # niri lists a layer before it is drawn.
+            if not self.wait(5, bar.stdout.fileno()):
+                end('missing bar')
             self.guard()
             self.owner = secrets.token_hex(12)
             return self.owner
         if not self.owner or client != self.owner:
             raise ValueError('not the owner')
         if command == 'stop':
-            self.stop('Stop')
+            self.stop('stopped by the agent')
             return self.reason
         if command == 'windows':
             self.guard()
@@ -278,6 +329,7 @@ class Desktop:
                 except request_errors as error:
                     results.append(str(error))
                     break
+            self.wait(.2)  # The app needs a moment to draw the result.
             return {'steps': results, 'picture': self.look()}
         raise ValueError('unknown command')
 
@@ -290,7 +342,7 @@ def serve():
     with Display(name) as display, socket.socket(socket.AF_UNIX) as server:
         desktop = Desktop(display)
         started = monotonic()
-        signal.signal(signal.SIGTERM, lambda *_: desktop.stop('time limit' if monotonic() - started >= 899 else 'Stop (SIGTERM)'))
+        signal.signal(signal.SIGTERM, lambda *_: desktop.stop('time limit' if monotonic() - started >= 899 else 'toki stopped it'))
         server.bind(address)
         server.listen()
         status.unlink(missing_ok=True)
@@ -308,9 +360,8 @@ def serve():
                     conn.sendall(json.dumps(response).encode())
             end('time limit')
         finally:
-            for bar in desktop.bars.values():
-                bar.kill()  # swaynag 1.12 also frees its resources in its SIGTERM handler.
-                bar.wait()
+            if desktop.bar:
+                signal.pidfd_send_signal(desktop.bar, signal.SIGTERM)
 
 
 def client(args):
@@ -329,7 +380,7 @@ def client(args):
             ok, result = json.load(conn.makefile('rb'))
     except (OSError, json.JSONDecodeError):
         reason = status.read_text() if status.exists() else 'service ended'
-        sys.exit(f'{reason}. Only toki can ask for a new start.')
+        sys.exit(f'The control ended: {reason}')
     if not ok:
         sys.exit(result)
     print(result if isinstance(result, str) else json.dumps(result, ensure_ascii=False))
@@ -340,5 +391,7 @@ if sys.argv[1:] == ['serve']:
 elif sys.argv[1:2] == ['password']:
     os.dup2(1, 2)  # AT-SPI can return an empty desktop and report a failed check only on stderr.
     print(password_field(int(sys.argv[2])))
+elif sys.argv[1:2] == ['bar']:
+    show_bar(sys.argv[2])
 else:
     client(sys.argv[1:])

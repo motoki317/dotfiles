@@ -12,7 +12,7 @@ description: See and operate any desktop app on moto-ws like a person — start 
 | Tool | MCP server `hidden-desktop` | service `claude-chrome` with agent-browser | command `desktop-control` |
 | For | apps that you start there | sites where the user logged this Chrome in | the open windows and the everyday Chrome |
 | Files | a throwaway home | the user's | the user's |
-| The user | watches on the workspace "Claude" (Mod+0) | watches there, and can use it too | gives you the controls |
+| The user | watches on the workspace "Claude" (Mod+0) | watches there, and can use it too | can use it at the same time |
 
 A web page without a login needs none of them: use agent-browser alone.
 
@@ -67,7 +67,11 @@ systemctl --user stop claude-chrome                         # if you started it 
 
 ## The user's desktop
 
-Only for what the user asked for now. A red bar shows your reason the whole time. The user ends it with its Stop button, with Mod+Ctrl+Escape, or by using the mouse or the keyboard. It also ends at the lock screen and after 15 minutes.
+Only for what the user asked for now. A red bar shows your reason and the keys that stop you, Ctrl+Alt+Esc, the whole time. It also ends at the lock screen and after 15 minutes. After the user stopped it, ask before you start it again.
+
+The user can go on using the mouse and the keyboard, so you share them:
+- When the focus moves to another window, `act` stops before its next click or key, or within a few letters of a `type`, and says so. A window that your own click or key opened late counts too. Look at the new picture before you go on.
+- It does not notice when the user scrolls or changes the tab or the field in the same window. So keep each `act` short, look again if your picture is old, and do not work in the window that the user is using.
 
 ```sh
 id=$(desktop-control start '<what the user asked for>')
@@ -82,6 +86,5 @@ desktop-control $id stop
 - Steps: `click`, `double_click`, `right_click`, `move` `[x,y]`; `scroll` `[x,y,notches]`, down is positive; `type`; `key`; `wait` in ms; `focus_window` id; `focus_workspace` index or name; `move_window` `[id, workspace]`.
 - X11 apps, such as Steam, take only the pointer: `type` and `key` refuse them. To enter text there, first ask the user, because it replaces their clipboard. Focus a Wayland window, run `WAYLAND_DISPLAY=wayland-1 nix shell nixpkgs#wl-clipboard -c wl-copy '日本語'`, focus the app, and click Paste in its right-click menu.
 - The user's Chrome: `google-chrome-stable --profile-directory=<folder> --new-window <url>` opens a page in that profile, with its logins. The folder is the last part of "Profile Path" in `chrome://version`, `Default` for the first one. Leave the other tabs as they are, and close only what you opened.
-- When it ends before you are done, do not start it again. Tell the user the reason that it printed, and ask.
+- `key` also triggers the shortcuts of niri, which are most combinations with `alt` or `logo` (Super).
 - It refuses to type into a password field that it recognizes, and many apps do not tell it. So look where the focus is before you type.
-- It misses input of the user that falls within 0.05 s of your own click.

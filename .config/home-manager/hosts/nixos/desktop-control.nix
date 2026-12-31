@@ -1,6 +1,6 @@
 { pkgs, ... }:
 let
-  python = pkgs.python3.withPackages (p: [ p.pillow p.pygobject3 p.pywayland ]);
+  python = pkgs.python3.withPackages (p: [ p.pillow p.pycairo p.pygobject3 p.pywayland ]);
   # Killing wtype between key-down and key-up leaves the app repeating the key.
   wtype = pkgs.wtype.overrideAttrs {
     postPatch = ''
@@ -19,13 +19,13 @@ let
     mkdir -p $out/{bin,lib}
     ${python}/bin/python -m pywayland.scanner -o $out/lib/protocols -i \
       ${pkgs.wayland-scanner}/share/wayland/wayland.xml \
-      ${pkgs.wayland-protocols}/share/wayland-protocols/staging/ext-idle-notify/*.xml \
       ${pkgs.wlr-protocols}/share/wlr-protocols/unstable/wlr-virtual-pointer-unstable-v1.xml
     cp ${./desktop-control.py} $out/lib/desktop-control.py
     makeWrapper ${python}/bin/python $out/bin/desktop-control \
       --add-flags $out/lib/desktop-control.py \
-      --prefix GI_TYPELIB_PATH : ${pkgs.lib.makeSearchPath "lib/girepository-1.0" [ pkgs.at-spi2-core pkgs.gobject-introspection pkgs.glib ]} \
-      --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.grim wtype pkgs.sway-unwrapped pkgs.niri ]}
+      --prefix GI_TYPELIB_PATH : ${pkgs.lib.makeSearchPath "lib/girepository-1.0" [ pkgs.at-spi2-core pkgs.gdk-pixbuf pkgs.glib pkgs.gobject-introspection pkgs.graphene pkgs.gtk4 pkgs.gtk4-layer-shell pkgs.harfbuzz pkgs.pango.out ]} \
+      --set GTK4_LAYER_SHELL ${pkgs.gtk4-layer-shell}/lib/libgtk4-layer-shell.so \
+      --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.grim wtype pkgs.niri ]}
   '';
 in
 {
