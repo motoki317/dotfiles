@@ -8,7 +8,7 @@
 [gpg]
 	format = ssh
 [user]
-	signingkey = ~/.ssh/id_ed25519
+	signingkey = ~/.ssh/id_ecdsa
 	name = motoki317
 	email = motoki317@gmail.com
 
