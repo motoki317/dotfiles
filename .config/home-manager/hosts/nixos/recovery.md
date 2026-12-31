@@ -1,20 +1,64 @@
 # moto-wsの復旧
 
-`/home`は毎晩、HDD（`/mnt/d`）にバックアップされます（[`backup.nix`](backup.nix)）。＜＞は、括弧ごと自分の値に置き換えます。
+毎週木曜5:30に、次の2つが順に実行されます（[`backup.nix`](backup.nix)）。PCがオフだった場合は起動後に実行されます。戻せるのは、最後に実行された時点のデータです。
 
-## ファイルをバックアップから戻す
+1. `/home`（NixOSの4TBのSSD）を、HDD（`/mnt/d`）にバックアップします。
+2. HDDにしかないデータを、1TBのSSD（`/mnt/ssd`）にコピーします。
 
-rootで実行します（`sudo -i`）。新しいフォルダーに取り出し、中身を確認してから元の場所へ移し、そのフォルダーを消します。
+コマンドはrootで実行します（`sudo -i`）。＜＞は括弧ごと自分の値に置き換えます。
 
-1. 一覧から、戻したい日の名前（左端）を選びます。
+## `/home`のファイルを戻す
+
+別のフォルダーに取り出し、中身を確認してから元の場所へ移します。最後に、取り出しに使ったフォルダーを消します。
+
+1. 一覧から、戻したい日の名前（左端）を選びます。末尾が`.failed`のものが残っている場合は選びません。
    ```sh
    borg-job-home list
    ```
-2. 取り出します。最後の`moto/Documents`は、戻したいファイルかフォルダーです。省くと全部を取り出します（12-31の時点で、最大1.1TBの空きが要ります）。
+2. ファイルを取り出します。最後の`moto/Documents`は、戻したいファイルかフォルダーを`/home/`を除いたパスで指定します。省くと全部を取り出します（12-31の時点で、最大1.1TBの空きが要ります）。
    ```sh
    archive=＜選んだ名前＞
    restore=$(mktemp -d /home/restore.XXXX) && cd "$restore" && borg-job-home extract --numeric-ids --progress "::$archive" moto/Documents; pwd
    ```
+   最後に出力されたパスのフォルダー（`/home/restore.XXXX`）に中身が入っています。
+
+## HDDのファイルを戻す
+
+1TBのSSDに、HDDと同じフォルダー構成でデータが入っています。HDDで削除したファイルや書き換える前のファイルは、半年間、`deleted`の下の日時フォルダーに残ります。
+
+```sh
+cd /mnt/ssd/backups/hdd && ls current deleted
+cp -a --update=none-fail current/videos/＜ファイル＞ /mnt/d/videos/
+```
+
+上のコマンドは`videos`の下のファイルを戻す例です。削除済みや書き換える前のファイルを戻す場合は、`current/...`を`deleted/＜日時＞/...`に置き換えます。「not replacing」と出たら、戻す先に同じ名前のファイルがあります。先にそのファイルの名前を変えます。
+
+## HDDか1TBのSSDを交換する
+
+どちらが壊れても、NixOSは起動します。
+
+1. 電源を切って交換し、起動したら、型番と容量から新しいディスクの`ID-LINK`を控えます。
+   ```sh
+   lsblk -do NAME,SIZE,MODEL,SERIAL,ID-LINK
+   ```
+2. 交換したディスクに応じて、次の一方を実行します。
+   - **HDDの場合**: フォーマットし、1TBのSSDからデータを戻して、`/home`のバックアップを新しく始めます（完了後、HDDからSSDへのコピーも自動で始まります）。
+     ```sh
+     mkfs.btrfs -L data /dev/disk/by-id/＜新しいHDDのID-LINK＞ &&
+     udevadm wait --timeout=30 /dev/disk/by-label/data && mount /mnt/d &&
+     rsync -aHAX --numeric-ids /mnt/ssd/backups/hdd/current/ /mnt/d/ &&
+     mkdir -m 700 /mnt/d/backups/moto-ws && borg-job-home init --encryption none &&
+     systemctl start borgbackup-job-home
+     ```
+   - **1TBのSSDの場合**: フォーマットして、HDDからのコピーを新しく始めます。
+     ```sh
+     mkfs.btrfs -L ssd /dev/disk/by-id/＜新しいSSDのID-LINK＞ &&
+     udevadm wait --timeout=30 /dev/disk/by-label/ssd && mount /mnt/ssd && chown moto:users /mnt/ssd &&
+     mkdir /mnt/ssd/backups && mkdir -m 700 /mnt/ssd/backups/hdd &&
+     systemctl start hdd-copy
+     ```
+
+`mkfs.btrfs`が「appears to contain an existing filesystem」などのエラーで止まったら、そのディスクには中身があります。選んだディスクが正しいか見直します。
 
 ## NixOSが起動しない
 
@@ -29,7 +73,7 @@ rootで実行します（`sudo -i`）。新しいフォルダーに取り出し�
 
 ## NixOSを入れ直す
 
-4TBのSSD（マザーボードのいちばん下、M.2_3）が壊れたら、新しいSSDに交換し、KIOXIAのUSBメモリから再インストールします。`/home`はHDDのバックアップから戻します。フォーマットされるのは手順4で指定したSSDだけです。1TBのSSDやHDDが壊れても、NixOSは起動します。
+4TBのSSD（マザーボードのいちばん下、M.2_3）が壊れたら、新しいSSDに交換し、KIOXIAのUSBメモリから再インストールします。`/home`はHDDのバックアップから戻します。フォーマットされるのは手順4で指定したSSDだけです。
 
 1. LANケーブルとKIOXIAのUSBメモリをつなぎ、電源を入れてF8を連打し、「UEFI: KIOXIA」を選びます。デスクトップが出たらインストーラーのウィンドウを閉じ、Consoleを開きます。`passwd`で仮のパスワードを決め、`ip -4 a`でIPアドレスを確認します。キー配列はUSなので、仮のパスワードは英小文字と数字だけにします。
 2. MacBookからそのIPアドレスへSSH接続します。`yes/no`には`yes`と答え、仮のパスワードを入力します。手順8までのコマンドは、すべてこの画面で実行します。接続が切れたら同じコマンドで接続し直し、切れた手順をもう一度実行します。
@@ -82,4 +126,4 @@ rootで実行します（`sudo -i`）。新しいフォルダーに取り出し�
 - バックアップに含まれないものは入れ直します: Steamのゲーム本体、Unityエディター、Claude Code、Codex、Bluetoothのペアリング。
 - MacBookからのSSHがホスト鍵の違いで止まったら、MacBookで`ssh-keygen -R moto-ws.local`を実行します。
 
-この手順は、2026-12-31に仮想マシンと小さいバックアップで試しました。全体を戻すこと、実機での入れ直しは試していません。
+入れ直しの手順は、2026-12-31に仮想マシンと小さいバックアップで試しました。全体を戻すこと、実機での入れ直しは試していません。ディスクの交換は、フォーマットとマウントのほかのコマンドを、小さいデータで試しました。

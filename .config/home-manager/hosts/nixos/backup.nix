@@ -1,11 +1,12 @@
-# A nightly copy of /home on the hard disk /mnt/d, not encrypted.
+# Every week, borg backs up /home to the hard disk /mnt/d, and then rsync copies the data that is only
+# on the hard disk to the SSD /mnt/ssd. Neither is encrypted.
 #
-# How to restore: recovery.md.
-# A new disk needs once: mkdir -p -m 700 /mnt/d/backups/moto-ws && borg-job-home init --encryption none
+# How to restore, and how to prepare a new disk: recovery.md.
 { config, lib, pkgs, username, ... }:
 let
   repo = "/mnt/d/backups/moto-ws";
   unit = "borgbackup-job-home";
+  copyUnit = "hdd-copy";
   snapshot = "/home/.backup";
   inHome = path: "sh:${lib.removePrefix "/" snapshot}/${username}/${path}";
   # The path of the snapshot stays the same, so that borg skips the files that did not change.
@@ -21,7 +22,8 @@ in
     environment.BORG_UNKNOWN_UNENCRYPTED_REPO_ACCESS_IS_OK = "yes";
     compression = "auto,zstd";
 
-    startAt = "05:30";
+    # In the middle of the week, a run that is late because the PC was off still counts for its own week.
+    startAt = "Thu 05:30";
     persistentTimer = true;
 
     paths = [ "${snapshot}/./${username}" ]; # the archive starts at the "./"
@@ -85,7 +87,9 @@ in
       borg compact # deletes what a stopped run has left
       used=$(du -sB1GB "$BORG_REPO" | cut -f1)
       free=$(df -B1GB --output=avail "$BORG_REPO" | tail -1)
-      quota=$(printf '%s\n' "$MAX_GB" $((used + MAX_ADD_GB)) $((used + free - MIN_FREE_GB)) | sort -n | head -1)
+      max_add=$MAX_ADD_GB
+      if [ -z "$(borg list --short --last 1)" ]; then max_add=$MAX_GB; fi # the first backup is large
+      quota=$(printf '%s\n' "$MAX_GB" $((used + max_add)) $((used + free - MIN_FREE_GB)) | sort -n | head -1)
       echo "The backup uses $used GB and may grow to $quota GB; $free GB are free."
       if ((quota <= used)); then exit 1; fi
       borg config "$BORG_REPO" storage_quota "''${quota}G"
@@ -96,17 +100,16 @@ in
         borg rename "::$archiveName" "$archiveName.failed"
         exit 1
       fi
-      # prune would count them, and could keep one instead of a good archive of the same day.
+      # prune would count them, and could keep one instead of a good archive of the same week.
       borg delete --glob-archives '*.failed'
     '';
     prune.keep = {
-      daily = 7;
       weekly = 4;
       monthly = 6;
     };
-    # The check reads the whole repo, which is slow on a hard disk. Its faster forms miss lost data.
+    # The check reads the whole repo, so it runs only every four weeks. Its faster forms miss lost data.
     postPrune = ''
-      if [ -z "$(find "$STATE_DIRECTORY" -name last-check -mtime -7)" ]; then
+      if [ -z "$(find "$STATE_DIRECTORY" -name last-check -mtime -27)" ]; then
         borg check
         touch "$STATE_DIRECTORY/last-check"
       fi
@@ -115,7 +118,7 @@ in
   };
 
   systemd.services.${unit} = {
-    onFailure = [ "backup-failed.service" ];
+    onFailure = [ "backup-failed@%N.service" ];
     restartIfChanged = false;
     path = [ pkgs.jq ];
     environment = {
@@ -140,25 +143,66 @@ in
         fi
         ${pkgs.btrfs-progs}/bin/btrfs subvolume snapshot -r /home ${snapshot}
       ''}";
+      # Not onSuccess, which would also start the copy after a "systemctl stop".
+      ExecStartPost = "${config.systemd.package}/bin/systemctl start --no-block ${copyUnit}.service";
       ExecStopPost = "+${pkgs.writeShellScript "drop-snapshot-home" dropSnapshot}";
     };
   };
 
+  systemd.services.${copyUnit} = {
+    description = "Copy the hard disk to the SSD";
+    onFailure = [ "backup-failed@%N.service" ];
+    after = [ "${unit}.service" ]; # so that the copy waits for the end of a running backup
+    restartIfChanged = false;
+    path = [ pkgs.rsync pkgs.util-linux ];
+    environment.MAX_GB = "200";
+    serviceConfig = {
+      Type = "oneshot";
+      TimeoutStartSec = "4h";
+      StateDirectory = copyUnit;
+      CPUSchedulingPolicy = "idle";
+      IOSchedulingClass = "idle";
+    };
+    script =
+      let
+        # The backup of /home is itself a copy, and it holds the repos of the world bundles.
+        # A file that goes to the trash counts as deleted.
+        excludes = [ "/backups/moto-ws" "/backups/vrc-worlds" "/.Trash-*" ];
+        excludeArgs = root: lib.escapeShellArgs (map (path: "--exclude=${root}${path}") excludes);
+      in
+      ''
+        set -o pipefail
+        mountpoint /mnt/d
+        mountpoint /mnt/ssd
+        cd /mnt/ssd/backups/hdd # not created here, because a lost copy must be noticed
+        mkdir -p current deleted
+        # What was deleted or replaced on the hard disk stays half a year in deleted/<time of the run>.
+        find deleted -mindepth 1 -maxdepth 1 -mtime +180 -exec rm -r {} +
+        used=$(du -scB1GB ${excludeArgs "/mnt/d"} /mnt/d deleted | tail -1 | cut -f1)
+        echo "The copy and its deleted files need $used GB of at most $MAX_GB GB."
+        if ((used > MAX_GB)); then exit 1; fi
+        rsync -aHAX --numeric-ids --stats ${excludeArgs ""} \
+          --delete --backup --backup-dir="$PWD/deleted/$(date +%FT%T)" /mnt/d/ current/
+        touch "$STATE_DIRECTORY/last-success"
+      '';
+  };
+
   # Tells the noctiluca agent, which writes to the user, and the desktop, in case the agent is down.
-  # The agent also looks at the age of last-success, in case this job never starts.
-  systemd.services.backup-failed = {
+  # The agent also looks at the age of last-success, in case a backup never starts.
+  systemd.services."backup-failed@" = {
     path = [ pkgs.curl pkgs.libnotify ];
     environment.DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/${toString config.users.users.${username}.uid}/bus";
     serviceConfig = {
       Type = "oneshot";
       User = username;
     };
+    scriptArgs = "%i";
     script = ''
-      timeout 10 notify-send --urgency=critical "The backup of /home failed" "journalctl -u ${unit}" || true
+      timeout 10 notify-send --urgency=critical "A backup failed" "journalctl -u $1" || true
       curl -fsS --max-time 30 --retry 20 --retry-delay 30 --retry-all-errors \
         -H @<(printf 'Authorization: Bearer %s' "$(cat ~/.config/noctiluca/events-token)") \
         -H "Idempotency-Key: $INVOCATION_ID" \
-        --data "The backup of /home stopped or failed. Read journalctl -u ${unit} and tell the user why." \
+        --data "The backup $1 stopped or failed. Read journalctl -u $1 and tell the user why." \
         http://127.0.0.1:8790/events/backup
     '';
   };
