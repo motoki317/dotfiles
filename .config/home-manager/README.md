@@ -9,7 +9,7 @@ The [home-manager](https://github.com/nix-community/home-manager) flake for toki
 
 - On `moto-ws`, the desktops are niri (default) and Plasma, and the login screen offers both. `hosts/nixos/plasma.nix` holds everything that belongs to Plasma. The settings of niri and its bar are plain files that apply when you save them: `~/.config/niri/config.kdl` and `~/.config/noctalia/config.toml`.
 - `hosts/nixos/install.sh` installs `moto-ws` from WSL on an empty disk. Delete it and `installer.nix` when the PC no longer has Windows.
-- nix-darwin lives separately in `/etc/nix-darwin` as `darwinConfigurations."toki"`, and the open-source DetSys installer installs Nix. nix-darwin owns `/etc/zsh*`, Nix itself, and the Linux builder, and it does not reference home-manager.
+- nix-darwin lives separately in `/etc/nix-darwin` as `darwinConfigurations."toki"`, and the open-source DetSys installer installs Nix. nix-darwin owns `/etc/zsh*`, Nix itself, and the Linux builder, and it takes only its ssh server from this repo: `hosts/macos-sshd.nix`. After a change there: `nix flake update dotfiles --flake /etc/nix-darwin`, then `sudo darwin-rebuild switch --flake /etc/nix-darwin#toki` on the Mac. To go back to a system without it, also run `sudo launchctl enable system/com.openssh.sshd` and `sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist`: Apple's server stays off otherwise.
 
 ## Which files home-manager owns
 

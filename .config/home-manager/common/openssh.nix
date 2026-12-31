@@ -1,4 +1,4 @@
-# The first OpenSSH with ML-DSA-87 keys, which nixpkgs has only in staging. It ends by itself.
+# The first OpenSSH with ML-DSA-87 keys, which nixpkgs has only in staging. Once it has them, this returns its own.
 pkgs:
 let
   inherit (pkgs) lib openssh;

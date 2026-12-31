@@ -134,6 +134,7 @@
       }
     ];
     settings = {
+      KexAlgorithms = [ "mlkem768x25519-sha256" ];
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
