@@ -1,11 +1,12 @@
-# A nightly copy of /home on the hard disk D:, not encrypted.
+# A nightly copy of /home on the hard disk /mnt/d, not encrypted.
 #
 # Restore as root, so that the files keep their owners:
 #   borg-job-home list
 #   mkdir /home/restore && cd /home/restore
-#   borg-job-home extract --progress ::<archive> moto/Documents   # without a path: everything
-# From the installer, with D: mounted: nix-shell -p borgbackup, then
-#   borg extract /mnt/d/backups/moto-ws::<archive>
+#   borg-job-home extract --numeric-ids --progress ::<archive> moto/Documents   # without a path: everything
+# From the installer, after nixos-install:
+#   mount --mkdir -o ro LABEL=data /mnt/nixos/mnt/d
+#   nixos-enter --root /mnt/nixos -c "cd /home && borg-job-home --bypass-lock extract --numeric-ids ::<archive>"
 #
 # A new disk needs once: mkdir -p -m 700 /mnt/d/backups/moto-ws && borg-job-home init --encryption none
 { config, lib, pkgs, username, ... }:
@@ -20,7 +21,7 @@ in
 {
   services.borgbackup.jobs.home = {
     inherit repo;
-    removableDevice = true; # without it, tmpfiles creates the repo's folder also where D: is missing
+    removableDevice = true; # without it, tmpfiles creates the repo's folder also where the disk is missing
     doInit = false; # a lost repo must be noticed, not replaced by an empty one
     encryption.mode = "none";
     # Lets a new installation, whose cache does not know the repo, use it without a question.

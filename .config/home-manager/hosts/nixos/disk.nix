@@ -1,15 +1,15 @@
 {
-  # The disks of Windows. With `nofail`, the system starts also when a mount fails. ntfs3 does not
-  # mount a dirty volume for writing: let Windows repair it, and never use `force`.
+  # With `nofail`, the system starts also when a mount fails.
   fileSystems."/mnt/win" = {
     device = "/dev/disk/by-uuid/7CFC0FA2FC0F55B4";
     fsType = "ntfs3";
     options = [ "ro" "noatime" "uid=1000" "nofail" ];
   };
+  # Labels, so that a new disk in the place of a broken one needs no change here.
   fileSystems."/mnt/d" = {
-    device = "/dev/disk/by-uuid/86E80E16E80E0561";
-    fsType = "ntfs3";
-    options = [ "noatime" "uid=1000" "nofail" ];
+    device = "/dev/disk/by-label/data";
+    fsType = "btrfs";
+    options = [ "compress=zstd" "noatime" "nofail" ];
   };
 
   disko.rootMountPoint = "/mnt/nixos";
