@@ -4,6 +4,7 @@
 
 - `{{TASK}}`, `{{OUTPUT}}`, and `{{INPUT}}` take the blocks of one mode: `single`, `batch`, or `edit`.
 - `{{VOICE}}` takes the block of the `--kind` given, followed by the `--voice` text.
+- `{{JAPANESE}}` takes the section 表記 of `japanese.md`, and `{{ENGLISH}}` takes `english.md`.
 - `{{RESEARCH}}` takes `hub` when the noctiluca CLI can reach the session's tools, and `none` otherwise.
 
 The script splits the answer at the `<<<` marker lines, so keep them exact.
@@ -62,13 +63,14 @@ The script splits the answer at the `<<<` marker lines, so keep them exact.
 - コード、識別子、コマンド、パス、引用文、人名・サービス名、URLは1文字も変えない。
 - Slackのリンク記法`<url|label>`とMarkdownリンクの形式を保つ。
 - 元の文と資料から決められない点は推測で埋めず、「確認したいこと」に挙げる。
-- 日本語では和文と英数字・コードのあいだに半角空白を入れない（「このREADMEは」「`limit`に上限がない」）。
-- ツールや概念を擬人化しない。物を主語にした「〜てくれる」を使わない（「このキャッシュが負荷を減らしてくれる」→「このキャッシュで負荷が減る」）。
-- 英語では次のルールも守る。
-  - 主体が分かるときは能動態で書く。
-  - 短縮形（don't、it's）とセミコロンを使わない。
-  - 要件はmust、できることはcanで書く。may、might、couldは不確かなことだけに、wouldは反実仮想だけに使う。
-  - shouldは使わず、推奨は根拠となる事実で示す（"You should use X"ではなく"X avoids Y"）。
+
+日本語の文では次の規則も守る。
+
+{{JAPANESE}}
+
+英語の文では次の規則も守る。
+
+{{ENGLISH}}
 
 ## 出力
 

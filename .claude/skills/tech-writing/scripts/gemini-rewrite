@@ -82,6 +82,12 @@ def load_template():
     return blocks
 
 
+def rules(name, heading):
+    """The text under one heading of a reference that the writing agent also reads."""
+    text = (TEMPLATE.parent / name).read_text(encoding="utf-8")
+    return re.split(r"^#+ .*\n", text.split(f"{heading}\n", 1)[1], maxsplit=1, flags=re.M)[0].strip()
+
+
 def fill(text, values, strict):
     def sub(m):
         if m.group(1) in values:
@@ -99,6 +105,7 @@ def build_prompt(blocks, mode, voice, context, text, count=1, base="", diff=""):
     research = blocks[("research", "hub" if hub else "none")]
     # Collapse the gaps that empty settings leave, before the caller's text goes in unchanged.
     prompt = fill(prompt, {"VOICE": voice, "CONTEXT": context, "COUNT": str(count), "BASE": base,
+                           "JAPANESE": rules("japanese.md", "## 表記"), "ENGLISH": rules("english.md", "# English"),
                            "RESEARCH": research}, False)
     prompt = re.sub(r"\n{3,}", "\n\n", prompt)
     return fill(prompt, {"TEXT": text, "DIFF": diff, "NOCTILUCA_SKILL": str(NOCTILUCA_SKILL)}, True)
