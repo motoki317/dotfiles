@@ -118,8 +118,11 @@ window-rule {
     match app-id="^steam$"
     match app-id="^discord$"
     match app-id="^VRCX$"
-    match app-id="^steam_app_438100$" // VRChat
     open-on-workspace "2"
+}
+window-rule {
+    match app-id="^steam_app_438100$" // VRChat
+    open-on-workspace "4"
 }
 
 window-rule {
