@@ -2,9 +2,22 @@
 # Its binary, config and secrets are not here: the agent upgrades itself in ~/.local/bin.
 { pkgs, ... }:
 {
-  imports = [ ../../common/gog.nix ];
-  # Its scripts use them.
-  home.packages = with pkgs; [ file lsof ];
+  home.packages = with pkgs; [
+    # Its scripts use them.
+    file
+    lsof
+    # Gmail and Calendar CLI (https://github.com/openclaw/gogcli). Its file keyring takes the password only from the
+    # environment, and the agent's shells and systemd timers do not source shell rc files, so the wrapper loads it
+    # from a private file.
+    (writeShellScriptBin "gog" ''
+      if [ -r "$HOME/.secrets/gog/env" ]; then
+        set -a
+        . "$HOME/.secrets/gog/env"
+        set +a
+      fi
+      exec ${gogcli}/bin/gog "$@"
+    '')
+  ];
 
   systemd.user.services.noctiluca = {
     Unit = {

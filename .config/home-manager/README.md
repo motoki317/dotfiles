@@ -9,7 +9,6 @@ The [home-manager](https://github.com/nix-community/home-manager) flake for toki
 
 - On `moto-ws`, the desktops are niri (default) and Plasma, and the login screen offers both. `hosts/nixos/plasma.nix` holds everything that belongs to Plasma. The settings of niri and its bar are plain files that apply when you save them: `~/.config/niri/config.kdl` and `~/.config/noctalia/config.toml`.
 - `hosts/nixos/install.sh` installs `moto-ws` from WSL on an empty disk. Delete it and `installer.nix` when the PC no longer has Windows.
-- On `moto-ws`, `hosts/nixos/noctiluca.nix` runs the noctiluca agent while its database is in `~/.local/state/noctiluca`.
 - nix-darwin lives separately in `/etc/nix-darwin` as `darwinConfigurations."toki"`, and the open-source DetSys installer installs Nix. nix-darwin owns `/etc/zsh*`, Nix itself, and the Linux builder, and it does not reference home-manager.
 
 ## Which files home-manager owns
