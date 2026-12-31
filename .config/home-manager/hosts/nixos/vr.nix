@@ -220,6 +220,11 @@ in
       TimeoutStopSec = 10; # its wrapper hangs after the server has ended, and delays the shutdown
     };
   };
+  # WayVR ignores the request to stop, and the shutdown then waits for it.
+  systemd.user.units."wivrn-application-.service" = {
+    overrideStrategy = "asDropin";
+    text = "[Service]\nTimeoutStopSec=5";
+  };
 
   # The Unity CLI seals its login with systemd-creds each time it renews it, every few hours, and systemd
   # then asks for the password on the screen. sudo asks for none here, so the question protects nothing.
