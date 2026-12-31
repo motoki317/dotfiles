@@ -3,8 +3,7 @@ let
   # gh keeps one active account per host, so it ignores the attmcojp/ URL split
   # that url.insteadOf already applies to SSH keys. GH_TOKEN overrides per call.
   # A command on PATH, not a shell function, so that it also reaches shells that
-  # never read the rc files below: scripts, agents' shells, and zsh on WSL, where
-  # home-manager manages only bash.
+  # never read the rc files below: scripts and agents' shells.
   ghAccountSwitch = lib.hiPrio (pkgs.writeShellScriptBin "gh" ''
     gh=${pkgs.gh}/bin/gh
     [[ $1 == auth ]] && exec "$gh" "$@"
@@ -89,7 +88,7 @@ in
   };
 
   # Without this, Claude Code runs its commands in $SHELL (zsh on macOS, a
-  # system or store bash on WSL); this gives every host the same nix bash.
+  # system bash on NixOS); this gives every host the same nix bash.
   # Session variables load once per login and live on in tmux, so point at the
   # profile, not a store path that an update and GC would remove.
   home.sessionVariables.CLAUDE_CODE_SHELL = "${config.home.profileDirectory}/bin/bash";

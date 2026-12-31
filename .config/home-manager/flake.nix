@@ -21,20 +21,7 @@
   outputs =
     { nixpkgs, home-manager, ... }@inputs:
     {
-      # Windows Desktop (WSL2 Ubuntu)
-      homeConfigurations."moto" = home-manager.lib.homeManagerConfiguration {
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        modules = [
-          ./hosts/wsl.nix
-          ./hosts/common.nix
-        ];
-        extraSpecialArgs = {
-          inherit inputs;
-          username = "moto";
-          homeDirectory = "/home/moto";
-        };
-      };
-      # The same desktop after its move from Windows
+      # Desktop PC
       nixosConfigurations."moto-ws" = nixpkgs.lib.nixosSystem {
         modules = [ ./hosts/nixos ];
         specialArgs = {

@@ -120,7 +120,6 @@ func TestSupportsTrueColor(t *testing.T) {
 	}{
 		{"truecolor", "", true},
 		{"24bit", "", true},
-		{"", "WarpTerminal", true},
 		{"", "iTerm.app", true},
 		{"", "", false},
 		{"256color", "Apple_Terminal", false},

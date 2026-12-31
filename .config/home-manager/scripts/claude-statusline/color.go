@@ -23,14 +23,13 @@ const (
 
 var trueColor = supportsTrueColor(os.Getenv)
 
-// Warp on WSL omits COLORTERM, so TERM_PROGRAM also matches the 24-bit terminals in use.
 func supportsTrueColor(env func(string) string) bool {
 	switch env("COLORTERM") {
 	case "truecolor", "24bit":
 		return true
 	}
 	switch env("TERM_PROGRAM") {
-	case "WarpTerminal", "iTerm.app":
+	case "iTerm.app":
 		return true
 	}
 	return false

@@ -13,7 +13,8 @@ Small Go helpers, one module per directory. Home Manager builds each one and put
 
 ```sh
 cd claude-statusline && go test ./...                        # the same tests the build runs
-home-manager switch --flake ~/.config/home-manager#<host>   # <host>: toki (macOS) or moto (WSL)
 ```
+
+[`../README.md`](../README.md) has the switch command of each host.
 
 `buildGoModule` runs each module's tests during the build, so a failing test fails the switch. Each host builds its own binaries: switch on every machine you use.

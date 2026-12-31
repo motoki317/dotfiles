@@ -5,7 +5,6 @@ The [home-manager](https://github.com/nix-community/home-manager) flake for toki
 | Host | Files | Apply |
 |---|---|---|
 | `toki` (macOS) | `hosts/macos.nix` | `home-manager switch --flake ~/.config/home-manager#toki` |
-| `moto` (WSL) | `hosts/wsl.nix` | `home-manager switch --flake ~/.config/home-manager#moto` |
 | `moto-ws` (NixOS, the whole system) | `hosts/nixos/` | `sudo nixos-rebuild switch --flake ~/.config/home-manager#moto-ws` |
 
 - On `moto-ws`, the desktops are niri (default) and Plasma, and the login screen offers both. `hosts/nixos/plasma.nix` holds everything that belongs to Plasma. The settings of niri and its bar are plain files that apply when you save them: `~/.config/niri/config.kdl` and `~/.config/noctalia/config.toml`.

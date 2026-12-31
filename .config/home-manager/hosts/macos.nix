@@ -1,8 +1,8 @@
 { config, pkgs, inputs, username, homeDirectory, ... }:
 
 let
-  # CLI for agents that noctiluca on WSL starts here over ssh, while their tools stay on the WSL hub.
-  # WSL runs the service's own binary instead. Update with ../common/fetch-prebuilt-hashes.sh noctiluca <ver>.
+  # CLI for agents that noctiluca on moto-ws starts here over ssh, while their tools stay on its hub.
+  # moto-ws runs the service's own binary instead. Update with ../common/fetch-prebuilt-hashes.sh noctiluca <ver>.
   noctiluca = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "noctiluca";
     version = "0.67.0";

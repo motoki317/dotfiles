@@ -5,20 +5,12 @@
 You need `nix` installed.
 
 1. Clone this repository into your home directory.
-2. Set up home-manager:
-
-   ```shell
-   nix run home-manager/master -- init --switch
-   ```
-
-   Later, run `home-manager switch` to update packages.
+2. Build this host with its command from [`.config/home-manager/README.md`](.config/home-manager/README.md). On macOS, run it the first time as `nix run home-manager/master -- switch …`.
 3. Install FreeHand, which then updates itself:
 
    ```shell
    curl -LsSf https://raw.githubusercontent.com/microsoft/FreeHand/main/install.sh | sh
    ```
-
-   On Ubuntu, first run `sudo apt install git`: FreeHand's updater looks for git only in `/usr/bin` and `/bin`, not in the Nix profile.
 4. Open a new shell so that it loads the aliases, and launch Neovim with `n`.
 
 ## ClickUp, Sentry, and Slite for coding agents

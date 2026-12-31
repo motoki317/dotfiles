@@ -45,7 +45,7 @@
 
       bind -n WheelUpPane if-shell -F -t = "#{mouse_any_flag}" "send-keys -M" "if -Ft= '#{pane_in_mode}' 'send-keys -M' 'copy-mode -e'"
 
-      # clipboard tool is provided per-host (hosts/wsl.nix, hosts/macos.nix)
+      # clipboard tool is provided per-host (hosts/nixos/home.nix, hosts/macos.nix)
       set -s copy-command "${clipboardCommand}"
       # copy-command only covers tmux's own copy-mode. Applications inside a pane
       # (nvim, TUIs, remote SSH) copy via OSC 52, which tmux's default of
