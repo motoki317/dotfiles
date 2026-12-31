@@ -6,6 +6,7 @@
   environment.systemPackages = with pkgs; [
     adwaita-icon-theme
     nautilus
+    wl-clipboard # `gh`, for one, looks for wl-copy on the PATH
     xwayland-satellite # X11 apps, such as Steam and Unity
   ];
 
