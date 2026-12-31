@@ -1,62 +1,41 @@
 # moto-wsの復旧
 
-毎週木曜5:30に、次の2つが順に実行されます（[`backup.nix`](backup.nix)）。PCがオフだった場合は起動後に実行されます。戻せるのは、最後に実行された時点のデータです。
+`/home`（NixOSの4TBのSSD）は、2台のディスクに別々にバックアップされます（[`backup.nix`](backup.nix)）。どちらか1台が残っていれば、戻せます。PCがオフだった場合は起動後に実行されます。戻せるのは、最後に実行された時点のデータです。
 
-1. `/home`（NixOSの4TBのSSD）を、HDD（`/mnt/d`）にバックアップします。
-2. HDDにしかないデータを、1TBのSSD（`/mnt/ssd`）にコピーします。
+| バックアップ先 | 実行 | Lucioleのサイドバー | 場所 |
+|---|---|---|---|
+| HDD（`/mnt/d`） | 木曜5:30 | バックアップ（HDD） | `/mnt/backups/hdd` |
+| 1TBのSSD（`/mnt/ssd`） | 月曜5:30 | バックアップ（SSD） | `/mnt/backups/ssd` |
 
-コマンドはrootで実行します（`sudo -i`）。＜＞は括弧ごと自分の値に置き換えます。
+## ファイルを戻す
 
-## `/home`のファイルを戻す
+1. Lucioleのサイドバーから「バックアップ（HDD）」か「バックアップ（SSD）」を開きます。
+2. 戻したい日時のフォルダーを開きます。最初に開くときは、十数秒かかります。名前が`.failed`で終わるものは使いません。
+3. `moto`の下に、その時点のホームがそのまま入っています。戻したいファイルをコピーして、元の場所に貼り付けます。そこに同じ名前のファイルが残っていれば、先にその名前を変えます。
 
-別のフォルダーに取り出し、中身を確認してから元の場所へ移します。最後に、取り出しに使ったフォルダーを消します。
-
-1. 一覧から、戻したい日の名前（左端）を選びます。末尾が`.failed`のものが残っている場合は選びません。
-   ```sh
-   borg-job-home list
-   ```
-2. ファイルを取り出します。最後の`moto/Documents`は、戻したいファイルかフォルダーを`/home/`を除いたパスで指定します。省くと全部を取り出します（12-31の時点で、最大1.1TBの空きが要ります）。
-   ```sh
-   archive=＜選んだ名前＞
-   restore=$(mktemp -d /home/restore.XXXX) && cd "$restore" && borg-job-home extract --numeric-ids --progress "::$archive" moto/Documents; pwd
-   ```
-   最後に出力されたパスのフォルダー（`/home/restore.XXXX`）に中身が入っています。
-
-## HDDのファイルを戻す
-
-1TBのSSDに、HDDと同じフォルダー構成でデータが入っています。HDDで削除したファイルや書き換える前のファイルは、半年間、`deleted`の下の日時フォルダーに残ります。
-
-```sh
-cd /mnt/ssd/backups/hdd && ls current deleted
-cp -a --update=none-fail current/videos/＜ファイル＞ /mnt/d/videos/
-```
-
-上のコマンドは`videos`の下のファイルを戻す例です。削除済みや書き換える前のファイルを戻す場合は、`current/...`を`deleted/＜日時＞/...`に置き換えます。「not replacing」と出たら、戻す先に同じ名前のファイルがあります。先にそのファイルの名前を変えます。
+バックアップは読み取り専用なので、開いて操作しても、中身が変わったり消えたりすることはありません。含まれないもの: ごみ箱、キャッシュ、Steamのゲーム本体、Unityエディター。
 
 ## HDDか1TBのSSDを交換する
 
-どちらが壊れても、NixOSは起動します。
+どちらが壊れても、NixOSは起動します。コマンドはrootで実行します（`sudo -i`）。＜＞は括弧ごと自分の値に置き換えます。
 
 1. 電源を切って交換し、起動したら、型番と容量から新しいディスクの`ID-LINK`を控えます。
    ```sh
    lsblk -do NAME,SIZE,MODEL,SERIAL,ID-LINK
    ```
-2. 交換したディスクに応じて、次の一方を実行します。
-   - **HDDの場合**: フォーマットし、1TBのSSDからデータを戻して、`/home`のバックアップを新しく始めます（完了後、HDDからSSDへのコピーも自動で始まります）。
-     ```sh
-     mkfs.btrfs -L data /dev/disk/by-id/＜新しいHDDのID-LINK＞ &&
-     udevadm wait --timeout=30 /dev/disk/by-label/data && mount /mnt/d &&
-     rsync -aHAX --numeric-ids /mnt/ssd/backups/hdd/current/ /mnt/d/ &&
-     mkdir -m 700 /mnt/d/backups/moto-ws && borg-job-home init --encryption none &&
-     systemctl start borgbackup-job-home
-     ```
-   - **1TBのSSDの場合**: フォーマットして、HDDからのコピーを新しく始めます。
-     ```sh
-     mkfs.btrfs -L ssd /dev/disk/by-id/＜新しいSSDのID-LINK＞ &&
-     udevadm wait --timeout=30 /dev/disk/by-label/ssd && mount /mnt/ssd && chown moto:users /mnt/ssd &&
-     mkdir /mnt/ssd/backups && mkdir -m 700 /mnt/ssd/backups/hdd &&
-     systemctl start hdd-copy
-     ```
+2. 交換したディスクに合う行を、1つだけ実行します。
+   ```sh
+   name=hdd label=data dir=/mnt/d    # HDDの場合
+   name=ssd label=ssd  dir=/mnt/ssd  # 1TBのSSDの場合
+   ```
+3. フォーマットして、`/home`のバックアップを新しく始めます。
+   ```sh
+   mkfs.btrfs -L $label /dev/disk/by-id/＜新しいディスクのID-LINK＞ &&
+   udevadm wait --timeout=30 /dev/disk/by-label/$label && mount $dir && chown moto:users $dir &&
+   mkdir $dir/backups && mkdir -m 700 $dir/backups/moto-ws &&
+   btrfs subvolume create $dir/backups/moto-ws/repo && borg-job-home-$name init --encryption none &&
+   systemctl start borgbackup-job-home-$name
+   ```
 
 `mkfs.btrfs`が「appears to contain an existing filesystem」などのエラーで止まったら、そのディスクには中身があります。選んだディスクが正しいか見直します。
 
@@ -73,7 +52,7 @@ cp -a --update=none-fail current/videos/＜ファイル＞ /mnt/d/videos/
 
 ## NixOSを入れ直す
 
-4TBのSSD（マザーボードのいちばん下、M.2_3）が壊れたら、新しいSSDに交換し、KIOXIAのUSBメモリから再インストールします。`/home`はHDDのバックアップから戻します。フォーマットされるのは手順4で指定したSSDだけです。
+4TBのSSD（マザーボードのいちばん下、M.2_3）が壊れたら、新しいSSDに交換し、KIOXIAのUSBメモリから再インストールします。`/home`はHDDか1TBのSSDのバックアップから戻します。フォーマットされるのは手順4で指定したSSDだけです。
 
 1. LANケーブルとKIOXIAのUSBメモリをつなぎ、電源を入れてF8を連打し、「UEFI: KIOXIA」を選びます。デスクトップが出たらインストーラーのウィンドウを閉じ、Consoleを開きます。`passwd`で仮のパスワードを決め、`ip -4 a`でIPアドレスを確認します。キー配列はUSなので、仮のパスワードは英小文字と数字だけにします。
 2. MacBookからそのIPアドレスへSSH接続します。`yes/no`には`yes`と答え、仮のパスワードを入力します。手順8までのコマンドは、すべてこの画面で実行します。接続が切れたら同じコマンドで接続し直し、切れた手順をもう一度実行します。
@@ -102,16 +81,24 @@ cp -a --update=none-fail current/videos/＜ファイル＞ /mnt/d/videos/
    nixos-install --root /mnt/nixos --flake "$flake#moto-ws" --no-root-passwd --no-channel-copy &&
    nixos-enter --root /mnt/nixos -c 'passwd moto'
    ```
-6. HDDを読み取り専用でマウントしてバックアップの一覧を表示し、いちばん下の行の左端にある名前を選びます。`.failed`で終わるものは選びません。
+6. 2台を読み取り専用でマウントし、それぞれの一覧を表示します。片方が壊れていてエラーになったら、もう片方だけで進めます。
    ```sh
    mount --mkdir -o ro LABEL=data /mnt/nixos/mnt/d
-   nixos-enter --root /mnt/nixos -c 'borg-job-home --bypass-lock list'
+   mount --mkdir -o ro LABEL=ssd /mnt/nixos/mnt/ssd
+   nixos-enter --root /mnt/nixos -c 'BORG_BASE_DIR=/tmp/borg borg-job-home-hdd --bypass-lock list /mnt/d/backups/moto-ws/view'
+   nixos-enter --root /mnt/nixos -c 'BORG_BASE_DIR=/tmp/borg borg-job-home-ssd --bypass-lock list /mnt/ssd/backups/moto-ws/view'
    ```
-7. `/home`を戻します。最大1.1TBになるので、数時間かかるかもしれません。
+   いちばん新しい行の左端にある名前を選びます。`.failed`で終わるものは選びません。
+7. `/home`を戻します。最大1.3TBになるので、数時間かかるかもしれません。`name=`で始まる行は、選んだ名前があったディスクの行だけを実行します。
+   ```sh
+   name=hdd dir=/mnt/d    # HDD
+   name=ssd dir=/mnt/ssd  # 1TBのSSD
+   ```
    ```sh
    archive=＜選んだ名前＞
-   nixos-enter --root /mnt/nixos -c "cd /home && borg-job-home --bypass-lock extract --numeric-ids --progress ::$archive"
+   nixos-enter --root /mnt/nixos -c "cd /home && BORG_BASE_DIR=/tmp/borg borg-job-home-$name --bypass-lock extract --numeric-ids --progress $dir/backups/moto-ws/view::$archive"
    ```
+   エラーで終わったら、再起動せずに、もう片方のディスクか1つ前の名前で、もう一度実行します。
 8. 再起動し、画面が消えたらUSBメモリを抜きます。起動しなければ、F8を押して新しいSSDを選びます。
    ```sh
    umount --recursive /mnt/nixos && reboot
@@ -126,4 +113,4 @@ cp -a --update=none-fail current/videos/＜ファイル＞ /mnt/d/videos/
 - バックアップに含まれないものは入れ直します: Steamのゲーム本体、Unityエディター、Claude Code、Codex、Bluetoothのペアリング。
 - MacBookからのSSHがホスト鍵の違いで止まったら、MacBookで`ssh-keygen -R moto-ws.local`を実行します。
 
-入れ直しの手順は、2026-12-31に仮想マシンと小さいバックアップで試しました。全体を戻すこと、実機での入れ直しは試していません。ディスクの交換は、フォーマットとマウントのほかのコマンドを、小さいデータで試しました。
+入れ直しの手順は、2026-12-31に仮想マシンと小さいバックアップで試しました。全体を戻すこと、実機での入れ直しは試していません。
