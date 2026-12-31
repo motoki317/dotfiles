@@ -121,6 +121,8 @@
   services.tailscale.enable = true;
   services.avahi.settings.publish.disable-publishing = false; # so that the MacBook finds moto-ws.local
   programs.ssh.package = import ../../common/openssh.nix pkgs; # also of the server
+  # It runs an older OpenSSH of its own, which offers an ML-DSA key but cannot sign with it.
+  services.gnome.gcr-ssh-agent.enable = false;
   services.openssh = {
     enable = true;
     hostKeys = [
