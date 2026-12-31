@@ -317,3 +317,8 @@ binds {
     XF86AudioPrev allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
     XF86AudioNext allow-when-locked=true { spawn "noctalia" "msg" "media" "next"; }
 }
+
+// Only until the next login: the session of 12-31 began before GVfs was installed.
+environment {
+    GIO_EXTRA_MODULES "/nix/store/p7knzxjc3fl4268nnfk7fflabkq6xn67-gvfs-1.62.0/lib/gio/modules:/nix/store/yv1vvk0miyfp1igv5kcp9bwcys4rks31-dconf-51.0-lib/lib/gio/modules"
+}
