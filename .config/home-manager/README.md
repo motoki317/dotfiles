@@ -40,11 +40,3 @@ Install them with `brew install --cask <name>`, which puts them in `/Application
 To install a tool that nixpkgs lacks, use its prebuilt release binary, not its build-from-source flake. Follow the `ax` and `hunk` entries in `common/packages.nix`: `fetchurl` per `pkgs.system`, then `stdenvNoCC.mkDerivation`. This works on all hosts.
 
 The reason: `nixos-unstable` dropped `x86_64-darwin` at 26.11, and evaluating `pkgs` for that platform now throws. This flake tracks `nixos-unstable`, so any input whose evaluation instantiates `x86_64-darwin` breaks the switch on `aarch64-darwin`, even though no host targets `x86_64-darwin`. Flakes built on `flake-parts` are the usual cause: they enumerate every system in their `systems` input and can evaluate per-system outputs such as `formatter` or `checks` whatever attribute you request. `modem-dev/hunk` hit this through its `bun2nix` input, which lists `x86_64-darwin`.
-
-### nix-darwin's `nix.linux-builder` crash-loops on Apple M4
-
-Use a Linux builder on Apple Virtualization.framework (`vfkit` or `vz`), which handles the M4's SME registers. For example, use `virby-nix-darwin` (`github:quinneden/virby-nix-darwin`, a vfkit module that starts on demand and supports Rosetta), or wire a Lima builder on `vz` into `nix.buildMachines`.
-
-The qemu builder fails: with `nix.linux-builder.enable` on an M4 (confirmed on an M4 Max, `Mac16,6`), its VM aborts at vCPU init with `hvf_arch_init_vcpu: assertion failed (HV_SYS_REG_SMCR_EL1 == …)`. qemu 11.0.1 and Hypervisor.framework disagree on the M4's SME register `SMCR_EL1`, and `accel=hvf:tcg` aborts instead of falling back to `tcg`. The launchd daemon `org.nixos.linux-builder` then crash-loops with `last exit code = 134` (SIGABRT). The nixpkgs `darwin-builder` (qemu, ssh on `localhost:31022`) has the same bug.
-
-To diagnose a dead builder, run `sudo launchctl print system/org.nixos.linux-builder` and check `last exit code` and `runs`. Then run the builder's start script in the foreground to see qemu's stderr.
