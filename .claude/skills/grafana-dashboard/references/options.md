@@ -1,6 +1,6 @@
 # Grafana option values (12.x)
 
-Exact JSON values for the options the skill names. Checked against the Grafana 12.4 docs and the `v12.4.0` source; see `sources.md`.
+Exact JSON values for the options the skill names, from the [12.4 docs](https://grafana.com/docs/grafana/v12.4/visualizations/) and, where they name no ids, from the source at [`v12.4.0`](https://github.com/grafana/grafana/tree/v12.4.0): `packages/grafana-data/src/types/fieldColor.ts`, `packages/grafana-schema/src/common/common.gen.ts`, and `public/app/plugins/panel/*/panelcfg.cue`.
 
 ## Field config (`fieldConfig.defaults`)
 
