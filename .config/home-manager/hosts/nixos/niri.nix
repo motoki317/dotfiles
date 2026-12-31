@@ -18,6 +18,7 @@
     xwayland-satellite # X11 apps, such as Steam and Unity
   ];
 
+  services.gvfs.enable = true; # Luciole's drives and trash
   # Luciole also serves the file dialog of other apps, "show in folder", and folders that an app opens.
   xdg.portal = {
     extraPortals = [ pkgs.luciole ];
