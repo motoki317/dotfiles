@@ -7,6 +7,8 @@ let
   repo = "/mnt/d/backups/moto-ws";
   unit = "borgbackup-job-home";
   copyUnit = "hdd-copy";
+  # The same cores as all background work (background.nix).
+  inherit (config.systemd.services.nix-daemon.serviceConfig) CPUAffinity;
   snapshot = "/home/.backup";
   inHome = path: "sh:${lib.removePrefix "/" snapshot}/${username}/${path}";
   # The path of the snapshot stays the same, so that borg skips the files that did not change.
@@ -127,6 +129,7 @@ in
       MIN_FREE_GB = "300";
     };
     serviceConfig = {
+      inherit CPUAffinity;
       Type = "oneshot"; # so that TimeoutStartSec limits the whole run
       TimeoutStartSec = "4h";
       StateDirectory = unit;
@@ -157,6 +160,7 @@ in
     path = [ pkgs.rsync pkgs.util-linux ];
     environment.MAX_GB = "200";
     serviceConfig = {
+      inherit CPUAffinity;
       Type = "oneshot";
       TimeoutStartSec = "4h";
       StateDirectory = copyUnit;
