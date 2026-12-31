@@ -1,15 +1,16 @@
 {
   # With `nofail`, the system starts also when a mount fails.
   # Labels, so that a new disk in the place of a broken one needs no change here.
+  # File managers list a disk under /mnt only with x-gvfs-show.
   fileSystems."/mnt/d" = {
     device = "/dev/disk/by-label/data";
     fsType = "btrfs";
-    options = [ "compress=zstd" "noatime" "nofail" ];
+    options = [ "compress=zstd" "noatime" "nofail" "x-gvfs-show" "x-gvfs-name=HDD" ];
   };
   fileSystems."/mnt/ssd" = {
     device = "/dev/disk/by-label/ssd";
     fsType = "btrfs";
-    options = [ "compress=zstd:1" "noatime" "nofail" ];
+    options = [ "compress=zstd:1" "noatime" "nofail" "x-gvfs-show" "x-gvfs-name=SSD" ];
   };
 
   disko.rootMountPoint = "/mnt/nixos";
