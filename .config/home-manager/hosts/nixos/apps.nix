@@ -27,6 +27,17 @@ in
   services.hardware.openrgb.enable = true;
   services.prometheus.exporters.node.enable = true;
 
+  home-manager.users.${username}.programs.mpv = {
+    enable = true;
+    scripts = with pkgs.mpvScripts; [ uosc thumbfast ]; # controls with the mouse, and pictures on the seek bar
+    config = {
+      hwdec = "auto-safe";
+      osc = false; # uosc replaces it
+      osd-bar = false;
+      save-position-on-quit = true;
+    };
+  };
+
   environment.systemPackages = with pkgs; [
     alacritty
     (blender.override { cudaSupport = true; }) # rendering on the graphics card; compiled here
