@@ -188,6 +188,14 @@ in
     serviceConfig.TimeoutStopSec = 10; # its wrapper hangs after the server has ended, and delays the shutdown
   };
 
+  # The Unity CLI seals its login with systemd-creds each time it renews it, every few hours, and systemd
+  # then asks for the password on the screen. sudo asks for none here, so the question protects nothing.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (/^io\.systemd\.credentials\.(en|de)crypt$/.test(action.id) && subject.user == "${username}") return polkit.Result.YES;
+    });
+  '';
+
   environment.systemPackages = with pkgs; [
     alcom
     motoc
