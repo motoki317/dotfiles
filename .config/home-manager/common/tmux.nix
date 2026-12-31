@@ -15,7 +15,6 @@
     # into the profile: a running tmux server keeps the old value across
     # switches, and a store path there disappears at the next GC.
 
-    newSession = true;
     customPaneNavigationAndResize = true;
     resizeAmount = 5;
     disableConfirmationPrompt = true;
@@ -27,13 +26,6 @@
       tmuxPlugins.urlview
       tmuxPlugins.pain-control
       tmuxPlugins.jump
-      tmuxPlugins.resurrect
-      {
-        plugin = tmuxPlugins.continuum;
-        extraConfig = ''
-          set -g @continuum-restore 'on'
-        '';
-      }
       {
         plugin = tmuxPlugins.dracula;
         extraConfig = ''
