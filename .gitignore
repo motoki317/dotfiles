@@ -1,10 +1,6 @@
 /*
 /.**
 
-!/.agents/
-/.agents/skills/*
-!/.agents/skills/agent-browser/
-
 !/.claude/
 /.claude/*
 !/.claude/CLAUDE.md
@@ -13,16 +9,12 @@
 !/.claude/settings.json
 !/.claude/agents
 !/.claude/agents/**
-!/.claude/commands/
-!/.claude/commands/**
 !/.claude/scripts
 !/.claude/scripts/**
 !/.claude/skills
 !/.claude/skills/**
 /.claude/skills/synced/
 /.claude/skills/.trash/
-!/.claude/rules
-!/.claude/rules/**
 !/.claude/refs
 !/.claude/refs/**
 !/.claude/probes.md
@@ -43,6 +35,8 @@
 
 !/.config/
 /.config/*
+!/.config/alacritty
+!/.config/alacritty/**
 !/.config/git
 !/.config/git/**
 !/.config/home-manager
@@ -53,7 +47,7 @@
 !/.config/niri
 !/.config/niri/**
 !/.config/noctalia
-!/.config/noctalia/config.toml
+!/.config/noctalia/**
 !/.config/nvim
 !/.config/nvim/**
 
