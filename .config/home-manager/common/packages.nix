@@ -14,7 +14,7 @@ let
   # through ssh, because toki-mbp's tailnet address is shared with other people's devices.
   freehandLocal = pkgs.writeShellApplication {
     name = "freehand-local";
-    runtimeInputs = [ pkgs.flock pkgs.jq pkgs.openssh ];
+    runtimeInputs = [ pkgs.flock pkgs.jq ];
     text = ''
       keyfile=projects/local-llm-mac/omlx/state/settings.json
       read_key() { jq -er '.auth.api_key | select(length > 0)'; }

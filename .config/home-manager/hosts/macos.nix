@@ -11,6 +11,7 @@
   home.packages = import ../common/packages.nix { inherit pkgs inputs; } ++ [
     # For agents that noctiluca on moto-ws starts here over ssh. moto-ws runs the service's own binary.
     (import ../common/prebuilt.nix { inherit pkgs; } "noctiluca")
+    (import ../common/openssh.nix pkgs) # Apple's has no ML-DSA keys
   ];
 
   # For commands over ssh, which read no ~/.zshrc: Claude Code and FreeHand install themselves here.
