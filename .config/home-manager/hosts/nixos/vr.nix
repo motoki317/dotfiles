@@ -112,6 +112,12 @@ in
           # in custom panels; their icons on the watch. Upstream takes no code written by an LLM.
           ./wayvr-panels.patch
         ];
+        # Else Steam asks on the desktop for VR or not, or takes the answer saved there. A game without VR starts as
+        # usual. Drop when WayVR lets you choose: https://github.com/wayvr-org/wayvr/issues/772
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace dash-frontend/src/util/steam_utils.rs \
+            --replace-fail 'steam://rungameid/{}' 'steam://launch/{}/VR'
+        '';
       });
     })
   ];
