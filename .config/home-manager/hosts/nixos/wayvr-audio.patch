@@ -1,0 +1,68 @@
+--- a/wlx-common/src/audio.rs
++++ b/wlx-common/src/audio.rs
+@@ -14,6 +14,7 @@
+ 
+ enum AudioThreadMessage {
+ 	PlaySample(AudioSample),
++	StreamFailed,
+ }
+ 
+ pub struct AudioSystem {
+@@ -30,19 +31,40 @@
+ 	samples: HashMap<String, AudioSample>,
+ }
+ 
+-fn audio_thread(receiver: Receiver<AudioThreadMessage>) {
+-	log::debug!("audio_thread starting");
+-	let Ok(mut stream) = rodio::DeviceSinkBuilder::open_default_sink() else {
+-		log::error!("Failed to open audio stream. Audio will not work.");
+-		return;
+-	};
++fn open_stream(
++	sender: SyncSender<AudioThreadMessage>,
++) -> Result<rodio::MixerDeviceSink, rodio::DeviceSinkError> {
++	let mut reported = false;
++	let mut stream = rodio::DeviceSinkBuilder::from_default_device()?
++		.with_error_callback(move |e| {
++			// cpal can repeat an error without a pause until the stream is dropped
++			if !reported && sender.try_send(AudioThreadMessage::StreamFailed).is_ok() {
++				reported = true;
++				log::warn!("Audio stream failed, the next sound opens a new one: {e}");
++			}
++		})
++		.open_stream()?;
+ 	stream.log_on_drop(false);
++	Ok(stream)
++}
++
++fn audio_thread(receiver: Receiver<AudioThreadMessage>, sender: SyncSender<AudioThreadMessage>) {
++	log::debug!("audio_thread starting");
++	let mut stream = None;
+ 
+ 	while let Ok(msg) = receiver.recv() {
+ 		match msg {
+ 			AudioThreadMessage::PlaySample(audio_sample) => {
+-				stream.mixer().add(audio_sample.buffer.clone());
++				if stream.is_none() {
++					stream = open_stream(sender.clone())
++						.inspect_err(|e| log::error!("Failed to open audio stream: {e}"))
++						.ok();
++				}
++				if let Some(stream) = &stream {
++					stream.mixer().add(audio_sample.buffer);
++				}
+ 			}
++			AudioThreadMessage::StreamFailed => stream = None,
+ 		}
+ 	}
+ 
+@@ -138,7 +160,8 @@
+ 			return; // already started
+ 		};
+ 
+-		std::thread::spawn(move || audio_thread(receiver));
++		let sender = self.sender.clone();
++		std::thread::spawn(move || audio_thread(receiver, sender));
+ 	}
+ 
+ 	pub fn play_sample(&mut self, sample: &AudioSample) -> Option<()> {

@@ -111,6 +111,11 @@ in
           # remembered after a restart; opacity together with the fade by angle; batteries, "…" and line height
           # in custom panels; their icons on the watch. Upstream takes no code written by an LLM.
           ./wayvr-panels.patch
+          # A sound that comes too late under full load, or a restart of PipeWire, breaks the sound stream. WayVR then
+          # took two cores until it ended, because cpal repeats the error without a pause. Drop when WayVR plays
+          # without cpal (https://github.com/wayvr-org/wayvr/pull/747), or has cpal 0.18 with
+          # https://github.com/RustAudio/cpal/issues/1483 solved.
+          ./wayvr-audio.patch
         ];
         # Else Steam asks on the desktop for VR or not, or takes the answer saved there. A game without VR starts as
         # usual. Drop when WayVR lets you choose: https://github.com/wayvr-org/wayvr/issues/772
