@@ -55,6 +55,13 @@ animations {
     off
 }
 
+// The mouse in the top-left corner does not open the overview; its key does.
+gestures {
+    hot-corners {
+        off
+    }
+}
+
 // Ask windows to draw no title bar and no rounded corners of their own.
 prefer-no-csd
 
