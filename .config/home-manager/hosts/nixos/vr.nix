@@ -203,7 +203,11 @@ in
   systemd.user.services.wivrn = {
     after = [ "graphical-session.target" ];
     wantedBy = [ "graphical-session.target" ];
-    serviceConfig.TimeoutStopSec = 10; # its wrapper hangs after the server has ended, and delays the shutdown
+    serviceConfig = {
+      # A server that is killed during a session leaves them, and every game then waits for a headset.
+      ExecStartPre = "${lib.getExe' pkgs.coreutils "rm"} -f %E/openxr/1/active_runtime.json %E/openvr/openvrpaths.vrpath";
+      TimeoutStopSec = 10; # its wrapper hangs after the server has ended, and delays the shutdown
+    };
   };
 
   # The Unity CLI seals its login with systemd-creds each time it renews it, every few hours, and systemd
