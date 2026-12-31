@@ -42,10 +42,8 @@ Write in plain English for a reader who cannot ask questions, as `/tech-writing`
 
 ## Shared skill registry
 
-- `~/.agents/skills/` is the skill registry that all agents share. A real directory owns a skill, and a symlink only exposes it. Never copy a symlinked skill into a real directory, and never replace a real directory that another owner keeps there.
-- `~/.config/home-manager/common/agent-skills.nix` links each top-level skill of `~/.claude/skills` into the registry, except its `claudeOnly` list (`gemini`). A new, renamed, or deleted skill reaches FreeHand and agy at the next `home-manager switch`, which sees only files that git tracks.
-- `~/.gitignore` ignores `~/.agents/skills/*`. If you add a real directory there, whitelist it.
-- `~/.agents/skills/agent-browser` is a local rewrite of the upstream vercel-labs stub, so `npx skills update` can overwrite it.
+- `~/.claude/skills` holds every shared skill. FreeHand and agy read `~/.agents/skills/`, where `~/.config/home-manager/common/agent-skills.nix` links each of them, except its `claudeOnly` list (`gemini`). A new, renamed, or deleted skill reaches them at the next switch, which sees only files that git tracks.
+- `agent-browser` is a local rewrite of the upstream vercel-labs stub.
 
 ## Credits
 

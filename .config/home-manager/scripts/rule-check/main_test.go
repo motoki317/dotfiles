@@ -24,10 +24,9 @@ func TestMain(m *testing.M) {
 
 const rubric = ".claude/skills/quality-review/rubric.md"
 const entry = ".claude/skills/quality-review/SKILL.md"
-const vendor = ".agents/skills/agent-browser/SKILL.md"
+const vendor = ".claude/skills/agent-browser/SKILL.md"
 const script = ".claude/skills/pr/scripts/test"
 const dead = "~/.claude/refs/no-such-file.md"
-const linked = ".claude/skills/agent-browser"
 
 func write(t *testing.T, dir, p, text string) {
 	t.Helper()
@@ -91,9 +90,6 @@ func repo(t *testing.T) string {
 		write(t, d, p, "clean\n")
 	}
 	write(t, d, ".gitignore", ".claude/projects/\n")
-	if err := os.Symlink("../../"+filepath.Dir(vendor), filepath.Join(d, linked)); err != nil {
-		t.Fatal(err)
-	}
 	repoGit(t, d, "add", ".")
 	repoGit(t, d, "commit", "-qm", "fixture")
 	return d
