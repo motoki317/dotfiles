@@ -113,6 +113,7 @@ in
       Type = "oneshot"; # so that TimeoutStartSec limits the whole run
       TimeoutStartSec = "4h";
       StateDirectory = unit;
+      KillSignal = "SIGINT"; # borg then writes a checkpoint, from which the next run goes on
       # The "+" takes these out of the sandbox of the job, which cannot write to /home.
       ExecStartPre = "+${pkgs.writeShellScript "snapshot-home" ''
         set -e
