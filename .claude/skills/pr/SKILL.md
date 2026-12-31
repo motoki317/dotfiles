@@ -5,7 +5,7 @@ argument-hint: "[base-branch]"
 allowed-tools: [Bash, Read, Grep, Agent]
 ---
 
-Open a PR whose body says why the change exists, then run `/address`. The base branch is the argument, or `main`.
+Open a PR whose body says why the change exists, then run `/address`. One PR holds one feature or one fix: split off what a reviewer could accept alone. The base branch is the argument, or `main`.
 
 1. Run `/rebase-clean <base>`.
 2. Load `/tech-writing` before you write the PR body, and follow it.
@@ -15,7 +15,8 @@ Open a PR whose body says why the change exists, then run `/address`. The base b
    - Include each skipped finding. In the test plan, list the tests that prove the change, and each manual check with why CI cannot run it.
    - Put details a future reader needs in code or docs, not only in the body.
    - Pass `git diff origin/<base>...HEAD` as `--context` to the rewrite.
-3. For a UI change, add before-and-after screenshots, with "before" from a build of `origin/<base>`. Upload them to a secret gist in one shell call (`GH_TOKEN` does not persist), and embed their raw URLs. The empty `credential.helper=` skips the macOS Keychain helper, which asks the user for a password:
+   - Then delete each group without which the reviewer would decide the same.
+3. For a UI change, add before-and-after screenshots of the whole real screen with invented, realistic data, in the light theme, with "before" from a build of `origin/<base>`. Upload them to a secret gist in one shell call (`GH_TOKEN` does not persist), and embed their raw URLs. The empty `credential.helper=` skips the macOS Keychain helper, which asks the user for a password:
    ```bash
    export GH_TOKEN=$(gh auth token --user <account that opens the PR>)
    url=$(gh gist create -d "<repo> PR screenshots" <a one-line README.md>)
@@ -27,4 +28,4 @@ Open a PR whose body says why the change exists, then run `/address`. The base b
 4. End the body with a line `@codex review`. Never push to `main`. Push with `--force-with-lease`, and open the PR with `gh pr create`.
 5. Unless the user opted out, run `/address` on the new PR.
 
-When you edit an open PR's body, check that its image count (`user-attachments`, `gist.githubusercontent`) did not change.
+After a push that changes the UI, retake the affected screenshots. When you edit an open PR's body, check that its image count (`user-attachments`, `gist.githubusercontent`) did not change.

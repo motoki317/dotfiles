@@ -31,9 +31,10 @@ Read the reviews, all comments, and each failed check's log. Skip bot summaries 
 
 1. Fix each failed check, and reproduce the failure locally before and after the fix.
 2. Fix each comment that claims a defect, or skip it with a measurement that refutes it. Fix other comments when the fix is worth its cost, or decline them with a reason.
-3. Commit changes with `/commit`, and run `/rebase-clean`, which force-pushes. If `/rebase-clean` stops, do not reply: go to Report.
-4. Reply in Japanese to each comment, in its thread for an inline comment: what you fixed (`対応しました。COMMENT ON COLUMNを追加しています。`), or the reason or measurement for no change.
-5. Resolve the review thread of each fixed inline comment with the GraphQL `resolveReviewThread` mutation.
+3. Run the checks that CI runs. Commit changes with `/commit`, and run `/rebase-clean`, which force-pushes. If `/rebase-clean` stops, do not reply: go to Report.
+4. If the push changes what the PR does, bring its title, body, and your earlier replies up to date, and the bodies of linked PRs.
+5. Reply in Japanese to each comment, in its thread for an inline comment: what you fixed (`対応しました。COMMENT ON COLUMNを追加しています。`), or the reason or measurement for no change.
+6. Resolve the review thread of each fixed inline comment with the GraphQL `resolveReviewThread` mutation.
 
 ## Report
 

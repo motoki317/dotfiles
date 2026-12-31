@@ -27,6 +27,7 @@ After the fixes, run adversarial scenarios on a UI, CLI, API, or database, on ea
 - empty, repeated, and boundary input, denied permissions, and double submits
 - the authoritative state in the database, file, or queue, not in the UI
 - neighboring features after a restart, and the spec rather than the implementation
+- a first-time user: a fresh agent that gets only the product and a goal. Afterwards ask it what it believed, where it guessed, and what it did not find
 - end to end, with input captured from the real source, and on the merged result of stacked branches
 
 Drive web UIs with `agent-browser`. Give parallel ones to separate agents (not `reviewer`, which may only inspect), each with its own `agent-browser --session`. Do not fix bugs during the run.

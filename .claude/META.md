@@ -24,13 +24,15 @@ Give each occasion's method one home: its skill. A line that leads to the skill 
 - A recorded reason alone does not keep a line: the mistake must still happen without it. When you doubt that, test it (below).
 - Keep one example, not a list of instances, and do not restate another file.
 - Write each rule as something a reader can check: a condition to stop at, a named anti-pattern, or an output contract. When two rules conflict, say which one wins.
+- When a loaded rule is broken, look first for a second instruction that contradicts it, then state its purpose better. Before you add a step or a copy, ask whether a tool can prevent the mistake.
+- Do not write a number as a target for length, count, or effort: a model reads it as the goal or as a permission. State what the result must do for its reader.
 - Vendored text keeps its upstream style.
 
 ## Changing and testing a rule
 
 - In the commit message, state how many bytes or words each file gained or lost, and name each deleted rule by kind.
 - Test a cut when the owner or an advisor doubts it, or when the line guarded a mistake that you saw in a real session. Run the test with and without the line on a scratch copy of the rules (a scratch `CLAUDE_CONFIG_DIR`), never on the live `~/.claude`, which running sessions load. Test on a case that the line does not name, because models copy examples. State the models and their pass counts in the commit message.
-- `probes.md` specifies essential agent behavior. Add a probe only for a silent failure that happened while its rule was loaded. Run `probes.md` once in each PR that changes `CLAUDE.md` or a skill that a probe runs (`/pr`, `/tech-writing`).
+- `probes.md` specifies essential agent behavior. Add a probe only for a silent failure that happened while its rule was loaded. Run `probes.md` once in each PR that changes `CLAUDE.md` or a skill that a probe runs (`/pr`, `/tech-writing`, `/design`).
 - In skill files, refer to bundled files by absolute `$HOME/.claude/...` paths, because subagents do not always run from the skill's directory.
 - Before each commit in this repo, `rule-check` (built from `.config/home-manager/scripts/rule-check`) prints what it finds and never stops the commit. `.config/git/dotfiles.config` turns it on.
 
@@ -42,7 +44,7 @@ Give each occasion's method one home: its skill. A line that leads to the skill 
 ## Credits
 
 - The section "Code and text" of `CLAUDE.md` and the Simplicity rubric of `skills/quality-review` adapt the "ponytail" skill by Dietrich Gebert (MIT): https://github.com/DietrichGebert/ponytail
-- The single-source-of-truth rule, `refs/single-source-of-truth.md`, and `skills/refactor` adapt pstack by poteto (MIT): https://github.com/cursor/plugins/tree/main/pstack
+- The single-source-of-truth rule and `skills/refactor` adapt pstack by poteto (MIT): https://github.com/cursor/plugins/tree/main/pstack
 - `skills/quality-review`'s scenario angles adapt Nexta's "7 QA personas": https://zenn.dev/nexta_/articles/be13a2395a5d2a
 - `skills/tech-writing`:
   - `references/english.md` adapts AminBlg/SimpleEnglish (MIT, `LICENSE-SimpleEnglish`): https://github.com/AminBlg/SimpleEnglish

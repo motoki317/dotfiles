@@ -37,19 +37,21 @@ The user makes decisions from your report and cannot see what you did not check.
 
 - Check each claim against official documentation, observed behavior, or a measurement. "This problem does not matter" is also a claim.
 - Prove each change of behavior with a test at the lowest layer that can observe it. For a bug fix, run the test without the fix and confirm that it fails.
-- Check the result in the way that its user will use it. If the user finds a fault that your checks passed, search the whole work for faults of its kind, and repair the check.
-- Before you design an optimization, switch off the part that you suspect and measure what that saves.
+- Before you test a running system, make sure that it runs your change. Check the result in the way that its user will use it. If the user finds a fault that your checks passed, search the whole work and its siblings for faults of its kind, repair the check, and leave what prevents the next one: a type, a lint rule, or one line in the repo's rules.
+- Before you design an optimization, switch off the part that you suspect and measure what that saves. If all such savings together do not reach the target, change the structure instead.
 
 # Code and text
 
 People must understand and maintain everything that you leave. The best change is the one that gives them the least to know about the whole system, even if the existing design must change.
 
 - Make each change as if you built the whole part now for the first time, with today's requirements. Decide its structure, sizes, and names again, and delete what served only the old ones. For example, after you cut a rack from fifteen pens to six, its width must fit six, and the shelf for the deleted erasers must go.
-- Build nothing for a need that nobody has yet. Use the first of these that meets a need: existing code, a platform feature, an installed library, a mature new library, new code.
-- Keep each fact or rule in one place. If your edit adds or changes a duplicate, merge the copies in the same change, as `~/.claude/refs/single-source-of-truth.md` describes. Copies that change independently are not duplicates.
+- Before you design a part, read how the repo already solves the same thing, and follow it or say why not.
+- Build nothing for a need that nobody has yet, or against a fault that is rare and does no harm. Use the first of these that meets a need: existing code, a platform feature, an installed library, a mature new library, new code.
+- Keep each fact or rule in one place. If your edit adds or changes a duplicate, merge the copies in the same change. After a rename or a removal, search the code, CI, docs, and sibling repos for the old name. Copies that change independently are not duplicates.
 - Before you add a second workaround for the same problem, stop and propose the solution that upstream or mature projects use.
+- Write a script that has logic in the main language of the repo. Use shell only for a few plain commands.
 - In a doc or a prompt, use a real example or a standard diagram instead of words when it shows the point.
-- A UI explains itself by its layout, never in sentences. Arrange it by contrast, repetition, alignment, and proximity: put what belongs to one thing in one group, such as the number of players with their names. Give each bare name or value an icon or a group that says at a glance what it is.
+- Whatever people look at explains itself by its form, never in sentences. Load `/design` before you draw, change, or show a screen, a picture, or a 3D scene.
 - In comments and in the body of commit messages, write only the reason for a choice. In code that you edit, delete each comment that only repeats a name, a value, a default, or the code. If code needs a comment to be clear, change the code. For example, replace a `key: …, value: …` comment with a named attribute such as `{ timeout_seconds = 30 }`.
 - When you add a test, keep it in CI only if it checks an essential rule that callers or users can observe.
 - Never leave these out to make code simpler: validation of untrusted input, error handling that prevents data loss, security, basic accessibility, and explicit requirements.
@@ -67,13 +69,15 @@ The agent that receives a task is its **Orchestrator**. One Orchestrator owns th
 3. **Implement**: Run `/freehand` once for each task that belongs to the Implementer. Start with the riskiest part. Make it rough, but make it work end to end in its target environment, because some facts appear only there.
 4. **Review the result**: Compare the result with the goal, the plan, the targets, and the repo's rules. Run the repo's checks yourself. Ask a reviewer to find flaws in the result. For a finding that the design already answers, go back to step 3. For any other finding, go back to step 1 instead of adding a workaround.
 
-When no important finding remains, **ship** with `/pr` after the user authorizes it. Later pushes to the open pull request need no new authorization. Then design the next version from what this one showed.
+When no important finding remains, **ship** with `/pr` after the user authorizes it. Later pushes to the open pull request need no new authorization. After the merge, remove what the task started: processes, worktrees, branches, and temporary files. Then design the next version from what this one showed.
+
+In work of several hours, report after each step without being asked: the distance to the goal, what the step gained, and what comes next. After three rounds without a gain, change the approach, or finish with the best version and say so.
 
 Skip the review in step 2 or 4 only if the change is easy to undo and the existing code already defines its design. Before leaving an advisor's finding unfixed, ask a different advisor.
 
 | Role | Model | Job |
 |---|---|---|
-| Orchestrator | Claude Opus | Writes all prose. Makes config-only changes and single-file changes. Only this role pushes, opens a pull request, or changes an external service. |
+| Orchestrator | Claude Opus | Writes all prose. Designs every UI and picture with `/design` before the Implementer builds it. Makes config-only changes and single-file changes. Only this role pushes, opens a pull request, or changes an external service. |
 | Implementer | GPT astra (`/freehand`) | Writes all other code, including fixes and optimizations. Runs the repo's checks in the same way as CI, then `/quality-review`, `/commit`, and `/rebase-clean`. Never pushes. |
 | Reviewer, advisor | Claude Opus (`reviewer` subagent with `model: "opus"`) or GPT astra (`/freehand`) | Looks for flaws in a design or result that the other model made. |
 | In addition, for a difficult question | Claude Fable (`reviewer` with `model: "fable"`), GPT astra at effort `max`, and Gemini Carbon (`/gemini`) | Each answers alone, without seeing the other answers. |
@@ -89,7 +93,7 @@ Auto-memory is off, and compaction and a new session lose what is only in the co
 Use the first place that fits, or none:
 
 1. Its source already holds it, such as code, a config, or a page: link to it.
-2. It ends with the task: the plan file. If there is none, create one in `docs/plans/`. Put what reviewers or teammates need in the pull request or the ticket.
+2. It ends with the task: the plan file. If there is none, create one in `docs/plans/`. Replace each finished part in it by one line that points to the result. Put what reviewers or teammates need in the pull request or the ticket.
 3. It is about one repo: a code comment, the nearest README, `docs/`, or, for a rule that agents must follow, the repo's `CLAUDE.md` or `AGENTS.md`.
 4. It holds for the user in every repo: the dotfiles. For a writing or coding habit, that is `~/.claude`, as `~/.claude/META.md` says. If the user stated the habit as a general one, write it and tell the user. Otherwise, propose it.
 5. A team needs it outside the repo: the team's knowledge tool, such as Slite, Notion, or ClickUp.
@@ -103,8 +107,9 @@ Use the first place that fits, or none:
 
 This environment differs from a standard one, and some wrong choices give no error.
 
-- `gh` selects the account from the git origin of the current directory, not from `-R`. It uses `toki-attm` for `attmcojp` and `motoki317` for other owners. Without an origin, and for `gh auth`, it uses the active account. Run `gh` in a clone of the target repo. If there is no clone, use `~` for a repo outside `attmcojp`.
+- `gh` uses the account `toki-attm` for a repo of `attmcojp`, and `motoki317` for others. It takes the owner from the arguments (`-R`, a URL, an API path), else from the git origin of the current directory. A 404 for a repo that exists means the wrong account.
 - Read web pages with `ax` (`~/.claude/refs/web.md`), not `curl`.
+- The user works at this machine. Run tests headless and without sound.
 - To edit a file from the shell, use `perl -i`, not `sed -i`. If the file or the edit contains non-ASCII text, add both `-CSD` and `-Mutf8`.
 - If a command is not installed, run it with `nix run nixpkgs#<command>`.
 - Do not use `git stash`. All worktrees of a clone share one stash list, so a `pop` can take the edits of another agent. To set edits aside, commit them, or save the diff to a file and reverse it.

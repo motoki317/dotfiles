@@ -10,7 +10,7 @@ Write only the plan file. If only the user can resolve a blocker, report it and 
 
 # 1. Intent
 
-Write the intent in two to four sentences, in the requester's words. Check whether the stated measure of success would show that the intent is met.
+Write the intent in two to four sentences, in the requester's words. Check whether the stated measure of success would show that the intent is met. Write beside it what the work leaves out on purpose.
 
 # 2. Options
 
@@ -19,7 +19,7 @@ Rank the decisions the work needs, at most five, by effect on the intent.
 - For a redesign or a new component, describe what you would build from the start today.
 - For a failure, check whether the structure or the instructions cause it.
 
-Decide here each question that more than one task shares, and each new interface, schema, module boundary, or dependency. Read `$HOME/.claude/refs/single-source-of-truth.md` first. Record each beside the standard approach or upstream prior art, or "none found". Leave details inside one task to the Implementer.
+Decide here each question that more than one task shares, and each new interface, schema, module boundary, or dependency. Record each beside the standard approach or upstream prior art, or "none found". Leave details inside one task to the Implementer.
 
 # 3. Cuts
 
@@ -27,6 +27,7 @@ Keep each of these only with a stated reason, and name the failure or slowdown t
 
 - A cache, retry, fallback, queue, or job: remove it and measure. If nothing breaks or slows down, it stays removed.
 - Two formats, paths, or copies of one thing, including a special case for one example: keep one general version.
+- A feature that needs repair or migration: check in logs or data that somebody uses it.
 - A setting nobody changes, or a layer for a future that did not come: use the value or direct code.
 - A rule, section, or handoff that changes no decision. For the rules and skills in `~/.claude`, apply `$HOME/.claude/META.md`.
 

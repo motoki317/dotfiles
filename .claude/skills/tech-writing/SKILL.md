@@ -49,10 +49,11 @@ For a postmortem, a decision, or a concept article, read `$HOME/.claude/skills/t
 
 | Text | Shape |
 |---|---|
-| Reply in a thread | The answer or the request in the first line, then only the groups under it. |
+| Reply in a thread | The answer or the request in the first line, then only the groups under it. A question can be answered from itself alone: what it is about, what each choice changes, by when, and your recommendation. |
 | PR or issue body | One sentence on what changes for whom, then only what a reviewer needs to approve or reject it. |
 | How-to doc | One heading per task the reader came to do, with steps in time order. |
 | Design doc | The situation and the change that raise the question, then the answer. The reader must grasp the whole in one reading: show the flow in figures, each with one line on what it shows, and leave out what the figure, the screens, or the code already show. The rejected options and open uncertainties get their own groups. |
+| Decision record | The problem, the options, and why this one. No progress, and no detail that the code shows. |
 | Text an agent reads | The one core idea first, with intent apart from implementation detail. Give each group a one-line parent statement, and move each line that does not explain its parent. Apply the same pyramid to the set of files. |
 
 ## 4. Show the structure
@@ -65,6 +66,7 @@ Read `$HOME/.claude/skills/tech-writing/references/japanese.md` or `$HOME/.claud
 
 - Say who or what does what, when, and under what condition: "If memory use exceeds 90%, restart the worker", not "Restart as needed."
 - Use the names the reader sees in the code or the UI, one name per concept. Define each other term where it first appears, and never coin one. Link each PR, issue, or ticket by URL.
+- State only what holds now. Rejected ideas and the way to the result go to the commit or the PR, except the options of a design doc or a decision record.
 - Keep every cause, number, actor, and guarantee from the source, hedges as hedges, and code, commands, paths, and quotes exact.
 
 ## 6. Test with a fresh reader
