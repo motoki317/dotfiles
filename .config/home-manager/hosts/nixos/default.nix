@@ -5,7 +5,6 @@
     inputs.disko.nixosModules.disko
     inputs.home-manager.nixosModules.home-manager
     ./disk.nix
-    ./installer.nix
     ./niri.nix
     ./plasma.nix
     ./apps.nix
@@ -31,13 +30,10 @@
     options = "--delete-older-than 30d";
   };
 
-  # Boot. The firmware starts the disk through its fallback path, so nothing writes to the
-  # NVRAM that Windows also uses.
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 20;
   };
-  boot.loader.efi.canTouchEfiVariables = false;
   boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "ahci" "usbhid" "usb_storage" "sd_mod" ];
   boot.kernelModules = [ "kvm-intel" ];
   hardware.cpu.intel.updateMicrocode = true;
@@ -46,12 +42,7 @@
     interval = "weekly";
   };
 
-  # Windows keeps the hardware clock in local time.
-  time.hardwareClockInLocalTime = true;
   time.timeZone = "Asia/Tokyo";
-  # This driver sets the system clock and takes the hardware clock for UTC. systemd corrects that
-  # only at its start after the initrd, so the driver must load earlier.
-  boot.initrd.kernelModules = [ "rtc_cmos" ];
 
   # Japanese
   i18n.defaultLocale = "en_US.UTF-8";
