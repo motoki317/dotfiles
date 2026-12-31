@@ -8,7 +8,7 @@ Put each detail at the lowest level that still reaches the agent before it makes
 
 - **`CLAUDE.md` is always loaded**, by Claude Code and, through the symlinks `~/.freehand/AGENTS.md`, `~/.codex/AGENTS.md`, and `~/.gemini/config/AGENTS.md`, by FreeHand, Codex, and agy. Do not create `~/.claude/rules/`, because FreeHand and agy do not load it. Keep maintainer notes here, not in HTML comments: Claude Code strips them, but FreeHand reads them.
   - It holds the purposes, the roles, the outline of the process, and overrides of defaults that fail silently (`sed` works until it corrupts a file).
-  - It is a pyramid: the core idea first, then one section for each thing the owner wants from agents, opened by the purpose or reason from which a model can derive most rules. The pyramid section says how to think in every step, Goal what to work for, Evidence when a claim holds, Code and text what to leave behind, Process the loop of the work and which model does each step, Memory where to record what outlasts the session, and Tools the environment facts. Each line below serves its section's purpose. When two rules conflict, write the purpose of each instead of adding an exception.
+  - It is a pyramid: the core idea first, then one section for each thing the owner wants from agents, opened by the purpose or reason from which a model can derive most rules. Each line below serves its section's purpose. When two rules conflict, write the purpose of each instead of adding an exception.
 - **A skill loads when its occasion comes up.** Every session loads each skill's `description`, so keep it to routing: what the skill does and when to use it.
 - **`refs/` and a skill's `references/` load only when a rule or skill points to them.**
 
@@ -20,17 +20,11 @@ Give each occasion's method one home: its skill. A line that leads to the skill 
 
 ## Which lines to write
 
-Delete a line when a strong model would act the same way without it. Keep only:
-- a fact about the environment that the model cannot derive (`ax` exists, FreeHand has no subagents),
-- an arbitrary choice among defensible options (`perl`, not `sed`), stated without a justification,
-- a guard for a trust boundary or a destructive operation, and the exception that makes a kept rule safe,
-- a rule that fixes a mistake the model still makes. Its commit message records the mistake.
-
-So delete narration of a workflow the model follows anyway, lists of instances (keep one example), restatements of another file, and reasons that do not decide when or how a rule applies. A recorded reason alone does not keep a line: the mistake must still happen without it. When you doubt that, test it (below).
-
-Write each kept rule as something a reader can check: a condition to stop at, a named anti-pattern, or an output contract. When two rules conflict, say which one wins.
-
-Write in plain English for a reader who cannot ask questions, as `/tech-writing` says for text an agent reads. Models imitate the style of their prompt. Vendored text keeps its upstream style.
+`/tech-writing` ("Text an agent reads") says which lines to keep and how to word them. For these files, in addition:
+- A recorded reason alone does not keep a line: the mistake must still happen without it. When you doubt that, test it (below).
+- Keep one example, not a list of instances, and do not restate another file.
+- Write each rule as something a reader can check: a condition to stop at, a named anti-pattern, or an output contract. When two rules conflict, say which one wins.
+- Vendored text keeps its upstream style.
 
 ## Changing and testing a rule
 
@@ -47,7 +41,7 @@ Write in plain English for a reader who cannot ask questions, as `/tech-writing`
 
 ## Credits
 
-- The Code section of `CLAUDE.md` and the Simplicity rubric of `skills/quality-review` adapt the "ponytail" skill by Dietrich Gebert (MIT): https://github.com/DietrichGebert/ponytail
+- The section "Code and text" of `CLAUDE.md` and the Simplicity rubric of `skills/quality-review` adapt the "ponytail" skill by Dietrich Gebert (MIT): https://github.com/DietrichGebert/ponytail
 - The single-source-of-truth rule, `refs/single-source-of-truth.md`, and `skills/refactor` adapt pstack by poteto (MIT): https://github.com/cursor/plugins/tree/main/pstack
 - `skills/quality-review`'s scenario angles adapt Nexta's "7 QA personas": https://zenn.dev/nexta_/articles/be13a2395a5d2a
 - `skills/tech-writing`:

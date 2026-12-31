@@ -37,7 +37,7 @@ Write one plan per repo with `/define`, and name the Implementer. Schedule one P
    - List each keeper that is in another package than its test, and confirm at Accept that it still exists.
    - When you delete code that only tests call, keep those tests' assertions and check them another way, such as by reading the stored rows.
    - A function that reads stored data is code: delete it when nothing calls it.
-3. **Bug fixes.** One PR per bug, with the test that `~/.claude/CLAUDE.md` (Code) requires.
+3. **Bug fixes.** One PR per bug, with the test that `~/.claude/CLAUDE.md` (Code and text) requires.
 4. **Docs and comments.**
    - Docs: write them with `/tech-writing`. Keep each code block, command, and config key byte-identical to the base, unless the plan names its correction. Follow the quick start as a new user, and state in the PR where the run stopped.
    - Comments: split all tracked files with comments, including SQL and CI files, among `reviewer` subagents. Treat comments that users read, such as in an example config, as docs. Each group of comments gets one verdict under Comments in the rubric: delete, encode (replace it with a check that enforces it), or keep. Include each encoding, even in production code. Keep license headers unchanged.
@@ -51,7 +51,7 @@ If you make the edits yourself, follow this brief yourself. Otherwise, start the
     For a cut that affects code outside the repo, add a CI test of that contract, such as opening an old database.
     Pin: {command, or the area no pin covers}. Run each pin before your first edit and after your last. Stop and report each difference that the task's approved behavior changes do not explain.
     Treat each survey label as a claim: confirm the keeper or the evidence before you delete a test or code.
-    Keep what ~/.claude/CLAUDE.md (Code) says never to remove, and each regression test of a fixed bug. Shrink such a test only if it still fails when you remove the protected code or revert the fix.
+    Keep what ~/.claude/CLAUDE.md (Code and text) says never to remove, and each regression test of a fixed bug. Shrink such a test only if it still fails when you remove the protected code or revert the fix.
     Do not fix a bug outside your task.
     Report: pin results, survey labels you did not follow and why, bugs found, and the lines, comment lines, test count, and suite time, each before and after.
 
@@ -65,7 +65,7 @@ Each PR must pass these gates:
 
 - Each pin gives the same result on base and head, except for the fixed bug or approved behavior changes.
 - Under `## Known limits`, the PR body lists only each behavior change (affected inputs, old and new results, effects on older deployments), each pin difference, and each skipped check.
-- Nothing is gone that `~/.claude/CLAUDE.md` (Code) says never to remove, and each changed doc statement matches the code.
+- Nothing is gone that `~/.claude/CLAUDE.md` (Code and text) says never to remove, and each changed doc statement matches the code.
 - For subtraction and redesign, the PR body states what a reader no longer has to know. If you cannot state it, revert the change.
 - The PR body reports the Implementer's numbers, but they are not a gate, a target, or a ranking.
 - Each behavior change, redesign, or area without a pin has an Advise review from a model family other than the Implementer's.
