@@ -79,9 +79,13 @@ in
         . ~/.bashrc.local
       fi
     '';
-    # Load default color profiles and so for login shells
-    initExtra = builtins.readFile ./.bashrc + ''
-
+    historyControl = [ "ignoreboth" ];
+    shellAliases = {
+      ll = "ls -alF";
+      la = "ls -A";
+      l = "ls -CF";
+    };
+    initExtra = ''
       # ha - git worktree manager (sourced as shell functions)
       source ${inputs.ha}/ha.sh
     '';
