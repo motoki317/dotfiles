@@ -19,6 +19,10 @@ enable_overdrive = true # the microphone of the headset needs more than 100 %
 [theme]
 mode = "dark"
 
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["luciole"]
+
 [bar.default]
 position = "top"
 thickness = 24

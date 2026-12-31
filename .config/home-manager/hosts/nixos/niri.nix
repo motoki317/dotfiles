@@ -1,14 +1,38 @@
 # The settings of niri and Noctalia are plain files: ~/.config/niri/config.kdl and ~/.config/noctalia/config.toml.
-{ pkgs, ... }:
 {
-  programs.niri.enable = true;
+  lib,
+  pkgs,
+  username,
+  ...
+}:
+{
+  programs.niri = {
+    enable = true;
+    useNautilus = false;
+  };
   programs.noctalia.enable = true;
   environment.systemPackages = with pkgs; [
     adwaita-icon-theme
-    nautilus
+    luciole
     wl-clipboard # `gh`, for one, looks for wl-copy on the PATH
     xwayland-satellite # X11 apps, such as Steam and Unity
   ];
+
+  # Luciole also serves the file dialog of other apps, "show in folder", and folders that an app opens.
+  xdg.portal = {
+    extraPortals = [ pkgs.luciole ];
+    config.niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce [
+      "luciole"
+      "gtk"
+    ];
+  };
+  xdg.mime.defaultApplications."inode/directory" = "dev.noctalia.luciole.desktop";
+  home-manager.users.${username} = {
+    # Plasma's Dolphin offers the same service.
+    xdg.dataFile."dbus-1/services/org.freedesktop.FileManager1.service".source =
+      "${pkgs.luciole}/share/dbus-1/services/dev.noctalia.luciole.FileManager1.service";
+    dconf.settings."org/gnome/desktop/interface".icon-theme = "breeze"; # its folders take the colors of Noctalia
+  };
 
   # xwayland-satellite hands a text copied in a Wayland app only to a focused X11 app, and stops for good
   # after an X11 app has copied, so VRChat cannot paste a password. Delete this when it has

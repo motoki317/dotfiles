@@ -220,7 +220,7 @@ binds {
     Super+Space hotkey-overlay-title="Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     Ctrl+Mod+Space hotkey-overlay-title=null { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     Super+B hotkey-overlay-title="Browser" { spawn "google-chrome-stable"; }
-    Super+E hotkey-overlay-title="Files" { spawn "nautilus"; }
+    Super+E hotkey-overlay-title="Files" { spawn "luciole"; }
     Super+S hotkey-overlay-title="Sound, network, Bluetooth" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
 
     // System

@@ -44,6 +44,9 @@
 /.config/home-manager/result
 !/.config/lazygit
 !/.config/lazygit/**
+!/.config/luciole
+/.config/luciole/*
+!/.config/luciole/config.toml
 !/.config/niri
 !/.config/niri/**
 !/.config/noctalia

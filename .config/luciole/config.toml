@@ -1,0 +1,13 @@
+# Luciole's settings window writes settings.toml beside this file and wins over it: https://docs.noctalia.dev/luciole/configuration/
+schema_version = 1
+
+[browser]
+corner_radius_scale = 0
+miller_icon_size = 32 # smaller, the folders of Breeze are thin outlines
+
+# niri takes Alt+Left, Alt+Right, Alt+Up and Alt+Return for its windows.
+[browser.keybinds]
+back = ["Alt+Left", "Ctrl+bracketleft"]
+forward = ["Alt+Right", "Ctrl+bracketright"]
+up = ["Alt+Up", "Ctrl+Up"]
+properties = ["Alt+Return", "Ctrl+I"]
