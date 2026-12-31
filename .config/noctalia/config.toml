@@ -13,6 +13,9 @@ enabled = false
 floating_layer = "top" # on the default layer, the panels cover the mozc candidates
 floating_offset = 0
 
+[audio]
+enable_overdrive = true # the microphone of the headset needs more than 100 %
+
 [theme]
 mode = "dark"
 
