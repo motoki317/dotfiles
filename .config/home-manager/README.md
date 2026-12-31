@@ -8,7 +8,7 @@ The [home-manager](https://github.com/nix-community/home-manager) flake for toki
 | `moto-ws` (NixOS, the whole system) | `hosts/nixos/` | `sudo nixos-rebuild switch --flake ~/.config/home-manager#moto-ws` |
 
 - On `moto-ws`, the desktops are niri (default) and Plasma, and the login screen offers both. `hosts/nixos/plasma.nix` holds everything that belongs to Plasma. The settings of niri and its bar are plain files that apply when you save them: `~/.config/niri/config.kdl` and `~/.config/noctalia/config.toml`.
-- To reinstall `moto-ws` from a NixOS installer, link `/dev/nixos-install-target` to the empty disk, run `system.build.formatMount` of this flake, and run `nixos-install --root /mnt/nixos`. Then restore `/home` before the first boot, as `hosts/nixos/backup.nix` says.
+- To restore a file, to start `moto-ws` when it does not boot, or to reinstall it: `hosts/nixos/recovery.md` (Japanese).
 - nix-darwin lives separately in `/etc/nix-darwin` as `darwinConfigurations."toki"`, and the open-source DetSys installer installs Nix. nix-darwin owns `/etc/zsh*`, Nix itself, and the Linux builder, and it does not reference home-manager.
 
 ## Which files home-manager owns
