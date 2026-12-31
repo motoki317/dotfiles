@@ -13,6 +13,7 @@ let
   repo = "/mnt/d/backups/moto-ws";
   unit = "borgbackup-job-home";
   snapshot = "/home/.backup";
+  inHome = path: "sh:${lib.removePrefix "/" snapshot}/${username}/${path}";
   # The path of the snapshot stays the same, so that borg skips the files that did not change.
   dropSnapshot = "if [ -e ${snapshot} ]; then ${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${snapshot}; fi";
 in
@@ -33,7 +34,7 @@ in
     extraCreateArgs = [ "--stats" "--exclude-caches" ];
     # Only what can be downloaded or built again.
     exclude =
-      map (path: "sh:${lib.removePrefix "/" snapshot}/${username}/${path}") [
+      map inHome [
         ".codex/packages"
         ".config/google-chrome/*/Service Worker/CacheStorage"
         ".config/unity3d/cache"
@@ -42,7 +43,6 @@ in
         ".local/share/Steam/package"
         ".local/share/Steam/steamrt*"
         ".local/share/Steam/ubuntu12_*"
-        ".local/share/Steam/steamapps/common"
         ".local/share/Steam/steamapps/downloading"
         ".local/share/Steam/steamapps/shadercache"
         ".local/share/Steam/steamapps/temp"
@@ -64,6 +64,25 @@ in
         "sh:**/.venv"
         "sh:**/node_modules"
       ];
+    # These games write their saves beside the program. The first pattern that matches decides.
+    patterns =
+      let
+        games = ".local/share/Steam/steamapps/common";
+      in
+      map (path: "+ ${inHome "${games}/${path}"}") [
+        "Kerbal Space Program/Missions"
+        "Kerbal Space Program/Ships"
+        "Kerbal Space Program/saves"
+        "Kerbal Space Program/settings.cfg"
+        "Risk of Rain 2/Risk of Rain 2_Data/Config"
+        "Risk of Rain 2/Risk of Rain 2_Data/RunReports"
+        "SlayTheSpire/betaPreferences"
+        "SlayTheSpire/preferences"
+        "SlayTheSpire/runs"
+        "SlayTheSpire/saves"
+        "イカスミポーション/*.sav"
+      ]
+      ++ [ "- ${inHome games}" ];
 
     # borg stops when it reaches its quota, so one number enforces all limits.
     preHook = ''
