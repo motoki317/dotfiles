@@ -27,3 +27,9 @@
 [url "git@github-attm:attmcojp/"]
 	insteadOf = git@github.com:attmcojp/
 	insteadOf = https://github.com/attmcojp/
+
+# This repo and its worktrees
+[includeIf "gitdir:~/.git"]
+	path = dotfiles.config
+[includeIf "gitdir:~/.git/"]
+	path = dotfiles.config

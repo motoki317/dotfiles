@@ -38,7 +38,7 @@ Write in plain English for a reader who cannot ask questions, as `/tech-writing`
 - Test a cut when the owner or an advisor doubts it, or when the line guarded a mistake that you saw in a real session. Run the test with and without the line on a scratch copy of the rules (a scratch `CLAUDE_CONFIG_DIR`), never on the live `~/.claude`, which running sessions load. Test on a case that the line does not name, because models copy examples. State the models and their pass counts in the commit message.
 - `probes.md` specifies essential agent behavior. Add a probe only for a silent failure that happened while its rule was loaded. Run `probes.md` once in each PR that changes `CLAUDE.md` or a skill that a probe runs (`/pr`, `/tech-writing`).
 - In skill files, refer to bundled files by absolute `$HOME/.claude/...` paths, because subagents do not always run from the skill's directory.
-- Turn on the rule check once in each clone: `git -C <clone root> config core.hooksPath .claude/scripts/git-hooks`. Never add `--global`, because it replaces the `.git/hooks` of every other repo. The hook runs `rule-check` (built from `.config/home-manager/scripts/rule-check`), which prints what it finds and never stops a commit.
+- Before each commit in this repo, `rule-check` (built from `.config/home-manager/scripts/rule-check`) prints what it finds and never stops the commit. `.config/git/dotfiles.config` turns it on.
 
 ## Shared skill registry
 
