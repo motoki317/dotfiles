@@ -30,7 +30,7 @@ Load the tools with ToolSearch (`+hidden-desktop batch start stop`). One task lo
 2. **Open and look**: `workspace_batch` returns one picture after its last step.
    ```json
    {"id":"files","max_width":900,"steps":[
-     {"action":"launch","command":"nautilus","name":"files","wait_window":true},
+     {"action":"launch","command":"dolphin","name":"files","wait_window":true},
      {"action":"maximize_window"},{"action":"wait","ms":1500}]}
    ```
 3. **Act**: put all steps that you are sure of into one `workspace_batch`, and look at its picture before the next one.
@@ -44,8 +44,9 @@ Load the tools with ToolSearch (`+hidden-desktop batch start stop`). One task lo
 
 - A read-only view opens by itself on the workspace "Claude". Leave `viewer_always_on_top` and `input_forwarding` off: an always-on-top view opens over the user's windows.
 - `workspace_ui_find` and `workspace_ui_read` give buttons and text as text, with the point to click. Web-based apps such as ALCOM give nothing there: use the picture.
-- The apps get an empty home that belongs to your session and is deleted when the session ends. To work on the user's real files, which needs their request, start the app with `"command":"env","args":["HOME=/home/moto","nautilus"]`. A launch step ignores `env`.
-- If a window hangs while it loads, close it and start the app again. Nautilus needed that at its first start.
+- The apps get an empty home that belongs to your session and is deleted when the session ends. To work on the user's real files, which needs their request, start the app with `"command":"env","args":["HOME=/home/moto","dolphin"]`. A launch step ignores `env`.
+- If a window hangs while it loads, close it and start the app again.
+- It is an X11 desktop. A Wayland-only app, such as Luciole, runs without a screen in `cage` (nixpkgs) with `WLR_BACKENDS=headless WLR_RENDERER=pixman` under `dbus-run-session` and an `XDG_RUNTIME_DIR` of its own; `grim` takes the picture.
 - The keyring, SSH agent, sound and settings of the user are cut off, but the files and the network are not: the desktop is no sandbox.
 
 ## Your own Chrome
