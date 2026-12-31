@@ -12,6 +12,7 @@
     ./vr.nix
     ./desktop-control.nix
     ./agent-workspace.nix
+    ./background.nix
     ./backup.nix
   ];
 

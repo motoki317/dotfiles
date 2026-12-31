@@ -25,6 +25,8 @@
       # The database moves with the agent between hosts, and two running agents would share one Slack app.
       ConditionPathExists = "%h/.local/state/noctiluca/noctiluca.db";
       Wants = [ "gmail-poll@work.timer" "gmail-poll@personal.timer" ];
+      # A restart ends all running work of the agent, so a change waits for the next one.
+      X-SwitchMethod = "keep-old";
     };
     Service = {
       ExecStart = "%h/.local/bin/noctiluca run --config %h/.config/noctiluca/config.yaml";
