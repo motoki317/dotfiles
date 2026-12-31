@@ -7,7 +7,6 @@ alias cy='claude --dangerously-skip-permissions'
 alias cr='claude --dangerously-skip-permissions --resume'
 alias cf='claude --dangerously-skip-permissions --resume --fork-session'
 alias ay='agy --dangerously-skip-permissions'
-alias docker-wrap='docker run --rm -it --workdir $(pwd) -v $(pwd):$(pwd) --network host --entrypoint bash'
 
 export EDITOR=nvim
 
@@ -25,31 +24,3 @@ export PATH="$PATH:$HOME/go/bin"
 
 # Rust cargo
 test -e "$HOME/.cargo/env" && . "$HOME/.cargo/env"
-
-# kubectl utils
-kubectl_shutdown_node() {
-  if [ "$#" -ne 1 ]; then
-    echo "usage: kubectl-shutdown-node <node-name>"
-    return
-  fi
-  kubectl taint nodes $1 node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
-}
-
-kubectl_proxy_all() {
-  # https://github.com/kubernetes/kubernetes/issues/97676#issuecomment-754563168
-  PIDS=()
-  PORT=10000
-  for ctx in $(kubectl config get-contexts -o name); do
-    kubectl proxy --context="$ctx" --port=$PORT --accept-hosts='.*' &
-    PIDS+=($!)
-    PORT=$((PORT + 1))
-  done
-  trap "kill $PIDS" INT TERM
-  wait $PIDS
-}
-
-kube_ops_view() {
-  CLUSTERS=$(kubectl config view -o template --template='{{range $index, $elem := .contexts}}http://host.docker.internal:1000{{$index}},{{end}}')
-  CLUSTERS=${CLUSTERS%%,}
-  docker run -it -p 8080:8080 -e CLUSTERS="$CLUSTERS" hjacobs/kube-ops-view:latest
-}

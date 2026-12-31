@@ -42,6 +42,5 @@ in
     sublime-merge
     sublime4
     (vscode.override { inherit commandLineArgs; })
-    wezterm
   ];
 }
