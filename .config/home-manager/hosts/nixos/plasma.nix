@@ -2,6 +2,11 @@
   services.desktopManager.plasma6.enable = true;
 
   environment.etc = {
+    # Else each KDE app that starts in niri puts KDE's light theme over the desktop's.
+    "xdg/kded5rc".text = ''
+      [Module-gtkconfig]
+      autoload=false
+    '';
     # KWin starts the input method itself, and only from this setting.
     "xdg/kwinrc".text = ''
       [Wayland]
