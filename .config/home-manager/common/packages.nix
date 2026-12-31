@@ -9,97 +9,7 @@ let
     vendorHash = null;
     nativeCheckInputs = [ pkgs.git ];
   };
-  # terminal UI for viewing coding-agent (Claude Code, Codex, OpenCode and others) logs and costs
-  # (https://github.com/motoki317/agtlog). Prebuilt release tarball, not upstream's flake, for
-  # the same x86_64-darwin-drop reason as hunk. Bump: ./fetch-prebuilt-hashes.sh agtlog <ver>.
-  agtlog =
-    let
-      version = "0.11.1";
-      bin = {
-        x86_64-linux = {
-          suffix = "linux-amd64";
-          hash = "sha256-5OYsRLqtbvpO0LAILIuWAsmFW2BsGq3AuTiDp4aZbpU=";
-        };
-        aarch64-darwin = {
-          suffix = "darwin-arm64";
-          hash = "sha256-8crktbLlyUsLkHDFM5kqV5uDn2IObs1A4CIRdnq8qq0=";
-        };
-      }.${pkgs.system};
-    in
-    pkgs.stdenvNoCC.mkDerivation {
-      pname = "agtlog";
-      inherit version;
-      src = pkgs.fetchurl {
-        url = "https://github.com/motoki317/agtlog/releases/download/v${version}/agtlog-${bin.suffix}.tar.gz";
-        inherit (bin) hash;
-      };
-      # release tarball extracts loose files (no wrapping dir), so unpackPhase needs "." as root.
-      sourceRoot = ".";
-      installPhase = ''
-        runHook preInstall
-        install -Dm755 agtlog $out/bin/agtlog
-        runHook postInstall
-      '';
-    };
-  # HTTP client for AI agents (https://github.com/yusukebe/ax), preferred over curl. Not in
-  # nixpkgs, and upstream's flake pulls bun2nix (README: the x86_64-darwin gotcha), so this
-  # installs the prebuilt binary. Bump: ./fetch-prebuilt-hashes.sh ax <ver>.
-  ax =
-    let
-      version = "0.1.25";
-      bin = {
-        x86_64-linux = {
-          suffix = "linux-x64";
-          hash = "sha256-bnIpcYIHQDiiAtlOHMqdYeiQjYpP1SBrPCWrkZV8ri8=";
-        };
-        aarch64-darwin = {
-          suffix = "darwin-arm64";
-          hash = "sha256-lGM/nWHHQ8/89R5TOCidl0whQo77cL0plebG7BPgYsE=";
-        };
-      }.${pkgs.system};
-    in
-    pkgs.stdenvNoCC.mkDerivation {
-      pname = "ax";
-      inherit version;
-      src = pkgs.fetchurl {
-        url = "https://github.com/yusukebe/ax/releases/download/v${version}/ax-${bin.suffix}";
-        inherit (bin) hash;
-      };
-      dontUnpack = true;
-      installPhase = ''
-        install -Dm755 $src $out/bin/ax
-      '';
-    };
-  # review-first terminal diff viewer (https://github.com/modem-dev/hunk), driven from nvim.
-  # Prebuilt, not upstream's flake: that builds via bun2nix, whose flake-parts eval trips
-  # nixpkgs >=26.11's dropped-x86_64-darwin error. Bump: ./fetch-prebuilt-hashes.sh hunk <ver>.
-  hunk =
-    let
-      version = "0.17.0";
-      bin = {
-        x86_64-linux = {
-          suffix = "linux-x64";
-          hash = "sha256-DGJvemaHqYJjBOod9pbaXUnt+EJx7M31f//1g0KJ4OI=";
-        };
-        aarch64-darwin = {
-          suffix = "darwin-arm64";
-          hash = "sha256-cAIhZppRt4yDWYW0nKZ+Wku6r9tDSmygP50mL3qCaT4=";
-        };
-      }.${pkgs.system};
-    in
-    pkgs.stdenvNoCC.mkDerivation {
-      pname = "hunk";
-      inherit version;
-      src = pkgs.fetchurl {
-        url = "https://github.com/modem-dev/hunk/releases/download/v${version}/hunkdiff-${bin.suffix}.tar.gz";
-        inherit (bin) hash;
-      };
-      installPhase = ''
-        runHook preInstall
-        install -Dm755 hunk $out/bin/hunk
-        runHook postInstall
-      '';
-    };
+  prebuilt = import ./prebuilt.nix { inherit pkgs; };
   # FreeHand on ~/projects/local-llm-mac/bin/omlx-server on toki-mbp. Other hosts reach that loopback port
   # through ssh, because toki-mbp's tailnet address is shared with other people's devices.
   freehandLocal = pkgs.writeShellApplication {
@@ -156,9 +66,9 @@ with pkgs; [
   age
   # nixpkgs' build, not a prebuilt binary: `skills get` reads the skill-data it installs beside bin/.
   agent-browser
-  agtlog
+  (prebuilt "agtlog")
   awscli2
-  ax
+  (prebuilt "ax")
   buf
   cachix
   (goBin "claude-statusline")

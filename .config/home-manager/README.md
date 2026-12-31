@@ -36,6 +36,6 @@ Install them with `brew install --cask <name>`, which puts them in `/Application
 
 ### A flake input breaks `home-manager switch` on macOS (nixpkgs 26.11 and later)
 
-To install a tool that nixpkgs lacks, use its prebuilt release binary, not its build-from-source flake. Follow the `ax` and `hunk` entries in `common/packages.nix`: `fetchurl` per `pkgs.system`, then `stdenvNoCC.mkDerivation`. This works on all hosts.
+To install a tool that nixpkgs lacks, use its prebuilt release binary, not its build-from-source flake: add it to `common/prebuilt.json`. This works on all hosts.
 
-The reason: `nixos-unstable` dropped `x86_64-darwin` at 26.11, and evaluating `pkgs` for that platform now throws. This flake tracks `nixos-unstable`, so any input whose evaluation instantiates `x86_64-darwin` breaks the switch on `aarch64-darwin`, even though no host targets `x86_64-darwin`. Flakes built on `flake-parts` are the usual cause: they enumerate every system in their `systems` input and can evaluate per-system outputs such as `formatter` or `checks` whatever attribute you request. `modem-dev/hunk` hit this through its `bun2nix` input, which lists `x86_64-darwin`.
+The reason: `nixos-unstable` dropped `x86_64-darwin` at 26.11, and evaluating `pkgs` for that platform now throws. This flake tracks `nixos-unstable`, so any input whose evaluation instantiates `x86_64-darwin` breaks the switch on `aarch64-darwin`, even though no host targets `x86_64-darwin`. Flakes built on `flake-parts` are the usual cause: they enumerate every system in their `systems` input and can evaluate per-system outputs such as `formatter` or `checks` whatever attribute you request. `yusukebe/ax` hits this through its `bun2nix` input, which lists `x86_64-darwin`.

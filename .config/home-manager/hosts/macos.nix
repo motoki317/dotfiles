@@ -1,23 +1,5 @@
 { config, pkgs, inputs, username, homeDirectory, ... }:
 
-let
-  # CLI for agents that noctiluca on moto-ws starts here over ssh, while their tools stay on its hub.
-  # moto-ws runs the service's own binary instead. Update with ../common/fetch-prebuilt-hashes.sh noctiluca <ver>.
-  noctiluca = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
-    pname = "noctiluca";
-    version = "0.67.0";
-    src = pkgs.fetchurl {
-      url = "https://github.com/motoki317/noctiluca/releases/download/v${finalAttrs.version}/noctiluca_darwin_arm64.tar.gz";
-      hash = "sha256-tAEv0Eis1tMT/3p7+RKKvQBQApKAdHfaN9R17FoMdZk=";
-    };
-    sourceRoot = ".";
-    installPhase = ''
-      runHook preInstall
-      install -Dm755 noctiluca $out/bin/noctiluca
-      runHook postInstall
-    '';
-  });
-in
 {
   home.username = username;
   home.homeDirectory = homeDirectory;
@@ -27,7 +9,8 @@ in
   _module.args.clipboardCommand = "pbcopy";
 
   home.packages = import ../common/packages.nix { inherit pkgs inputs; } ++ [
-    noctiluca
+    # For agents that noctiluca on moto-ws starts here over ssh. moto-ws runs the service's own binary.
+    (import ../common/prebuilt.nix { inherit pkgs; } "noctiluca")
   ];
 
   # For commands over ssh, which read no ~/.zshrc: Claude Code and FreeHand install themselves here.
