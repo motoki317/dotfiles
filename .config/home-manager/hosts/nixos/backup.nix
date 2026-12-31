@@ -105,7 +105,7 @@ in
     restartIfChanged = false;
     path = [ pkgs.jq ];
     environment = {
-      MAX_GB = "800";
+      MAX_GB = "500";
       MAX_ADD_GB = "100";
       MIN_FREE_GB = "300";
     };
