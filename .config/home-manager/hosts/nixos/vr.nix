@@ -47,20 +47,35 @@ in
 {
   programs.steam = {
     enable = true;
-    extraCompatPackages = [
-      pkgs.proton-ge-bin
-      # The video players in VRChat worlds need it.
-      (pkgs.proton-ge-bin.overrideAttrs (old: rec {
-        pname = "proton-rtsp-bin";
-        version = "proton-rtsp-11.0-20260609-4";
-        toolName = version;
-        steamDisplayName = "Proton-RTSP";
-        src = pkgs.fetchzip {
-          url = "https://github.com/SpookySkeletons/proton-rtsp/releases/download/${version}/${version}.tar.gz";
-          hash = "sha256-ENLAPkz6PhqBpGibwjnWJE8NEnUnmoM81IuPQB9Ufoc=";
-        };
-      }))
-    ];
+    # Else no video plays after a game changes from one of these tools to the other. Wine registers the media sources
+    # of the new tool only if wine.inf has another time, but in the Nix store all files have the same. nixpkgs
+    # makes up for that only when Proton's prefix version changes, and these two share theirs.
+    extraCompatPackages =
+      map
+        (
+          tool:
+          tool.overrideAttrs {
+            postFixup = ''
+              substituteInPlace $steamcompattool/proton --replace-fail \
+                'self.update_builtin_libs(builtin_dll_copy)' \
+                $'self.update_builtin_libs(builtin_dll_copy)\n                if file_exists(self.prefix_dir + ".update-timestamp", follow_symlinks=False): os.remove(self.prefix_dir + ".update-timestamp")'
+            '';
+          }
+        )
+        [
+          pkgs.proton-ge-bin # plays live streams in VRChat
+          # The way back until GE-Proton has proven itself in VRChat.
+          (pkgs.proton-ge-bin.overrideAttrs (old: rec {
+            pname = "proton-rtsp-bin";
+            version = "proton-rtsp-11.0-20260609-4";
+            toolName = version;
+            steamDisplayName = "Proton-RTSP";
+            src = pkgs.fetchzip {
+              url = "https://github.com/SpookySkeletons/proton-rtsp/releases/download/${version}/${version}.tar.gz";
+              hash = "sha256-ENLAPkz6PhqBpGibwjnWJE8NEnUnmoM81IuPQB9Ufoc=";
+            };
+          }))
+        ];
   };
 
   # WiVRn's virtual devices rank at 1700 (output) and 2700 (microphone). Bluetooth earphones worn under the
