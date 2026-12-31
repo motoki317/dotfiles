@@ -4,7 +4,7 @@
 
 ## Map and schematic drawing
 
-- Simplify the real shape to a grid: straight walls, few angles, one path width for each class, round ends. Each path ends at a place or a door. Leave out what nobody needs to find the way.
+- A map of a place that the viewer stands in shows the real place: true scale, positions and outlines, a picture from above or a drawing traced from it, so that they recognize what is around them. Only the drawing is simple: few colors, one path width for each class. The owner rejected an inn straightened onto a grid: 「抽象化されすぎて何がなんだかわからない」. A grid is for a network whose distances do not matter, such as train lines. Each path ends at a place or a door. Leave out what nobody needs to find the way.
 - For each kind of thing, choose one place for its label (all room names inside, all building names below) at one distance, on one background color. If one label does not fit, change the place, the size, or the box for the whole kind.
 - No line, edge, or icon touches or passes behind text.
 - What the viewer searches for has a form and a color that nothing else uses. Test a mark that moves, such as "you are here", at several positions.
