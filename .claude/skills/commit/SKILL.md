@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Stage and commit in logical units with WHY-focused messages. Use when you commit changes.
+description: Split changes into logical commits, each with a message that says why. Use when you commit changes.
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git restore:*), Bash(git show:*)
 ---
 
@@ -16,4 +16,4 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git a
 
 1. Commit each logical change alone, and refactors apart from behavior changes.
 2. To split a file, pipe answers to `git add -p`, such as `printf 'y\nn\n' | git add -p <file>`. A bare `git add -p` has no TTY and stages nothing.
-3. Write the subject in Conventional Commits, under 50 characters, except a `fixup!` subject. In the body, write only why, as `~/.claude/CLAUDE.md` (Code) says.
+3. Write the subject in Conventional Commits, under 50 characters, except a `fixup!` subject. In the body, write only why, as `~/.claude/CLAUDE.md` (Code and text) says.
