@@ -68,6 +68,7 @@ in
     # borg stops when it reaches its quota, so one number enforces all limits.
     preHook = ''
       set -o pipefail
+      trap 'exit 0' INT # "systemctl stop" is no failure; a timeout still is one for systemd
       borg compact # deletes what a stopped run has left
       used=$(du -sB1GB "$BORG_REPO" | cut -f1)
       free=$(df -B1GB --output=avail "$BORG_REPO" | tail -1)
