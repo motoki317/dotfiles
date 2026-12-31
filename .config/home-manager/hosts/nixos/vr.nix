@@ -46,6 +46,9 @@ let
 in
 {
   programs.steam = {
+    # YouTube at times refuses the IPv6 address of this network as a bot, and VRChat then plays no video from it.
+    # A rule in gai.conf does not reach games, because Steam's container has its own /etc.
+    package = pkgs.steam.override { extraEnv.RES_OPTIONS = "no-aaaa"; };
     enable = true;
     # Else no video plays after a game changes from one of these tools to the other. Wine registers the media sources
     # of the new tool only if wine.inf has another time, but in the Nix store all files have the same. nixpkgs
