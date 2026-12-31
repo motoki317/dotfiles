@@ -114,7 +114,7 @@ This environment differs from a standard one, and some wrong choices give no err
 - If a command is not installed, run it with `nix run nixpkgs#<command>`.
 - Do not use `git stash`. All worktrees of a clone share one stash list, so a `pop` can take the edits of another agent. To set edits aside, commit them, or save the diff to a file and reverse it.
 - Do not use turns to check whether a command has finished, because each turn reads the whole context again. For a command that takes minutes:
-  - In the main session, run it in the background and end your turn. A notice starts your next turn when the command finishes.
-  - In a subagent and in FreeHand, run it in one call with a long timeout. The end of a subagent's turn is its report, and FreeHand gets no notice.
+  - In Claude Code, run it in the background and end your turn, also as a subagent or an Orchestrator: messages, such as a stop, reach you only between commands. A notice starts your next turn when the command finishes. A subagent that ends its turn this way writes only `WAITING: <for what>`, which is not its report.
+  - In FreeHand, run it in one call with a long timeout, because FreeHand gets no notice.
 - In a subagent, start each `Agent` call with `run_in_background: true`. Without it, no message reaches you until the call ends.
 - In the main session, if you receive the result of an agent that a subagent started, send it to that subagent with `SendMessage`.
