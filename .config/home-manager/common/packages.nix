@@ -100,9 +100,11 @@ with pkgs; [
   omekasy
   opentofu
   postgresql
+  (python3.withPackages (p: with p; [ numpy pillow pyyaml requests ]))
   ripgrep
   rsync
   (goBin "rule-check")
+  shellcheck
   sops
   ssm-session-manager-plugin
   tree

@@ -4,7 +4,7 @@
 {
   imports = [ ../../common/gog.nix ];
   # Its scripts use them.
-  home.packages = with pkgs; [ file lsof python3 ];
+  home.packages = with pkgs; [ file lsof ];
 
   systemd.user.services.noctiluca = {
     Unit = {
