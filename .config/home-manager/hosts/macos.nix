@@ -16,11 +16,6 @@
   # For commands over ssh, which read no ~/.zshrc: Claude Code and FreeHand install themselves here.
   home.sessionPath = [ "$HOME/.local/bin" ];
 
-  home.file = {
-    # Not needed with Docker Desktop
-    # ".docker/cli-plugins/docker-buildx".source = "${pkgs.docker-buildx}/bin/docker-buildx";
-    # ".docker/cli-plugins/docker-compose".source = "${pkgs.docker-compose}/bin/docker-compose";
-  };
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 

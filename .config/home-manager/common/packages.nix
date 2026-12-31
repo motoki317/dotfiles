@@ -74,18 +74,12 @@ with pkgs; [
   (goBin "claude-statusline")
   curl
   dive
-  docker-buildx
-  docker-client
-  docker-compose
   dyff
-  fortune
   freehandLocal
-  fzf
   gh
   git
   go
   go-task
-  gonzo
   google-cloud-sdk
   hackgen-nf-font
   htop
@@ -93,7 +87,6 @@ with pkgs; [
   jq
   jujutsu
   just
-  k6
   k9s
   kubeconform
   kubectl
@@ -101,8 +94,6 @@ with pkgs; [
   kustomize
   kustomize-sops
   lazygit
-  lua
-  luajitPackages.luarocks
   neovim
   ngrok
   nodejs_24
@@ -112,19 +103,14 @@ with pkgs; [
   ripgrep
   rsync
   (goBin "rule-check")
-  skaffold
   sops
   ssm-session-manager-plugin
-  textlint
   tree
   tree-sitter
   treefmt
   unzip
   uv
-  vegeta
-  vim
   wget
-  witr
   yq-go
   zip
 ]
