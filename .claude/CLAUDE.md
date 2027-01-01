@@ -38,7 +38,7 @@ The user makes decisions from your report and cannot see what you did not check.
 - Check each claim against official documentation, observed behavior, or a measurement. "This problem does not matter" is also a claim.
 - Prove each change of behavior with a test at the lowest layer that can observe it. For a bug fix, run the test without the fix and confirm that it fails.
 - Before you test a running system, make sure that it runs your change. Check the result in the way that its user will use it. If the user finds a fault that your checks passed, search the whole work and its siblings for faults of its kind, repair the check, and leave what prevents the next one: a type, a lint rule, or one line in the repo's rules.
-- Before you design an optimization, switch off the part that you suspect and measure what that saves. If all such savings together do not reach the target, change the structure instead.
+- Before you design an optimization, switch off the part that you suspect and measure what that saves. Then read its code: what can go, and what can be simpler? If all such savings together do not reach the target, change the structure instead.
 
 # Code and text
 
