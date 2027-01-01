@@ -57,16 +57,32 @@ in
       map
         (
           tool:
-          tool.overrideAttrs {
-            postFixup = ''
+          tool.overrideAttrs (old: {
+            postFixup = (old.postFixup or "") + ''
               substituteInPlace $steamcompattool/proton --replace-fail \
                 'self.update_builtin_libs(builtin_dll_copy)' \
                 $'self.update_builtin_libs(builtin_dll_copy)\n                if file_exists(self.prefix_dir + ".update-timestamp", follow_symlinks=False): os.remove(self.prefix_dir + ".update-timestamp")'
             '';
-          }
+          })
         )
         [
-          pkgs.proton-ge-bin # plays live streams in VRChat
+          # Plays live streams in VRChat.
+          (pkgs.proton-ge-bin.overrideAttrs {
+            # When the server of a YouTube video stops sending, GE-Proton waits without a limit, and VRChat freezes
+            # with it as soon as somebody reloads the video or changes it. winedmo gives every HTTP stream a
+            # timeout except HLS: the first change gives HLS the same, the second shortens it from 15 to 5 s, because
+            # VRChat halts a world's script that is blocked for 10 s. Drop when winedmo has its own timeout for HLS.
+            postFixup = ''
+              rm $steamcompattool/files
+              cp -r $src/files $steamcompattool
+              chmod -R u+w $steamcompattool/files
+              ${lib.getExe pkgs.perl} -0777 -i -pe '
+                s/\x45\x85\xc0\K\x0f\x84(?=\xf0\x09\x00\x00)/\x90\xe9/g == 1
+                  && s/\x48\x8d\x15\K\xa2(?=\xbd\x00\x00)/\xa3/g == 1
+                  or die "GE-Proton has a new winedmo.so: drop this patch, or find both places again\n"
+              ' $steamcompattool/files/lib/wine/x86_64-unix/winedmo.so
+            '';
+          })
           # The way back until GE-Proton has proven itself in VRChat.
           (pkgs.proton-ge-bin.overrideAttrs (old: rec {
             pname = "proton-rtsp-bin";
