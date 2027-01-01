@@ -1,14 +1,14 @@
 {
   "agtlog": {
-    "version": "0.11.1",
+    "version": "0.12.0",
     "url": "https://github.com/motoki317/agtlog/releases/download/v{version}/agtlog-{platform}.tar.gz",
     "x86_64-linux": {
       "platform": "linux-amd64",
-      "hash": "sha256-5OYsRLqtbvpO0LAILIuWAsmFW2BsGq3AuTiDp4aZbpU="
+      "hash": "sha256-GmK3kheLwuFi9XT1r+29dgykDmQlileGt2fFfvwI05g="
     },
     "aarch64-darwin": {
       "platform": "darwin-arm64",
-      "hash": "sha256-8crktbLlyUsLkHDFM5kqV5uDn2IObs1A4CIRdnq8qq0="
+      "hash": "sha256-la6FbQr1lprqaS5mojGfso+oVcccT1fNHZFHcrYYP2I="
     }
   },
   "ax": {
