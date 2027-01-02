@@ -1,5 +1,5 @@
 diff --git a/src/input/devices.rs b/src/input/devices.rs
-index bdd9e70..5bcfebb 100644
+index bdd9e70..ed9b6db 100644
 --- a/src/input/devices.rs
 +++ b/src/input/devices.rs
 @@ -348,12 +348,20 @@ impl SubactionPaths {
@@ -23,27 +23,28 @@ index bdd9e70..5bcfebb 100644
          }
      }
  }
-@@ -401,6 +409,19 @@ impl TrackedDeviceList {
+@@ -401,6 +409,20 @@ impl TrackedDeviceList {
              .map(|(i, _)| i as vr::TrackedDeviceIndex_t)
      }
  
-+    /// The tracker that motoc keeps aligned with the headset. It is worn on the head, so a game would
-+    /// take it for a body part.
++    /// The tracker of motoc's last calibration. It is worn on the head, so a game would take it for a
++    /// body part.
 +    #[cfg(feature = "monado")]
 +    fn head_tracker_serial(&self) -> Option<String> {
 +        let data = std::fs::read(self.motoc_calibration.as_ref()?).ok()?;
 +        let calibration: serde_json::Value = serde_json::from_slice(&data).ok()?;
-+        // A one-shot calibration has "TrackingOrigin" here: its tracker does not stay on the head.
-+        if calibration["offset_type"] != "Device" {
-+            return None;
-+        }
-+        calibration["dst"].as_str().map(str::to_string)
++        // A motoc without our patch writes only `dst`: the tracker in continuous mode, else the name of
++        // its tracking origin, which matches no serial.
++        let serial = ["dst_device", "dst"]
++            .iter()
++            .find_map(|key| calibration[key].as_str());
++        serial.map(str::to_string)
 +    }
 +
      #[cfg(feature = "monado")]
      pub(super) fn create_monado_generic_trackers(
          &mut self,
-@@ -424,6 +445,7 @@ impl TrackedDeviceList {
+@@ -424,6 +446,7 @@ impl TrackedDeviceList {
              .map_or(vec![], |trackers| {
                  trackers.split(";").map(|t| t.to_string()).collect()
              });
@@ -51,7 +52,7 @@ index bdd9e70..5bcfebb 100644
  
          let mut xdevs: Vec<XDev> = session_data
              .session
-@@ -434,6 +456,7 @@ impl TrackedDeviceList {
+@@ -434,6 +457,7 @@ impl TrackedDeviceList {
                  xdev.can_create_space()
                      && (xdev.name().to_lowercase().contains("tracker")
                          || extra_tracker_serials.contains(&xdev.serial().to_string()))
@@ -59,7 +60,7 @@ index bdd9e70..5bcfebb 100644
              })
              .collect();
  
-@@ -664,4 +687,29 @@ mod tests {
+@@ -664,4 +688,32 @@ mod tests {
              .unwrap();
          assert_eq!(serial.to_str().unwrap(), "FAKEXR-SERIAL");
      }
@@ -74,18 +75,21 @@ index bdd9e70..5bcfebb 100644
 +        let devices = &session_data.input_data.devices;
 +        devices.write().unwrap().motoc_calibration = Some(path.clone());
 +
-+        let trackers = |offset_type, dst| {
-+            let calibration = format!(r#"{{"offset_type":"{offset_type}","dst":"{dst}"}}"#);
++        let trackers = |calibration| {
 +            std::fs::write(&path, calibration).unwrap();
 +            f.input.interaction_profile_changed(&session_data);
 +            devices.read().unwrap().iter().count() - 1 // without the HMD
 +        };
 +        let counts = [
-+            trackers("Device", "FAKEXR-SERIAL"),
-+            trackers("Device", "OTHER-SERIAL"),
-+            trackers("TrackingOrigin", "FAKEXR-SERIAL"),
++            // one-shot
++            trackers(r#"{"dst":"Lighthouse","dst_device":"FAKEXR-SERIAL"}"#),
++            trackers(r#"{"dst":"Lighthouse","dst_device":"OTHER-SERIAL"}"#),
++            trackers(r#"{"dst":"Lighthouse"}"#),
++            // continuous
++            trackers(r#"{"dst":"FAKEXR-SERIAL","dst_device":"FAKEXR-SERIAL"}"#),
++            trackers(r#"{"dst":"FAKEXR-SERIAL"}"#),
 +        ];
 +        std::fs::remove_file(&path).unwrap();
-+        assert_eq!(counts, [0, 1, 1]);
++        assert_eq!(counts, [0, 1, 1, 0, 0]);
 +    }
  }

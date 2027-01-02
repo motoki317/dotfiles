@@ -115,6 +115,10 @@ in
 
   nixpkgs.overlays = [
     (_: prev: {
+      motoc = prev.motoc.overrideAttrs (old: {
+        # Tells xrizer below which tracker is on the headset. motoc itself saves its serial only in continuous mode.
+        patches = (old.patches or [ ]) ++ [ ./motoc-head-tracker.patch ];
+      });
       wayvr = prev.wayvr.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           # Ask for supersampling only on WayVR layers, not on games it starts.

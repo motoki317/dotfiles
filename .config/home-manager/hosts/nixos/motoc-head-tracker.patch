@@ -1,0 +1,46 @@
+diff --git a/libmotoc/src/calibrator/sampled.rs b/libmotoc/src/calibrator/sampled.rs
+index c82f059..f31878f 100644
+--- a/libmotoc/src/calibrator/sampled.rs
++++ b/libmotoc/src/calibrator/sampled.rs
+@@ -350,8 +350,8 @@ impl Calibrator for SampledMethod {
+             );
+             match data.save_calibration(
+                 &self.profile,
+-                src_origin.id as _,
+-                dst_origin.id as _,
++                self.src_dev,
++                self.dst_dev,
+                 full_offset * src_root.inverse(),
+                 OffsetType::TrackingOrigin,
+             ) {
+diff --git a/libmotoc/src/common.rs b/libmotoc/src/common.rs
+index a0ba5eb..ca6f957 100644
+--- a/libmotoc/src/common.rs
++++ b/libmotoc/src/common.rs
+@@ -107,8 +107,8 @@ impl<'a> CalibratorData<'a> {
+ 
+         let (src_name, dst_name) = match offset_type {
+             OffsetType::TrackingOrigin => (
+-                self.tracking_origins[src].name.clone(),
+-                self.tracking_origins[dst].name.clone(),
++                self.get_device_origin(src)?.name,
++                self.get_device_origin(dst)?.name,
+             ),
+             OffsetType::Device => (
+                 self.devices[src].serial.clone(),
+@@ -120,6 +120,7 @@ impl<'a> CalibratorData<'a> {
+             offset_type,
+             src: src_name,
+             dst: dst_name,
++            dst_device: Some(self.devices[dst].serial.clone()),
+             offset,
+         };
+ 
+@@ -158,5 +159,7 @@ pub struct SavedCalibration {
+     pub offset_type: OffsetType,
+     pub src: String,
+     pub dst: String,
++    /// Serial of the target device, for programs that hide the tracker on the headset from games
++    pub dst_device: Option<String>,
+     pub offset: TransformD,
+ }
