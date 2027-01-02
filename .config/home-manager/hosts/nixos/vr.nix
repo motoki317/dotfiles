@@ -156,6 +156,11 @@ in
             ./xrizer-resolution.patch
             # Games took the tracker on the headset, which only motoc needs, for a body part.
             ./xrizer-head-tracker.patch
+            # VRChat sets the avatar to AFK only when it hears that the headset is off. From
+            # https://github.com/ReinaS-64892/xrizer/compare/0989a7fac2d1...635cbd8851af without the event poll in
+            # UpdateActionState, where the game could hang. Drop when xrizer has its own:
+            # https://github.com/Supreeeme/xrizer/issues/434
+            ./xrizer-presence.patch
           ];
         };
       }).overrideAttrs

@@ -1,0 +1,706 @@
+diff --git a/src/input.rs b/src/input.rs
+index 77ab6ed..e30aed5 100644
+--- a/src/input.rs
++++ b/src/input.rs
+@@ -19,7 +19,7 @@ use crate::input::devices::ProfileData;
+ use crate::input::profiles::RunWithProfile;
+ use crate::{
+     AtomicF32,
+-    openxr_data::{self, Hand, OpenXrData, SessionData},
++    openxr_data::{self, Hand, OpenXrData, SessionData, UserPresence},
+     tracy_span,
+ };
+ use custom_bindings::{BoolBindingData, GrabActions};
+@@ -53,6 +53,7 @@ pub struct Input<C: openxr_data::Compositor> {
+     input_source_map: RwLock<SlotMap<InputSourceKey, CString>>,
+     left_hand_key: InputSourceKey,
+     right_hand_key: InputSourceKey,
++    head_key: InputSourceKey,
+     action_map: RwLock<SlotMap<ActionKey, Action>>,
+     set_map: RwLock<SlotMap<ActionSetKey, String>>,
+     loaded_actions_path: OnceLock<PathBuf>,
+@@ -103,6 +104,7 @@ impl<C: openxr_data::Compositor> Input<C> {
+         let mut map = SlotMap::with_key();
+         let left_hand_key = map.insert(c"/user/hand/left".into());
+         let right_hand_key = map.insert(c"/user/hand/right".into());
++        let head_key = map.insert(c"/user/head".into());
+         let subaction_paths = SubactionPaths::new(&openxr.instance);
+         let pose_data = PoseData::new(
+             &openxr.instance,
+@@ -126,6 +128,7 @@ impl<C: openxr_data::Compositor> Input<C> {
+             loaded_actions_path: OnceLock::new(),
+             left_hand_key,
+             right_hand_key,
++            head_key,
+             legacy_state: Default::default(),
+             skeletal_tracking_level: RwLock::new(vr::EVRSkeletalTrackingLevel::Estimated),
+             estimated_finger_state: [
+@@ -434,6 +437,7 @@ impl<C: openxr_data::Compositor> vr::IVRInput011_Interface for Input<C> {
+         let index = match key {
+             x if x == self.left_hand_key => Hand::Left as u32,
+             x if x == self.right_hand_key => Hand::Right as u32,
++            x if x == self.head_key => vr::k_unTrackedDeviceIndex_Hmd,
+             _ => {
+                 unsafe {
+                     info.write(Default::default());
+@@ -957,12 +961,26 @@ impl<C: openxr_data::Compositor> vr::IVRInput011_Interface for Input<C> {
+ 
+         let mut out = WriteOnDrop::new(action_data);
+ 
+-        get_action_from_handle!(self, handle, session_data, action);
+-        let subaction_path = get_subaction_path!(self, restrict_to_device, action_data);
++        get_action_from_handle!(self, handle, session_data, action, loaded);
+         let ActionData::Bool(action) = &action else {
+             return vr::EVRInputError::WrongType;
+         };
+ 
++        let proximity = loaded
++            .proximity_actions
++            .lock()
++            .unwrap()
++            .get(&ActionKey::from(KeyData::from_ffi(handle)))
++            .copied();
++        if restrict_to_device == self.head_key.data().as_ffi() {
++            if let Some(proximity) = proximity {
++                *out.value = proximity.action_data(self.head_key.data().as_ffi());
++            }
++            return vr::EVRInputError::None;
++        }
++
++        let subaction_path = get_subaction_path!(self, restrict_to_device, action_data);
++
+         let mut state = action.state(&session_data.session, subaction_path).unwrap();
+ 
+         let mut active_hand = restrict_to_device;
+@@ -975,6 +993,31 @@ impl<C: openxr_data::Compositor> vr::IVRInput011_Interface for Input<C> {
+             active_hand = binding_source;
+         }
+ 
++        if let Some(proximity) = proximity
++            && proximity.active
++            && restrict_to_device == vr::k_ulInvalidInputValueHandle
++        {
++            // OpenVR combines bindings for a digital action; a change in one source
++            // only changes the action when the combined value changes.
++            let worn = proximity.current == Some(true);
++            let controller_current = state.is_active && state.current_state;
++            let previous_controller =
++                state.is_active && (state.current_state ^ state.changed_since_last_sync);
++            let previous_combined = if state.is_active {
++                Some(previous_controller || proximity.previous.unwrap_or(false))
++            } else {
++                proximity.previous
++            };
++            let combined = controller_current || worn;
++            let changed = previous_combined != Some(combined);
++            if worn && !controller_current || !state.is_active {
++                active_hand = self.head_key.data().as_ffi();
++            }
++            state.current_state = combined;
++            state.is_active = true;
++            state.changed_since_last_sync = changed;
++        }
++
+         *out.value = vr::InputDigitalActionData_t {
+             bActive: state.is_active,
+             bState: state.current_state,
+@@ -1025,6 +1068,10 @@ impl<C: openxr_data::Compositor> vr::IVRInput011_Interface for Input<C> {
+ 
+         let active_sets =
+             unsafe { std::slice::from_raw_parts(active_sets, active_set_count as usize) };
++        let active_set_keys: HashSet<_> = active_sets
++            .iter()
++            .map(|set| ActionSetKey::from(KeyData::from_ffi(set.ulActionSet)))
++            .collect();
+ 
+         if active_sets
+             .iter()
+@@ -1067,6 +1114,11 @@ impl<C: openxr_data::Compositor> vr::IVRInput011_Interface for Input<C> {
+             data.session.sync_actions(&sync_sets).unwrap();
+         }
+ 
++        let presence = self.openxr.user_presence();
++        for action in actions.proximity_actions.lock().unwrap().values_mut() {
++            action.update(presence, active_set_keys.contains(&action.set));
++        }
++
+         let devices = data.input_data.devices.read().unwrap();
+         let left_profile = devices
+             .get_controller(Hand::Left)
+@@ -1604,7 +1656,7 @@ impl<C: openxr_data::Compositor> Input<C> {
+ 
+ enum LoadedActions {
+     Legacy(LegacyActionData),
+-    Manifest(ManifestLoadedActions),
++    Manifest(Box<ManifestLoadedActions>),
+ }
+ 
+ struct ManifestLoadedActions {
+@@ -1614,12 +1666,60 @@ struct ManifestLoadedActions {
+     actions_with_custom_bindings: HashSet<ActionKey>,
+     per_profile_pose_bindings: HashMap<xr::Path, SecondaryMap<ActionKey, BoundPose>>,
+     per_profile_bindings: HashMap<xr::Path, SecondaryMap<ActionKey, Vec<BoolBindingData>>>,
++    proximity_actions: Mutex<HashMap<ActionKey, SyntheticDigitalAction>>,
+     info_set: xr::ActionSet,
+     _info_action: xr::Action<bool>,
+     haptic_set: xr::ActionSet,
+     haptic_action: xr::Action<xr::Haptic>,
+ }
+ 
++#[derive(Clone, Copy)]
++struct SyntheticDigitalAction {
++    set: ActionSetKey,
++    previous: Option<bool>,
++    current: Option<bool>,
++    active: bool,
++    changed: bool,
++}
++
++impl SyntheticDigitalAction {
++    fn new(set: ActionSetKey) -> Self {
++        Self {
++            set,
++            previous: None,
++            current: None,
++            active: false,
++            changed: false,
++        }
++    }
++
++    fn update(&mut self, presence: UserPresence, set_active: bool) {
++        let next = if set_active {
++            match presence {
++                UserPresence::Present => Some(true),
++                UserPresence::NotPresent => Some(false),
++                UserPresence::Unknown | UserPresence::Unsupported => None,
++            }
++        } else {
++            None
++        };
++        self.previous = self.current;
++        self.changed = next.is_some() && self.previous != next;
++        self.current = next;
++        self.active = next.is_some();
++    }
++
++    fn action_data(self, origin: vr::VRInputValueHandle_t) -> vr::InputDigitalActionData_t {
++        vr::InputDigitalActionData_t {
++            bActive: self.active,
++            bState: self.current.unwrap_or(false),
++            bChanged: self.changed,
++            activeOrigin: if self.active { origin } else { 0 },
++            fUpdateTime: 0.0,
++        }
++    }
++}
++
+ impl ManifestLoadedActions {
+     fn try_get_bindings(
+         &self,
+diff --git a/src/input/action_manifest.rs b/src/input/action_manifest.rs
+index 8c23ceb..6c28a58 100644
+--- a/src/input/action_manifest.rs
++++ b/src/input/action_manifest.rs
+@@ -155,6 +155,7 @@ impl<C: openxr_data::Compositor> Input<C> {
+             extra_actions,
+             per_profile_bindings,
+             per_profile_pose_bindings,
++            proximity_actions,
+             ..
+         } = binding_context;
+ 
+@@ -196,6 +197,24 @@ impl<C: openxr_data::Compositor> Input<C> {
+         let actions = action_map_to_secondary(&mut act_guard, actions);
+         let extra_actions = action_map_to_secondary(&mut act_guard, extra_actions);
+ 
++        let proximity_actions: HashMap<ActionKey, super::SyntheticDigitalAction> =
++            proximity_actions
++                .into_iter()
++                .filter_map(|path| {
++                    let (set_path, _) = path.split_once("/in/")?;
++                    let action_key = act_guard
++                        .iter()
++                        .find_map(|(key, action)| (action.path == path).then_some(key))?;
++                    let set_key = set_guard
++                        .iter()
++                        .find_map(|(key, name)| (name == set_path).then_some(key))?;
++                    if !matches!(actions.get(action_key), Some(super::ActionData::Bool(_))) {
++                        return None;
++                    }
++                    Some((action_key, super::SyntheticDigitalAction::new(set_key)))
++                })
++                .collect();
++
+         let mut actions_with_custom_bindings = HashSet::new();
+         let per_profile_bindings = per_profile_bindings
+             .into_iter()
+@@ -233,6 +252,7 @@ impl<C: openxr_data::Compositor> Input<C> {
+             extra_actions,
+             per_profile_bindings,
+             per_profile_pose_bindings,
++            proximity_actions: std::sync::Mutex::new(proximity_actions),
+             _info_action: info_action,
+             info_set,
+             haptic_action,
+@@ -242,7 +262,7 @@ impl<C: openxr_data::Compositor> Input<C> {
+         session_data
+             .input_data
+             .actions
+-            .set(super::LoadedActions::Manifest(loaded))
++            .set(super::LoadedActions::Manifest(Box::new(loaded)))
+             .unwrap_or_else(|_| unreachable!());
+         Ok(())
+     }
+@@ -284,7 +304,7 @@ impl<C: openxr_data::Compositor> Input<C> {
+                 }
+             };
+ 
+-            let bindings = match serde_json::from_slice(&data) {
++            let bindings: bindings::Bindings = match serde_json::from_slice(&data) {
+                 Ok(bindings) => bindings,
+                 Err(e) => {
+                     error!("Failed to parse bindings for {controller_type:?}: {e}");
+@@ -292,7 +312,10 @@ impl<C: openxr_data::Compositor> Input<C> {
+                 }
+             };
+ 
++            bindings::collect_proximity_actions(&bindings.bindings, &mut context.proximity_actions);
++
+             match controller_type {
++                actions::ControllerType::GenericHmd => {}
+                 actions::ControllerType::Unknown(ref other) => {
+                     info!("Ignoring bindings for unknown profile {other}")
+                 }
+diff --git a/src/input/action_manifest/actions.rs b/src/input/action_manifest/actions.rs
+index ef394ee..26bb0cf 100644
+--- a/src/input/action_manifest/actions.rs
++++ b/src/input/action_manifest/actions.rs
+@@ -40,6 +40,8 @@ pub enum ControllerType {
+     #[serde(rename = "vive_focus3_controller")]
+     ViveFocus3,
+     Knuckles,
++    #[serde(rename = "generic_hmd", alias = "hmd")]
++    GenericHmd,
+     OculusTouch,
+     #[serde(untagged)]
+     Unknown(String),
+diff --git a/src/input/action_manifest/bindings.rs b/src/input/action_manifest/bindings.rs
+index f50cd25..f54b1b6 100644
+--- a/src/input/action_manifest/bindings.rs
++++ b/src/input/action_manifest/bindings.rs
+@@ -22,7 +22,7 @@ use serde::{
+     Deserialize,
+     de::{Error, IgnoredAny, Unexpected},
+ };
+-use std::collections::HashMap;
++use std::collections::{HashMap, HashSet};
+ use std::marker::PhantomData;
+ use std::str::FromStr;
+ 
+@@ -134,11 +134,15 @@ pub struct SimpleActionBinding {
+ #[serde(from = "String")]
+ enum MaybeInputPath {
+     Valid(DynInputPath),
++    HeadProximity,
+     Invalid { path: String, error: String },
+ }
+ 
+ impl From<String> for MaybeInputPath {
+     fn from(value: String) -> Self {
++        if value == "/user/head/proximity" {
++            return Self::HeadProximity;
++        }
+         match value.parse() {
+             Ok(path) => Self::Valid(path),
+             Err(error) => Self::Invalid { path: value, error },
+@@ -187,10 +191,59 @@ impl<Inputs, Parameters> ActionBindingData<Inputs, Parameters> {
+                 warn!("got invalid input path {path} - {error}");
+                 None
+             }
++            MaybeInputPath::HeadProximity => None,
+         }
+     }
+ }
+ 
++pub fn collect_proximity_actions(
++    bindings: &HashMap<String, ActionSetBinding>,
++    actions: &mut HashSet<String>,
++) {
++    // User presence arrives as an OpenXR event, so this source cannot be suggested as an action binding.
++    for set in bindings.values() {
++        for source in &set.sources {
++            if let ActionBinding::Button(data) = source
++                && matches!(data.path, MaybeInputPath::HeadProximity)
++                && let Some(click) = &data.inputs.click
++            {
++                actions.insert(click.output.path.clone());
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod proximity_tests {
++    use super::*;
++
++    #[test]
++    fn recognizes_only_head_proximity() {
++        let profile: super::super::actions::ControllerType =
++            serde_json::from_str("\"generic_hmd\"").unwrap();
++        assert!(matches!(
++            profile,
++            super::super::actions::ControllerType::GenericHmd
++        ));
++
++        let bindings: Bindings = serde_json::from_str(
++            r#"{"bindings":{"/actions/main":{"sources":[
++                {"mode":"button","path":"/user/head/proximity","inputs":{"click":{"output":"/actions/main/in/worn"}}},
++                {"mode":"button","path":"/user/hand/left/input/trigger","inputs":{"click":{"output":"/actions/main/in/left"}}},
++                {"mode":"button","path":"/user/hand/right/input/trigger","inputs":{"click":{"output":"/actions/main/in/right"}}},
++                {"mode":"button","path":"/user/head/other","inputs":{"click":{"output":"/actions/main/in/other"}}}
++            ]}}}"#,
++        )
++        .unwrap();
++        let mut actions = HashSet::new();
++        collect_proximity_actions(&bindings.bindings, &mut actions);
++        assert_eq!(
++            actions,
++            HashSet::from(["/actions/main/in/worn".to_string()])
++        );
++    }
++}
++
+ pub trait PathValidator: Fn(DynInputPath) -> Option<DynInputPath> {}
+ impl<F> PathValidator for F where F: Fn(DynInputPath) -> Option<DynInputPath> {}
+ 
+diff --git a/src/input/action_manifest/context.rs b/src/input/action_manifest/context.rs
+index 88c3cef..3e3eabf 100644
+--- a/src/input/action_manifest/context.rs
++++ b/src/input/action_manifest/context.rs
+@@ -9,7 +9,7 @@ use crate::input::{ActionData, BoundPose, ExtraActionData, Input, InteractionPro
+ use crate::openxr_data::{self, Hand};
+ use log::{info, trace, warn};
+ use openxr as xr;
+-use std::collections::HashMap;
++use std::collections::{HashMap, HashSet};
+ 
+ pub(super) struct BindingsLoadContext<'a> {
+     pub action_sets: &'a HashMap<String, xr::ActionSet>,
+@@ -17,6 +17,7 @@ pub(super) struct BindingsLoadContext<'a> {
+     pub extra_actions: HashMap<String, ExtraActionData>,
+     pub per_profile_bindings: HashMap<xr::Path, HashMap<String, Vec<BoolBindingData>>>,
+     pub per_profile_pose_bindings: HashMap<xr::Path, HashMap<String, BoundPose>>,
++    pub proximity_actions: HashSet<String>,
+     pub grip_action: &'a xr::Action<xr::Posef>,
+     pub info_action: &'a xr::Action<bool>,
+     pub haptic_action: &'a xr::Action<xr::Haptic>,
+@@ -38,6 +39,7 @@ impl<'a> BindingsLoadContext<'a> {
+             extra_actions: Default::default(),
+             per_profile_bindings: Default::default(),
+             per_profile_pose_bindings: Default::default(),
++            proximity_actions: Default::default(),
+             grip_action,
+             info_action,
+             haptic_action,
+diff --git a/src/input/profiles.rs b/src/input/profiles.rs
+index d929080..95229a5 100644
+--- a/src/input/profiles.rs
++++ b/src/input/profiles.rs
+@@ -59,6 +59,7 @@ impl ControllerType {
+             }
+             Self::Knuckles => runner.run::<Knuckles>(),
+             Self::ViveFocus3 => runner.run::<ViveFocus3>(),
++            Self::GenericHmd => {}
+             Self::Unknown(_) => {}
+         }
+     }
+diff --git a/src/input/tests.rs b/src/input/tests.rs
+index c2160e7..931e56e 100644
+--- a/src/input/tests.rs
++++ b/src/input/tests.rs
+@@ -1,5 +1,5 @@
+ use super::{
+-    ActionData, Input, InteractionProfile,
++    ActionData, ActionSetKey, Input, InteractionProfile, SyntheticDigitalAction,
+     profiles::{
+         knuckles::Knuckles, oculus_touch::OculusTouch, simple_controller::SimpleController,
+         vive_controller::ViveWands,
+@@ -7,7 +7,7 @@ use super::{
+ };
+ use crate::{
+     input::ActionKey,
+-    openxr_data::{FakeCompositor, Hand, OpenXrData},
++    openxr_data::{FakeCompositor, Hand, OpenXrData, UserPresence},
+     vr::{self, IVRInput010_Interface},
+ };
+ use fakexr::UserPath::*;
+@@ -19,6 +19,109 @@ use std::f32::consts::FRAC_PI_4;
+ use std::ffi::CStr;
+ use std::sync::{Arc, Barrier};
+ 
++#[test]
++fn proximity_digital_state_follows_presence_and_sync() {
++    let set = ActionSetKey::from(KeyData::from_ffi(1));
++    let mut action = SyntheticDigitalAction::new(set);
++    for presence in [UserPresence::Unsupported, UserPresence::Unknown] {
++        action.update(presence, true);
++        let data = action.action_data(42);
++        assert!(!data.bActive);
++        assert!(!data.bChanged);
++    }
++
++    action.update(UserPresence::Present, true);
++    let data = action.action_data(42);
++    assert!(data.bActive && data.bState);
++    assert!(data.bChanged);
++    assert_eq!(data.activeOrigin, 42);
++
++    action.update(UserPresence::NotPresent, true);
++    let data = action.action_data(42);
++    assert!(data.bActive && !data.bState && data.bChanged);
++
++    action.update(UserPresence::Present, true);
++    let data = action.action_data(42);
++    assert!(data.bActive && data.bState && data.bChanged);
++
++    action.update(UserPresence::Present, true);
++    assert!(!action.action_data(42).bChanged);
++
++    action.update(UserPresence::NotPresent, true);
++    assert!(action.action_data(42).bChanged);
++    action.update(UserPresence::NotPresent, true);
++    assert!(!action.action_data(42).bChanged);
++
++    action.update(UserPresence::Present, false);
++    assert!(!action.action_data(42).bActive);
++
++    let mut initially_removed = SyntheticDigitalAction::new(set);
++    initially_removed.update(UserPresence::Unknown, true);
++    initially_removed.update(UserPresence::NotPresent, true);
++    let data = initially_removed.action_data(42);
++    assert!(data.bActive && !data.bState && data.bChanged);
++    initially_removed.update(UserPresence::NotPresent, true);
++    assert!(!initially_removed.action_data(42).bChanged);
++}
++
++#[test]
++fn proximity_action_reaches_openvr_digital_query() {
++    let fixture = Fixture::new();
++    fixture.load_actions(c"actions.json");
++    let handle = fixture.get_action_handle(c"/actions/set1/in/boolact");
++    let head = fixture.get_input_source_handle(c"/user/head");
++    let left = fixture.get_input_source_handle(c"/user/hand/left");
++    let right = fixture.get_input_source_handle(c"/user/hand/right");
++    let key = ActionKey::from(KeyData::from_ffi(handle));
++    let set = ActionSetKey::from(KeyData::from_ffi(1));
++    let mut proximity = SyntheticDigitalAction::new(set);
++
++    proximity.update(UserPresence::Unknown, true);
++    {
++        let session = fixture.input.openxr.session_data.get();
++        let actions = session.input_data.get_loaded_actions().unwrap();
++        actions
++            .proximity_actions
++            .lock()
++            .unwrap()
++            .insert(key, proximity);
++    }
++    assert!(!fixture.get_bool_state_hand(handle, head).unwrap().bActive);
++
++    for (presence, worn, changed) in [
++        (UserPresence::NotPresent, false, true),
++        (UserPresence::NotPresent, false, false),
++        (UserPresence::Present, true, true),
++        (UserPresence::Present, true, false),
++        (UserPresence::NotPresent, false, true),
++    ] {
++        proximity.update(presence, true);
++        {
++            let session = fixture.input.openxr.session_data.get();
++            let actions = session.input_data.get_loaded_actions().unwrap();
++            actions
++                .proximity_actions
++                .lock()
++                .unwrap()
++                .insert(key, proximity);
++        }
++        let data = fixture.get_bool_state_hand(handle, head).unwrap();
++        assert!(data.bActive);
++        assert_eq!(data.bState, worn);
++        assert_eq!(data.bChanged, changed);
++        assert_eq!(data.activeOrigin, head);
++
++        let unrestricted = fixture.get_bool_state(handle).unwrap();
++        assert!(unrestricted.bActive);
++        assert_eq!(unrestricted.bState, worn);
++        assert_eq!(unrestricted.bChanged, changed);
++        assert_eq!(unrestricted.activeOrigin, head);
++        for hand in [left, right] {
++            assert!(!fixture.get_bool_state_hand(handle, hand).unwrap().bActive);
++        }
++    }
++}
++
+ static ACTIONS_JSONS_DIR: &CStr = unsafe {
+     CStr::from_bytes_with_nul_unchecked(
+         concat!(env!("CARGO_MANIFEST_DIR"), "/tests/input_data/\0").as_bytes(),
+diff --git a/src/openxr_data.rs b/src/openxr_data.rs
+index e20c4c1..ba21d89 100644
+--- a/src/openxr_data.rs
++++ b/src/openxr_data.rs
+@@ -10,7 +10,7 @@ use openxr as xr;
+ use std::mem::ManuallyDrop;
+ use std::sync::{
+     RwLock,
+-    atomic::{AtomicI64, Ordering},
++    atomic::{AtomicI64, AtomicU8, Ordering},
+ };
+ use std::time::Duration;
+ 
+@@ -43,12 +43,21 @@ pub struct OpenXrData<C: Compositor> {
+     pub display_time: AtomicXrTime,
+     pub display_period_nanos: AtomicI64,
+     pub enabled_extensions: xr::ExtensionSet,
++    user_presence: AtomicU8,
+ 
+     /// should only be externally accessed for testing
+     pub(crate) input: Injected<crate::input::Input<C>>,
+     pub(crate) compositor: Injected<C>,
+ }
+ 
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum UserPresence {
++    Unsupported = 0,
++    Unknown = 1,
++    Present = 2,
++    NotPresent = 3,
++}
++
+ impl<C: Compositor> Drop for OpenXrData<C> {
+     fn drop(&mut self) {
+         let mut data = unsafe { ManuallyDrop::take(&mut *self.session_data.0.get_mut().unwrap()) };
+@@ -63,6 +72,7 @@ pub enum InitError {
+     EnumeratingExtensionsFailed(xr::sys::Result),
+     InstanceCreationFailed(xr::sys::Result),
+     SystemCreationFailed(xr::sys::Result),
++    SystemPropertiesFailed(xr::sys::Result),
+     SessionCreationFailed(SessionCreationError),
+ }
+ 
+@@ -139,6 +149,7 @@ impl<C: Compositor> OpenXrData<C> {
+             supported_exts.htc_vive_focus3_controller_interaction;
+         exts.meta_touch_controller_plus = supported_exts.meta_touch_controller_plus;
+         exts.fb_display_refresh_rate = supported_exts.fb_display_refresh_rate;
++        exts.ext_user_presence = supported_exts.ext_user_presence;
+ 
+         // Extension that enables simple full body tracking support via generic tracked devices.
+         // Available only in the Monado OpenXR runtime.
+@@ -170,6 +181,30 @@ impl<C: Compositor> OpenXrData<C> {
+             .system(xr::FormFactor::HEAD_MOUNTED_DISPLAY)
+             .map_err(InitError::SystemCreationFailed)?;
+ 
++        let user_presence = if exts.ext_user_presence {
++            // openxr does not expose this extension's system properties through its safe API.
++            let supported = unsafe {
++                let mut presence =
++                    xr::sys::SystemUserPresencePropertiesEXT::out(std::ptr::null_mut());
++                let mut properties = xr::sys::SystemProperties::out(presence.as_mut_ptr().cast());
++                let result = (instance.fp().get_system_properties)(
++                    instance.as_raw(),
++                    system_id,
++                    properties.as_mut_ptr(),
++                );
++                if result.into_raw() < 0 {
++                    return Err(InitError::SystemPropertiesFailed(result));
++                }
++                bool::from(presence.assume_init().supports_user_presence)
++            };
++            if supported {
++                UserPresence::Unknown
++            } else {
++                UserPresence::Unsupported
++            }
++        } else {
++            UserPresence::Unsupported
++        };
+         let session_data = SessionReadGuard(RwLock::new(ManuallyDrop::new(
+             SessionData::new(
+                 &instance,
+@@ -194,6 +229,7 @@ impl<C: Compositor> OpenXrData<C> {
+             display_time: AtomicXrTime(display_time.into()), // This will get replaced on the first WaitGetPoses
+             display_period_nanos: 11111111.into(), // This will get replaced on the first WaitGetPoses
+             enabled_extensions: exts,
++            user_presence: AtomicU8::new(user_presence as u8),
+             input: injector.inject(),
+             compositor: injector.inject(),
+         })
+@@ -207,6 +243,20 @@ impl<C: Compositor> OpenXrData<C> {
+         }
+     }
+ 
++    pub fn user_presence(&self) -> UserPresence {
++        match self.user_presence.load(Ordering::Relaxed) {
++            1 => UserPresence::Unknown,
++            2 => UserPresence::Present,
++            3 => UserPresence::NotPresent,
++            _ => UserPresence::Unsupported,
++        }
++    }
++
++    pub fn supports_user_presence(&self) -> bool {
++        self.enabled_extensions.ext_user_presence
++            && self.user_presence() != UserPresence::Unsupported
++    }
++
+     fn poll_events_impl(&self, session_data: &SessionData) -> Option<xr::SessionState> {
+         let mut buf = xr::EventDataBuffer::new();
+         let mut state = None;
+@@ -221,6 +271,18 @@ impl<C: Compositor> OpenXrData<C> {
+                         input.interaction_profile_changed(session_data);
+                     }
+                 }
++                xr::Event::UserPresenceChangedEXT(event) => {
++                    if self.supports_user_presence()
++                        && event.session() == session_data.session.as_raw()
++                    {
++                        let presence = if event.is_user_present() {
++                            UserPresence::Present
++                        } else {
++                            UserPresence::NotPresent
++                        };
++                        self.user_presence.store(presence as u8, Ordering::Relaxed);
++                    }
++                }
+                 _ => {
+                     info!("unknown event");
+                 }
+@@ -256,6 +318,10 @@ impl<C: Compositor> OpenXrData<C> {
+         }
+ 
+         *session_guard = ManuallyDrop::new(session);
++        if self.supports_user_presence() {
++            self.user_presence
++                .store(UserPresence::Unknown as u8, Ordering::Relaxed);
++        }
+     }
+ 
+     pub fn set_tracking_space(&self, space: vr::ETrackingUniverseOrigin) {
+diff --git a/src/system.rs b/src/system.rs
+index cf4c701..94e578b 100644
+--- a/src/system.rs
++++ b/src/system.rs
+@@ -741,6 +741,14 @@ impl vr::IVRSystem026_Interface for System {
+         err: *mut vr::ETrackedPropertyError,
+     ) -> bool {
+         debug!(target: log_tags::TRACKED_PROP, "requesting bool property: {prop:?} ({device_index})");
++        if device_index == vr::k_unTrackedDeviceIndex_Hmd
++            && prop == vr::ETrackedDeviceProperty::ContainsProximitySensor_Bool
++        {
++            if let Some(err) = unsafe { err.as_mut() } {
++                *err = vr::ETrackedPropertyError::Success;
++            }
++            return self.openxr.supports_user_presence();
++        }
+         if let Some(err) = unsafe { err.as_mut() } {
+             *err = vr::ETrackedPropertyError::UnknownProperty;
+         }
